@@ -391,23 +391,24 @@ class ConvergenceAnalysis(OceanIOStep):
         )
         diff = field_exact - field_mpas
 
+        diff_flat = np.asarray(diff).flatten()
+        field_exact_flat = np.asarray(field_exact).flatten()
+        mask = ~np.isnan(diff_flat) & ~np.isnan(field_exact_flat)
+
+        diff_eval = diff_flat[mask]
+        field_exact_eval = field_exact_flat[mask]
+
         # Only the L2 norm is area-weighted
         if error_type == 'l2':
-            area = area_for_field(ds_mesh, diff)
-            field_exact = field_exact * area
-            diff = diff * area
-        # Ignore NaNs in the difference and exact fields
-        mask = ~np.isnan(diff.values.flatten()) & ~np.isnan(
-            field_exact.values.flatten()
-        )
-        error = np.linalg.norm(
-            diff.values.flatten()[mask], ord=norm_type[error_type]
-        )
+            area = np.asarray(area_for_field(ds_mesh, diff)).flatten()[mask]
+            mean_area = area.mean()
+            diff_eval = diff_eval * area / mean_area
+            field_exact_eval = field_exact_eval * area / mean_area
+
+        error = np.linalg.norm(diff_eval, ord=norm_type[error_type])
 
         # Normalize the error norm by the vector norm of the exact solution
-        den = np.linalg.norm(
-            field_exact.values.flatten()[mask], ord=norm_type[error_type]
-        )
+        den = np.linalg.norm(field_exact_eval, ord=norm_type[error_type])
         error = np.divide(error, den)
 
         return error
