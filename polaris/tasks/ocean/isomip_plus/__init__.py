@@ -108,6 +108,10 @@ def _get_task_config(
     config.add_from_package(
         'polaris.tasks.ocean.isomip_plus', 'isomip_plus.cfg'
     )
+    if experiment in ['wetting', 'drying']:
+        config.add_from_package(
+            'polaris.tasks.ocean.isomip_plus', 'thin_film.cfg'
+        )
     if variant is not None:
         config.add_from_package(
             'polaris.tasks.ocean.isomip_plus', f'{variant}.cfg'
