@@ -9,6 +9,10 @@ from mpas_tools.mesh.cull import cull_dataset
 from polaris.constants import get_constant
 from polaris.coriolis import add_coriolis_to_dataset
 from polaris.model_step import make_graph_file
+from polaris.ocean.eos import (
+    compute_jm_density,
+    compute_jm_pressure_from_depth,
+)
 from polaris.ocean.ice_shelf import (
     compute_freezing_temperature,
     compute_land_ice_draft_from_pressure,
@@ -131,7 +135,14 @@ class Init(OceanIOStep):
         self.write_vert_coord_dataset(
             ds, self.get_vert_coord_filename(), config
         )
-        self.write_initial_state_dataset(ds, self.get_init_filename(), config)
+        # the protocol's profiles are potential temperature and practical
+        # salinity, MPAS-Ocean's own convention, whatever the EOS
+        self.write_initial_state_dataset(
+            ds,
+            self.get_init_filename(),
+            config,
+            tracer_convention='mpas-ocean',
+        )
 
         self._write_forcing(ds)
         if self.thin_film:
@@ -389,15 +400,37 @@ class Init(OceanIOStep):
 
     def _get_profiles(self, ds, profile):
         """
+        Get the temperature and salinity for the given profile at ``zMid``:
+        linear in depth between the sea surface and the deepest ocean floor,
+        or for a density-matched COLD profile, at a constant temperature with
+        the WARM profile's in-situ density
+        """
+        section = self.config['isomip_plus']
+        if profile == 'cold':
+            cold_profile = section.get('cold_profile')
+            if cold_profile == 'density_matched':
+                return self._get_density_matched_cold_profile(ds)
+            elif cold_profile != 'linear':
+                raise ValueError(
+                    f'Unexpected cold_profile {cold_profile}, expected '
+                    f'linear or density_matched'
+                )
+        return self._get_linear_profiles(ds, profile)
+
+    def _get_linear_profiles(self, ds, profile):
+        """
         Get the temperature and salinity for the given profile, linear in
         depth between the sea surface and the deepest ocean floor
         """
         config = self.config
         section = config['isomip_plus']
-        top_temp = section.getfloat(f'{profile}_top_temp')
-        bot_temp = section.getfloat(f'{profile}_bot_temp')
         top_sal = section.getfloat(f'{profile}_top_sal')
         bot_sal = section.getfloat(f'{profile}_bot_sal')
+        if section.get(f'{profile}_top_temp') == 'freezing':
+            top_temp = self._get_surface_freezing_temperature(top_sal)
+        else:
+            top_temp = section.getfloat(f'{profile}_top_temp')
+        bot_temp = section.getfloat(f'{profile}_bot_temp')
 
         max_bottom_depth = config.getfloat('vertical_grid', 'bottom_depth')
         frac = -ds.zMid / max_bottom_depth
@@ -405,6 +438,56 @@ class Init(OceanIOStep):
         temperature = (1.0 - frac) * top_temp + frac * bot_temp
         salinity = (1.0 - frac) * top_sal + frac * bot_sal
         return temperature, salinity
+
+    def _get_density_matched_cold_profile(self, ds):
+        """
+        Get a COLD profile at a constant temperature, the freezing point at
+        the WARM profile's surface salinity, with the salinity that gives
+        the WARM profile's in-situ density at each ``zMid``, from MPAS-Ocean's
+        ``jm`` equation of state at the pressure of that depth
+        """
+        config = self.config
+        eos_type = config.get('ocean', 'eos_type')
+        if eos_type != 'teos-10':
+            raise ValueError(
+                f"A density-matched COLD profile needs MPAS-Ocean's jm "
+                f'equation of state (eos_type = teos-10), not {eos_type}'
+            )
+        warm_temp, warm_sal = self._get_linear_profiles(ds, 'warm')
+        top_sal = config.getfloat('isomip_plus', 'warm_top_sal')
+        cold_temp = self._get_surface_freezing_temperature(top_sal)
+
+        pressure = compute_jm_pressure_from_depth(-ds.zMid.values)
+        warm_density = compute_jm_density(
+            warm_temp.values, warm_sal.values, pressure
+        )
+        cold_sal = _solve_jm_salinity(
+            cold_temp, warm_sal.values, pressure, warm_density
+        )
+
+        salinity = warm_sal.copy(data=cold_sal)
+        temperature = xr.full_like(salinity, cold_temp)
+        freezing_temp = self._get_surface_freezing_temperature(salinity)
+        excess = float((freezing_temp - temperature).max())
+        self.logger.info(
+            f'COLD profile at {cold_temp:.6f} C, with salinity from '
+            f'{float(salinity.min()):.6f} to {float(salinity.max()):.6f} '
+            f'PSU; its freezing point exceeds its temperature by at most '
+            f'{excess:g} C'
+        )
+        return temperature, salinity
+
+    def _get_surface_freezing_temperature(self, salinity):
+        """
+        Get MPAS-Ocean's freezing point at the sea surface outside of
+        ice-shelf cavities, where it forms frazil
+        """
+        return compute_freezing_temperature(
+            config=self.config,
+            salinity=salinity,
+            pressure=0.0,
+            location='open_ocean',
+        )
 
     def _write_forcing(self, ds):
         """
@@ -469,3 +552,31 @@ class Init(OceanIOStep):
             'The fraction of each cell covered by floating land ice'
         )
         write_netcdf(ds_out, 'land_ice_forcing.nc', char_dim_name='StrLen')
+
+
+def _solve_jm_salinity(temperature, salinity, pressure, density):
+    """
+    Solve for the salinity at which the jm equation of state gives the
+    target in-situ density at the given temperature and pressure, by
+    Newton's method from an initial guess.  NaN entries stay NaN.
+    """
+    tol = 1e-10
+    max_iterations = 50
+    delta_sal = 1e-4
+    salinity = salinity.copy()
+    for _ in range(max_iterations):
+        residual = (
+            compute_jm_density(temperature, salinity, pressure) - density
+        )
+        derivative = (
+            compute_jm_density(temperature, salinity + delta_sal, pressure)
+            - compute_jm_density(temperature, salinity - delta_sal, pressure)
+        ) / (2.0 * delta_sal)
+        step = residual / derivative
+        salinity = salinity - step
+        if np.all(np.logical_or(np.abs(step) < tol, np.isnan(step))):
+            return salinity
+    raise ValueError(
+        f'The salinity matching the jm density did not converge in '
+        f'{max_iterations} iterations'
+    )

@@ -93,7 +93,13 @@ def test_tidal_input_mask(tmp_path, monkeypatch):
     config = _get_config()
     step = _get_init_step(config)
     step.experiment = 'drying'
+    # a WARM surface temperature of the test's own, not the freezing point,
+    # which would need MPAS-Ocean's namelist
+    config.set('isomip_plus', 'warm_top_temp', '-1.5')
     step._get_profiles = lambda ds, profile: Init._get_profiles(
+        step, ds, profile
+    )
+    step._get_linear_profiles = lambda ds, profile: Init._get_linear_profiles(
         step, ds, profile
     )
     ds = xr.Dataset()

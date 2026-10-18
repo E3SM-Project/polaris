@@ -78,6 +78,10 @@ def compute_linear_ct_freezing(
         The freezing temperature (degC) of the seawater.
     """
     if model == 'mpas-ocean':
+        # MPAS-Ocean's open-ocean formula with its default coefficients, so
+        # that callers need no namelist.  With the coefficients from a build's
+        # namelist, use polaris.ocean.ice_shelf.compute_freezing_temperature()
+        # with location='open_ocean'.
         ct_freezing = salinity / (-18.48 * (1.0 - salinity / 1000.0))
     elif model == 'omega':
         ct_freezing = FREEZING_SALINITY_COEFF * salinity / PSU_TO_GPKG

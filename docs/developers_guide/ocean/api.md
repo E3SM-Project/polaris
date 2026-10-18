@@ -455,11 +455,15 @@
    mesh.PlanarMesh.run
    mesh.xy.add_isomip_plus_xy
 
+   physics.get_physics_replacements
+   physics.add_com_physics_yaml
+
    projection.get_projection_string
    projection.get_projections
 
    ssh_forward.SshForward
    ssh_forward.SshForward.compute_cell_count
+   ssh_forward.SshForward.dynamic_model_config
 
    topo.TopoMap
    topo.TopoMap.run
@@ -1342,6 +1346,8 @@
    :toctree: generated/
 
    compute_density
+   compute_jm_density
+   compute_jm_pressure_from_depth
    compute_specvol
    convert_tracer_pair
    convert_tracers
