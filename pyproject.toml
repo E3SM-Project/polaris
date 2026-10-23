@@ -33,6 +33,8 @@ dependencies = [
     "cfchecker",
     "cftime",
     "cmocean",
+    "cryptography",
+    "distributed>=2024.6.0",
     "e3sm-mache>=5.5.1,<6.0.0",
     "geometric_features>=1.6.3,<2.0.0",
     "gsw",
