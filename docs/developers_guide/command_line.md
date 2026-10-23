@@ -447,8 +447,10 @@ it exits.
 Every step is confined to the part of the allocation it was given.  An MPI
 step's placement reaches its launcher; a step that is not launched is bound
 to its cores by the child itself, which can only be done on the node the
-scheduler is running on -- so such steps are given cores there, and Python
-concurrency is bounded by one node's worth of cores.
+scheduler is running on -- so such steps are given cores there.  A step
+that hands out pieces of its work is the exception: a resident process on
+each node forks the pieces there and binds each one to its core, so its
+cores can come from any node (see {ref}`dev-handing-out-work`).
 
 A step starts once its width, the geometric mean of its target and its
 minimum, is free, and it is given everything free up to its target.  On an
