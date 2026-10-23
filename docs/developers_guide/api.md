@@ -102,6 +102,8 @@ seaice/api
    width.StepWidths
    executor.start_step
    executor.reap_one
+   executor.next_event
+   executor.ChildWakeup
    executor.RunningStep
    executor.StepOutcome
    confinement.check_confinement
