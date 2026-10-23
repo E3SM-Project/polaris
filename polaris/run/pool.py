@@ -45,7 +45,7 @@ would not have fit.
 """
 
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Tuple
+from typing import Collection, Dict, List, Optional, Tuple
 
 from mache.parallel import ResourcePlacement
 
@@ -144,7 +144,9 @@ class ResourcePool:
         self.local_node = local_node
         self._names_gpus = names_gpus
 
-    def why_impossible(self, step) -> Optional[str]:
+    def why_impossible(
+        self, step, elsewhere: Collection[str] = ()
+    ) -> Optional[str]:
         """
         Say why a step could never run here, or ``None`` if it could.
 
@@ -160,6 +162,10 @@ class ResourcePool:
             The step to ask about, with its resources already constrained
             against the whole allocation
 
+        elsewhere : collection of str, optional
+            The nodes besides the scheduler's the step may be given, as in
+            :py:meth:`reserve`
+
         Returns
         -------
         reason : str or None
@@ -170,14 +176,14 @@ class ResourcePool:
             local_node=self.local_node,
             names_gpus=self._names_gpus,
         )
-        if empty.reserve(step) is not None:
+        if empty.reserve(step, elsewhere=elsewhere) is not None:
             return None
 
         budget = step.memory_budget
         memory = 'no declared memory' if budget is None else f'{budget} MiB'
         if step.may_span_nodes:
             where = 'this allocation'
-        elif step.hands_out_work:
+        elif step.hands_out_work or elsewhere:
             where = (
                 'any one node, which is all it may use because it has said '
                 'its resources may not span nodes'
@@ -193,7 +199,9 @@ class ResourcePool:
             f'nothing else running.'
         )
 
-    def reserve(self, step) -> Optional[Reservation]:
+    def reserve(
+        self, step, elsewhere: Collection[str] = ()
+    ) -> Optional[Reservation]:
         """
         Give a step what it needs, if what it needs is free right now.
 
@@ -203,17 +211,23 @@ class ResourcePool:
             The step to try to start, with its resources already
             constrained against the whole allocation
 
+        elsewhere : collection of str, optional
+            The nodes besides the scheduler's that a step held to one node
+            may be given, which are those whose resident could fork it.
+            The scheduler's node is still tried first, since a step forked
+            there needs nothing more.
+
         Returns
         -------
         reservation : polaris.run.pool.Reservation or None
             What it was given, or ``None`` if it does not fit yet
         """
-        layout = self._fit(step)
+        layout = self._fit(step, elsewhere)
         if layout is None:
             return None
         return self._take(step, layout)
 
-    def fits(self, step) -> bool:
+    def fits(self, step, elsewhere: Collection[str] = ()) -> bool:
         """
         Whether a step would fit in what is free, without reserving it.
 
@@ -222,14 +236,19 @@ class ResourcePool:
         step : polaris.Step
             The step to ask about, with its resources already constrained
 
+        elsewhere : collection of str, optional
+            The other nodes it may be forked on, as for :py:meth:`reserve`
+
         Returns
         -------
         fits : bool
             Whether :py:meth:`reserve` would succeed for it right now
         """
-        return self._fit(step) is not None
+        return self._fit(step, elsewhere) is not None
 
-    def free_cores(self, may_span_nodes: bool) -> int:
+    def free_cores(
+        self, may_span_nodes: bool, elsewhere: Collection[str] = ()
+    ) -> int:
         """
         How many cores are free where a step could take them.
 
@@ -237,17 +256,26 @@ class ResourcePool:
         ----------
         may_span_nodes : bool
             Whether the step may take cores from every node, rather than
-            only from the scheduler's own
+            only from one
+
+        elsewhere : collection of str, optional
+            The nodes besides the scheduler's that a step held to one node
+            may be forked on, as for :py:meth:`reserve`
 
         Returns
         -------
         cores : int
-            The number of free cores it could draw on
+            The number of free cores it could draw on: on every node for a
+            step that may span them, and otherwise on the one node, of those
+            it may run on, that has the most free
         """
         if may_span_nodes:
             return sum(len(node.free_cores) for node in self._nodes)
-        node = self._by_name.get(self.local_node)
-        return 0 if node is None else len(node.free_cores)
+        names = {self.local_node, *elsewhere}
+        candidates = [
+            len(node.free_cores) for node in self._nodes if node.name in names
+        ]
+        return max(candidates, default=0)
 
     def release(self, reservation: Reservation) -> None:
         """
@@ -272,6 +300,11 @@ class ResourcePool:
             resident = self._by_name[name].resident
             if reservation.step_path in resident:
                 resident.remove(reservation.step_path)
+
+    @property
+    def node_names(self) -> List[str]:
+        """The allocation's nodes, by name, in the order it lists them."""
+        return [node.name for node in self._nodes]
 
     def resident(self, node_name: str) -> Tuple[str, ...]:
         """
@@ -307,13 +340,16 @@ class ResourcePool:
             for node in self._nodes
         ]
 
-    def _fit(self, step):
+    def _fit(self, step, elsewhere: Collection[str] = ()):
         """Lay a step out in what is free, or say it does not fit."""
         if step.hands_out_work:
             return self._fit_pieces(step)
         if step.may_span_nodes:
             return self._fit_across_nodes(step)
-        return self._fit_on_one_node(step)
+        layout = self._fit_on_one_node(step)
+        if layout is None and elsewhere:
+            layout = self._fit_on_another_node(step, elsewhere)
+        return layout
 
     def _fit_on_one_node(self, step):
         """Fit a step that has to take everything from the scheduler's node."""
@@ -327,6 +363,37 @@ class ResourcePool:
         charge = step.memory_budget
         if not _memory_fits(node, charge):
             return None
+        return [
+            (
+                node,
+                tuple(node.free_cores[:cores]),
+                tuple(node.free_gpus[:gpus]),
+                charge or 0,
+            )
+        ]
+
+    def _fit_on_another_node(self, step, elsewhere: Collection[str]):
+        """
+        Fit a step held to one node on another of the nodes it may use.
+
+        Of the nodes with room, the fullest is taken, so that whole nodes
+        stay free for as long as possible for the steps that need them.
+        """
+        cores = step.cores
+        gpus = step.gpus or 0
+        charge = step.memory_budget
+        fits = [
+            node
+            for node in self._nodes
+            if node.name != self.local_node
+            and node.name in elsewhere
+            and len(node.free_cores) >= cores
+            and len(node.free_gpus) >= gpus
+            and _memory_fits(node, charge)
+        ]
+        if not fits:
+            return None
+        node = min(fits, key=lambda node: len(node.free_cores))
         return [
             (
                 node,
