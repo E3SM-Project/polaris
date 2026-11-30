@@ -8,10 +8,12 @@ ocean/spherical/icos/correlated_tracers_2d
 ocean/spherical/icos/divergent_2d
 ocean/spherical/icos/nondivergent_2d
 ocean/spherical/icos/rotation_2d
-# The u-oi240-lr240 forward task builds its unified mesh, topography and
-# initial condition from scratch.  No step needs more than a node, but in a
-# row they take about 11 minutes, so it comes next to start right away.
+# The u-oi240-lr240 forward and dynamic-adjustment tasks build their unified
+# mesh, topography and initial condition from scratch.  No step needs more
+# than a node, but in a row they take about 11 minutes, so they come next to
+# start right away.
 ocean/spherical/realistic_global/u-oi240-lr240/forward/split_explicit
+ocean/spherical/realistic_global/u-oi240-lr240/dynamic_adjustment
 ocean/column/frazil/freezing
 ocean/column/frazil/melting_short/warm
 ocean/column/frazil/melting_depth_limit
