@@ -18,13 +18,15 @@ within 50 km, for both liquid and solid runoff.
 That map concentrates Antarctic ice runoff far too much. These meshes have
 no ice-shelf cavities, so their ocean ends at the ice-shelf front. On u01, a
 narrow embayment in the front of the Ross Ice Shelf has 1,470 km² of ocean
-and receives the capped snow of about 620,000 km² of ice sheet. In the v4arc ne256 run it
-received about 60 m/yr of ice runoff. The ocean melts that ice, frazil
-forms, and sea ice builds to as much as 100 m thick. MPAS-Seaice crashed
-there, with ice moving at 10 to 18 m/s
+and receives the capped snow of about 620,000 km² of ice sheet. In the
+v4arc ne256 run it received about 60 m/yr of ice runoff. The ocean melts
+that ice, frazil forms, and sea ice builds to as much as 100 m thick.
+MPAS-Seaice crashed there, with ice moving at 10 to 18 m/s
 ([E3SM-Project/E3SM#9214](https://github.com/E3SM-Project/E3SM/issues/9214)).
-Across Antarctica, the thickest sea ice in the run sits at hot spots of the
-same kind.
+That is several times the upper bound of about 3 m/s that Andrew Roberts
+suggests for sea-ice CFL estimates; GPS and buoy arrays have recorded
+drift of about 2 m/s. Across Antarctica, the thickest sea ice in the run
+sits at hot spots of the same kind.
 
 The new maps spread runoff through the ocean only as far as needed to keep
 its concentration under a limit, and they treat solid and liquid runoff
@@ -34,7 +36,8 @@ separately. The step is written in Python and runs in the
 Success means conservative maps for u01, u04 and u05 whose concentration
 stays under the configured limits everywhere, with a diagnostic that shows
 it. A coupled run with these maps should not build tens of meters of sea
-ice at runoff hot spots.
+ice at runoff hot spots, and its sea ice should stay under about 3 m/s
+there.
 
 ## Background
 
@@ -73,7 +76,12 @@ of 58°.
 ## Open Questions
 
 1. What concentration limits suit liquid and solid runoff? A lower limit
-   removes hot spots but moves river plumes away from river mouths.
+   removes hot spots but moves river plumes away from river mouths. With an
+   observed reference runoff (question 3), the limits could instead be in
+   physical units: a maximum latent cooling (W/m²) for solid runoff, and a
+   maximum freshwater flux for liquid runoff. In the v4arc run, ice runoff
+   cooled the Ross embayment by 630 W/m² on average, and nine of the ten
+   strongest hot spots of latent cooling were Antarctic.
 2. Should solid runoff follow an iceberg-melt climatology instead of the
    coast? E3SM v3 used the Merino et al. (2016) climatology with data
    icebergs. Polaris has no such climatology for unified meshes yet.
@@ -379,7 +387,12 @@ Contributors: Xylar Asay-Davis, Claude
 
 The step runs for u01, u04 and u05. The E3SM team then runs a coupled case
 with the new maps, ideally from a restart before sea ice piled up in the
-Ross inlet, and checks sea-ice thickness at the old hot spots.
+Ross inlet, and checks sea-ice thickness and speed at the old hot spots.
+
+The case's sea-ice dynamics time step should keep ice at 3 m/s within the
+shortest sea-ice edge. On u01 that edge is 1.42 km, so the step can be at
+most about 470 s. Two dynamics subcycles of a 600 s sea-ice step (300 s)
+meet this; one subcycle (600 s) does not.
 
 ### Testing and Validation: Concentration is reported.
 
