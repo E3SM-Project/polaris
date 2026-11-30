@@ -103,7 +103,9 @@ concentrate where the sizing field is steep, which is why the land-side
 coastline transition is shaped to leave the ocean flat (see
 `coastline_transition_exponent` in {ref}`users-mesh-unified-sizing-field`).
 JIGSAW's centroidal-Voronoi kernel was also tried and is not used (see
-{ref}`dev-spherical-jigsaw-optimization`).
+{ref}`dev-spherical-jigsaw-optimization`).  The unified base-mesh step now
+repairs these seams before the cull (see {ref}`users-mesh-unified-base-mesh`),
+so a failure here means that repair and this check disagree.
 
 ## dvEdge Diagnostic for Unified Meshes
 
@@ -126,7 +128,9 @@ background.
 There is no local-ratio guard for `dvEdge`, since a leak already shows up
 in `dcEdge`.  The shortest sides sit on the same pentagon-heptagon seams as
 the shortest `dcEdge`, but unlike `dcEdge`, their minimum hardly falls as
-the edge count rises: every unified mesh comes out at 0.41 to 0.48.
+the edge count rises: JIGSAW leaves every unified mesh at about 0.37 to
+0.48.  The unified base-mesh step repairs sides below 0.50 before the cull
+(see {ref}`users-mesh-unified-base-mesh`).
 
 The Antarctic land-ice ownership mask also includes southern cells that have
 already been removed from the open-ocean cull mask, so the cull workflow

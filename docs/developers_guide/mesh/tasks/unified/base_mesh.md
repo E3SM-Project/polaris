@@ -62,6 +62,14 @@ fraction of it) ensures that constraint vertices closer than the mesh's
 spatial resolution are merged before reaching JIGSAW, preventing thin-sliver
 Delaunay triangles that would otherwise produce degenerate MPAS cell polygons.
 
+`UnifiedBaseMeshStep.postprocess_jigsaw_mesh()` runs after JIGSAW and before
+the triangulation becomes an MPAS mesh.  It calls
+{py:func}`polaris.mesh.spherical.unified.edge_repair.repair_short_edges`,
+which checks the shortest ocean `dcEdge` and sea-ice `dvEdge` against the
+floors the cull uses and repairs short ones locally, re-running JIGSAW's
+optimizer with every node away from a repair pinned.  The design is in the
+[edge repair design document](../../../../design_docs/unified_mesh_edge_repair.md).
+
 ### `steps.py` and `viz.py` (task layer)
 
 `get_unified_base_mesh_steps()` in `polaris.tasks.mesh.spherical.unified.base_mesh`

@@ -13,6 +13,10 @@ from polaris.mesh.spherical.jigsaw import (
     import_jigsawpy,
     write_jigsaw_config,
 )
+from polaris.mesh.spherical.unified.edge_repair import (
+    EdgeRepairSettings,
+    repair_short_edges,
+)
 
 
 def get_unified_background_cell_width(config):
@@ -199,6 +203,18 @@ class UnifiedBaseMeshStep(QuasiUniformSphericalMeshStep):
 
         write_jigsaw_config(opts)
         check_call(['jigsaw', opts.jcfg_file], logger=logger)
+
+    def postprocess_jigsaw_mesh(self):
+        """
+        Repair short ocean ``dcEdge`` and sea-ice ``dvEdge`` so the mesh
+        meets the cull's floors on both.
+        """
+        repair_short_edges(
+            opts=self.opts,
+            sizing_filename=self.work_path(self.sizing_field_filename),
+            settings=EdgeRepairSettings.from_config(self.config),
+            logger=self.logger,
+        )
 
 
 def _build_unified_jigsaw_geometry(
