@@ -15,9 +15,10 @@ Fortran tools: a nearest-neighbour map, then smoothing within a fixed
 radius. Each unified mesh so far (u01, u04 and u05) uses one map, smoothed
 within 50 km, for both liquid and solid runoff.
 
-That map concentrates Antarctic ice runoff far too much. On u01, a narrow
-inlet in the Ross Ice Shelf front has 1,470 km² of ocean and receives the
-capped snow of about 620,000 km² of ice sheet. In the v4arc ne256 run it
+That map concentrates Antarctic ice runoff far too much. These meshes have
+no ice-shelf cavities, so their ocean ends at the ice-shelf front. On u01, a
+narrow embayment in the front of the Ross Ice Shelf has 1,470 km² of ocean
+and receives the capped snow of about 620,000 km² of ice sheet. In the v4arc ne256 run it
 received about 60 m/yr of ice runoff. The ocean melts that ice, frazil
 forms, and sea ice builds to as much as 100 m thick. MPAS-Seaice crashed
 there, with ice moving at 10 to 18 m/s
@@ -54,9 +55,9 @@ the cell per unit of the cell's own area.
    heat of melting from the ocean. MPAS-Ocean and Omega do the same.
 
 Under nearest-neighbour mapping, an ocean cell collects the runoff of all
-land closer to it than to any other ocean cell. An inlet cut deep into an
-ice-shelf front is the nearest ocean for a wide wedge of the interior.
-Measured on u01:
+land closer to it than to any other ocean cell. An embayment reaching back
+into an ice-shelf front is the nearest ocean for a wide wedge of the
+interior. Measured on u01, where "Ross inlet" is the embayment above:
 
 | location | concentration factor | with 250 km spreading* |
 | --- | --- | --- |
@@ -76,15 +77,14 @@ of 58°.
 2. Should solid runoff follow an iceberg-melt climatology instead of the
    coast? E3SM v3 used the Merino et al. (2016) climatology with data
    icebergs. Polaris has no such climatology for unified meshes yet.
-3. What reference runoff sets each source's footprint: a uniform rate, or
-   a climatology from a previous run? The maps stay linear either way.
-4. Should the step also map other runoff sources, such as the 0.25° JRA55-do
-   runoff that G cases use? u01 has a JRA025 map built the same way.
+3. What reference runoff sets each source's footprint: a uniform rate, an
+   observed climatology such as the 0.25° JRA55-do runoff that G cases use,
+   or a climatology from a previous run? The maps stay linear either way.
+4. Should the step also map JRA55-do runoff for G cases? u01 has a JRA025
+   map built the same way as its runoff-model map.
 5. How do these maps interact with
    [E3SM-Project/E3SM#8841](https://github.com/E3SM-Project/E3SM/pull/8841),
    which turns capped snow into liquid runoff inside a latitude band?
-6. Should narrow inlets at sea-ice latitudes be excluded as destinations,
-   or left to the cull?
 
 ## Requirements
 
