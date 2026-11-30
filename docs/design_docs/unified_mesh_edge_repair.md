@@ -114,9 +114,10 @@ Contributors: Xylar Asay-Davis, Claude
 
 The check runs on JIGSAW's triangulation. Its edges are the MPAS `dcEdge`,
 and the arcs between the spherical circumcenters of each edge's two
-triangles are the MPAS `dvEdge`. An ocean edge has both nodes in the sizing
-field's `effective_ocean_mask`. A sea-ice edge has at least one, as a
-coastline cell side does. The `dcEdge` ratio is the edge length over the
+triangles are the MPAS `dvEdge`. An ocean node is in the sizing field's
+`effective_ocean_mask` or a neighbor of a node that is. An ocean edge has
+both nodes in the ocean. A sea-ice edge has at least one, as a coastline
+cell side does. The `dcEdge` ratio is the edge length over the
 finest `ocean_background_cell_width` at the midpoints of ocean edges. The
 `dvEdge` ratio is the cell side over the side of a regular hexagon,
 `background / sqrt(3)`, at the finest background of sea-ice edges. These
@@ -138,7 +139,14 @@ run JIGSAW with mesh generation off (`MESH_ITER=0`) from the current mesh.
 Rounds repeat until no edge is below either threshold, or for at most 3
 rounds.
 
-> **Rationale.** The collapse is the zip JIGSAW would have done had it
+> **Rationale.** The cull decides which cells are ocean from the
+> topography remapped to the mesh, and keeps some coastline cells whose
+> centers the sizing field puts on land. On all five unified meshes, those
+> cells were neighbors of a sizing-field ocean node and no farther, and
+> one of them had a sea-ice cell side of 0.437 that the sizing-field mask
+> alone missed (Testing).
+>
+> The collapse is the zip JIGSAW would have done had it
 > visited the patch. The resulting triangles are badly shaped, so JIGSAW
 > activates them and its optimizer, flips, zips and splits finish the job.
 > `skew-cos` penalizes the large angle pair behind a short cell side, and a
@@ -203,7 +211,9 @@ Contributors: Xylar Asay-Davis, Claude
   `dv_edge_repair_ratio` (0.50); the rings, `dc_edge_repair_rings` (3) and
   `dv_edge_repair_rings` (2); the `dvEdge` optimizer settings,
   `dv_edge_repair_optm_cost` (`skew-cos`) and `dv_edge_repair_optm_qlim`
-  (0.97); and `edge_repair_max_rounds` (3).
+  (0.97); `edge_repair_max_rounds` (3); and `edge_repair_ocean_rings`
+  (1), the rings of nodes beyond the sizing field's ocean that count as
+  ocean.
 - `[cull_mesh]` `min_dv_edge_abs_ratio` rises from 0.35 to 0.45. Both
   floors must match the cull's options of the same names.
 
@@ -272,6 +282,12 @@ And `dvEdge`, on one `u-oi30-lr10` and one `u-oi6to18-lr25` mesh:
 
 The meshes started at 0.400 and 0.414. Asking for more than 0.50 stalls at
 0.52 to 0.54, which is why the threshold is 0.50 and the floor 0.45.
+
+On Perlmutter, the cull of `u-oi6to18-lr25` failed the `dvEdge` floor at
+0.437 when only nodes in the sizing field's mask counted as ocean. On all
+five unified meshes, every cell the cull kept was in that mask or next to
+a node in it, and every edge the cull checked had a node within one ring
+of it. Hence `edge_repair_ocean_rings` is 1.
 
 ### Testing and Validation: A mesh that cannot meet a floor fails at the base-mesh stage
 

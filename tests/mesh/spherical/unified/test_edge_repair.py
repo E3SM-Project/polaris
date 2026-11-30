@@ -162,6 +162,35 @@ def test_edges_are_measured_against_the_finest_ocean_background():
     )
 
 
+def test_nodes_next_to_the_ocean_count_as_ocean():
+    """
+    The cull keeps some coastline cells whose centers the sizing field puts
+    on land, so the nodes within ocean_rings rings of the sizing field's
+    ocean count as ocean too.
+    """
+    points, tria = _sphere_triangulation()
+    lat = np.arange(-89.5, 90.0, 1.0)
+    lon = np.arange(-179.5, 180.0, 1.0)
+    lon2d = np.broadcast_to(lon, (lat.size, lon.size))
+    ocean_mask = lon2d > 0.0
+    background = np.full((lat.size, lon.size), SPACING)
+    sizing = OceanSizing(ocean_mask, background, lat, lon)
+
+    edges = measure_edges(points, tria, sizing, ocean_rings=1)
+
+    ocean_node = sizing.ocean(*_node_lat_lon(points))
+    neighbors = set()
+    for node in np.flatnonzero(ocean_node):
+        neighbors.update(_neighbors(tria, node))
+    grown = ocean_node.copy()
+    grown[list(neighbors)] = True
+    assert grown.sum() > ocean_node.sum()
+    both = grown[edges.nodes[:, 0]] & grown[edges.nodes[:, 1]]
+    either = grown[edges.nodes[:, 0]] | grown[edges.nodes[:, 1]]
+    np.testing.assert_array_equal(edges.ocean, both)
+    np.testing.assert_array_equal(edges.sea_ice, either)
+
+
 def test_cell_sides_match_the_spherical_voronoi_diagram():
     """dvEdge is the Voronoi cell side shared by the edge's two nodes."""
     points, tria = _sphere_triangulation()
@@ -298,6 +327,7 @@ def test_settings_are_read_from_the_config():
         'dv_edge_repair_optm_cost': 'area-len',
         'dv_edge_repair_optm_qlim': '0.98',
         'edge_repair_max_rounds': '7',
+        'edge_repair_ocean_rings': '2',
     }
     for option, value in values.items():
         step.config.set('unified_base_mesh', option, value)
@@ -313,6 +343,7 @@ def test_settings_are_read_from_the_config():
     assert settings.dv_edge_repair_optm_cost == 'area-len'
     assert settings.dv_edge_repair_optm_qlim == 0.98
     assert settings.max_rounds == 7
+    assert settings.ocean_rings == 2
 
 
 def test_the_base_mesh_step_repairs_its_jigsaw_mesh(monkeypatch):
@@ -350,6 +381,7 @@ def _settings(max_rounds, dc, dv):
         dv_edge_repair_optm_cost='skew-cos',
         dv_edge_repair_optm_qlim=0.97,
         max_rounds=max_rounds,
+        ocean_rings=0,
     )
 
 

@@ -109,6 +109,9 @@ The `[unified_base_mesh]` section controls this:
 - `dv_edge_repair_optm_cost` and `dv_edge_repair_optm_qlim`: JIGSAW's cost
   function and `qlim` for re-optimizing around short cell sides.
 - `edge_repair_max_rounds`: the maximum number of repair rounds.
+- `edge_repair_ocean_rings`: how many rings of cells beyond the sizing
+  field's ocean also count as ocean.  The cull keeps some coastline cells
+  whose centers the sizing field puts on land.
 
 When a repair is needed, the mesh JIGSAW wrote is kept as
 `mesh_unrepaired.nc`, and each pass leaves its initial mesh, JIGSAW config

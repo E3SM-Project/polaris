@@ -67,6 +67,11 @@ class EdgeRepairSettings:
 
     max_rounds : int
         The maximum number of repair rounds
+
+    ocean_rings : int
+        The number of rings of nodes around the sizing field's ocean that
+        also count as ocean, so the checked edges include every edge the
+        cull keeps
     """
 
     def __init__(
@@ -80,6 +85,7 @@ class EdgeRepairSettings:
         dv_edge_repair_optm_cost,
         dv_edge_repair_optm_qlim,
         max_rounds,
+        ocean_rings,
     ):
         self.min_dc_edge_abs_ratio = min_dc_edge_abs_ratio
         self.dc_edge_repair_ratio = dc_edge_repair_ratio
@@ -90,6 +96,7 @@ class EdgeRepairSettings:
         self.dv_edge_repair_optm_cost = dv_edge_repair_optm_cost
         self.dv_edge_repair_optm_qlim = dv_edge_repair_optm_qlim
         self.max_rounds = max_rounds
+        self.ocean_rings = ocean_rings
 
     @classmethod
     def from_config(cls, config):
@@ -119,6 +126,7 @@ class EdgeRepairSettings:
                 'dv_edge_repair_optm_qlim'
             ),
             max_rounds=section.getint('edge_repair_max_rounds'),
+            ocean_rings=section.getint('edge_repair_ocean_rings'),
         )
 
 
@@ -127,10 +135,11 @@ def repair_short_edges(opts, sizing_filename, settings, logger):
     Check the shortest ocean and sea-ice edges of a JIGSAW mesh and repair
     short ones.
 
-    An ocean edge has both nodes in the sizing field's
-    ``effective_ocean_mask``, and its ``dcEdge`` ratio is its length over
-    the finest ``ocean_background_cell_width`` at the midpoints of all
-    ocean edges.  A sea-ice edge has at least one node in the mask, as a
+    An ocean node is in the sizing field's ``effective_ocean_mask`` or
+    within ``settings.ocean_rings`` rings of a node that is.  An ocean edge
+    has both nodes in the ocean, and its ``dcEdge`` ratio is its length
+    over the finest ``ocean_background_cell_width`` at the midpoints of all
+    ocean edges.  A sea-ice edge has at least one ocean node, as a
     coastline cell side does.  Its ``dvEdge`` ratio is the length of the
     cell side, between the circumcenters of its two triangles, over the
     side of a regular hexagon at the finest ocean background of sea-ice
@@ -184,7 +193,9 @@ def repair_short_edges(opts, sizing_filename, settings, logger):
     current_file = mesh_file
     for round_index in range(settings.max_rounds + 1):
         mesh = _load_mesh(jigsawpy, current_file)
-        edges = measure_edges(mesh['points'], mesh['tria'], sizing)
+        edges = measure_edges(
+            mesh['points'], mesh['tria'], sizing, settings.ocean_rings
+        )
         short_dc, short_dv = _short_edges(edges, settings)
         _log_edges(edges, settings, short_dc, short_dv, logger)
         if round_index == settings.max_rounds:
@@ -202,7 +213,9 @@ def repair_short_edges(opts, sizing_filename, settings, logger):
                 repaired = True
                 current_file = new_file
                 mesh = _load_mesh(jigsawpy, current_file)
-                edges = measure_edges(mesh['points'], mesh['tria'], sizing)
+                edges = measure_edges(
+                    mesh['points'], mesh['tria'], sizing, settings.ocean_rings
+                )
                 _, short_dv = _short_edges(edges, settings)
         if np.any(short_dv):
             current_file = _repair_dv_edges(
@@ -373,9 +386,14 @@ class CollapsedMesh:
         self.n_skipped = n_skipped
 
 
-def measure_edges(points, tria, sizing):
+def measure_edges(points, tria, sizing, ocean_rings=0):
     """
     Measure the edges of a closed spherical triangulation and their duals.
+
+    A node is ocean if it is in the sizing field's ocean mask, or within
+    ``ocean_rings`` rings of a node that is.  The cull decides which cells
+    are ocean from the topography on the mesh, and keeps some coastline
+    cells whose centers the sizing field puts on land.
 
     Parameters
     ----------
@@ -388,6 +406,10 @@ def measure_edges(points, tria, sizing):
     sizing : OceanSizing
         The ocean mask and background on the sizing grid
 
+    ocean_rings : int, optional
+        The number of rings of nodes around the sizing field's ocean that
+        also count as ocean
+
     Returns
     -------
     edges : MeshEdges
@@ -399,6 +421,8 @@ def measure_edges(points, tria, sizing):
     ocean_node = sizing.ocean(node_lat, node_lon)
 
     nodes, tria_a, tria_b = _edge_triangles(tria, points.shape[0])
+    for _ in range(ocean_rings):
+        ocean_node = _grow_mask(ocean_node, nodes)
     apexes = np.stack(
         [
             tria[tria_a].sum(axis=1) - nodes.sum(axis=1),
@@ -822,6 +846,16 @@ def _unique_edges(tria, n_nodes):
     high = ends.max(axis=1).astype(np.int64)
     keys = np.unique(low * n_nodes + high)
     return np.stack([keys // n_nodes, keys % n_nodes], axis=1)
+
+
+def _grow_mask(node_mask, nodes):
+    """
+    Add the neighbors of masked nodes to the mask
+    """
+    grown = node_mask.copy()
+    grown[nodes[node_mask[nodes[:, 1]], 0]] = True
+    grown[nodes[node_mask[nodes[:, 0]], 1]] = True
+    return grown
 
 
 def _node_neighbors(tria, n_nodes):
