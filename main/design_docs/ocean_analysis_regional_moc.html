@@ -1,0 +1,1093 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Regional Overturning Circulation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=a8da1a53"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+      <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Omega Pull Request Testing" href="omega_pr_testing.html" />
+    <link rel="prev" title="Initial Omega Analysis Capabilities" href="ocean_analysis_initial.html" />
+    <link href="../_static/style.css" rel="stylesheet" type="text/css">
+
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            Polaris
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">User's guide</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../users_guide/quick_start.html">Quick Start for Users</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../users_guide/tasks.html">Tasks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../users_guide/config_files.html">Config Files</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../users_guide/suites.html">Suites</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../users_guide/mesh/index.html">Mesh component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../users_guide/e3sm/init/index.html">E3SM Initial Condition Component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../users_guide/landice/index.html">Land-ice component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../users_guide/ocean/index.html">Ocean component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../users_guide/seaice/index.html">Sea ice component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../users_guide/machines/index.html">Machines</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Developer's guide</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/quick_start.html">Quick Start for Developers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/overview.html">Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/command_line.html">Command-line interface</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/organization/index.html">Organization of Tasks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/e3sm/init/index.html">E3SM initial condition (e3sm/init) component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/mesh/index.html">Mesh component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/landice/index.html">Land-ice component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/ocean/index.html">Ocean component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/seaice/index.html">Sea ice component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/framework/index.html">Framework</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/machines/index.html">Machines</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/benchmarking.html">Benchmarking a branch against a baseline</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/omega_pr_testing.html">Testing an Omega pull request</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/polaris_update_testing.html">Testing a Polaris version update</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/troubleshooting.html">Troubleshooting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/docs.html">Documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/building_docs.html">Building the Documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/building_docs.html#previewing-the-documentation">Previewing the Documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/conda_vs_spack.html">How Conda and Spack Work Together in Polaris</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/updating_conda.html">Updating Deployment Dependencies</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/updating_spack/index.html">Updating Shared Spack Environments</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/api.html">API reference</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">Design Documents</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="e3sm_init_component_inputs.html">E3SM Init Component Inputs</a></li>
+<li class="toctree-l2"><a class="reference internal" href="global_ocean_dynamic_adjustment.html">Global Ocean Dynamic Adjustment</a></li>
+<li class="toctree-l2"><a class="reference internal" href="global_ocean_forward.html">Global Ocean Forward Runs</a></li>
+<li class="toctree-l2"><a class="reference internal" href="global_ocean_init.html">Realistic Ocean Initial Conditions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="horiz_press_grad_hydrostatic_consistency.html">Discrete Hydrostatic Consistency in <code class="docutils literal notranslate"><span class="pre">horiz_press_grad</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="horiz_press_grad_reference.html">Reworked HPG Reference Solution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="land_locked_cells.html">Land-Locked Cells in the Ocean and Sea-Ice Domains</a></li>
+<li class="toctree-l2"><a class="reference internal" href="landice_component.html">Landice Component</a></li>
+<li class="toctree-l2"><a class="reference internal" href="mixed_layer_eddies.html">Mixed-Layer Eddies Task</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ocean_analysis.html">Ocean Analysis in Polaris</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ocean_analysis_initial.html">Initial Omega Analysis Capabilities</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Regional Overturning Circulation</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#summary">Summary</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#requirements">Requirements</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#requirement-the-analysis-produces-the-overturning-of-the-global-ocean-and-named-basins">Requirement: The analysis produces the overturning of the global ocean and named basins</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#requirement-omega-computes-the-amoc-as-it-runs">Requirement: Omega computes the AMOC as it runs</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#requirement-lines-and-basins-are-defined-by-data">Requirement: Lines and basins are defined by data</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#requirement-the-streamfunction-is-correct-for-any-vertical-coordinate">Requirement: The streamfunction is correct for any vertical coordinate</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#requirement-overturning-has-one-definition">Requirement: Overturning has one definition</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#requirement-the-analysis-is-practical-on-the-largest-meshes">Requirement: The analysis is practical on the largest meshes</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#requirement-coupled-runs-compute-what-the-analysis-needs">Requirement: Coupled runs compute what the analysis needs</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#requirement-polaris-plots-each-basin-s-streamfunction">Requirement: Polaris plots each basin’s streamfunction</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#requirement-polaris-plots-an-amoc-time-series-at-the-rapid-latitude">Requirement: Polaris plots an AMOC time series at the RAPID latitude</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#algorithm-design">Algorithm Design</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#algorithm-design-the-analysis-produces-the-overturning-of-the-global-ocean-and-named-basins">Algorithm Design: The analysis produces the overturning of the global ocean and named basins</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#algorithm-design-omega-computes-the-amoc-as-it-runs">Algorithm Design: Omega computes the AMOC as it runs</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#algorithm-design-lines-and-basins-are-defined-by-data">Algorithm Design: Lines and basins are defined by data</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#algorithm-design-the-streamfunction-is-correct-for-any-vertical-coordinate">Algorithm Design: The streamfunction is correct for any vertical coordinate</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#algorithm-design-the-analysis-is-practical-on-the-largest-meshes">Algorithm Design: The analysis is practical on the largest meshes</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#algorithm-design-coupled-runs-compute-what-the-analysis-needs">Algorithm Design: Coupled runs compute what the analysis needs</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#algorithm-design-polaris-plots-each-basin-s-streamfunction">Algorithm Design: Polaris plots each basin’s streamfunction</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#algorithm-design-polaris-plots-an-amoc-time-series-at-the-rapid-latitude">Algorithm Design: Polaris plots an AMOC time series at the RAPID latitude</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#implementation">Implementation</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#implementation-the-analysis-produces-the-overturning-of-the-global-ocean-and-named-basins">Implementation: The analysis produces the overturning of the global ocean and named basins</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#implementation-omega-computes-the-amoc-as-it-runs">Implementation: Omega computes the AMOC as it runs</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#implementation-lines-and-basins-are-defined-by-data">Implementation: Lines and basins are defined by data</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#implementation-the-streamfunction-is-correct-for-any-vertical-coordinate">Implementation: The streamfunction is correct for any vertical coordinate</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#implementation-overturning-has-one-definition">Implementation: Overturning has one definition</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#implementation-the-analysis-is-practical-on-the-largest-meshes">Implementation: The analysis is practical on the largest meshes</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#implementation-coupled-runs-compute-what-the-analysis-needs">Implementation: Coupled runs compute what the analysis needs</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#implementation-polaris-plots-each-basin-s-streamfunction">Implementation: Polaris plots each basin’s streamfunction</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#implementation-polaris-plots-an-amoc-time-series-at-the-rapid-latitude">Implementation: Polaris plots an AMOC time series at the RAPID latitude</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#implementation-order-of-work">Implementation: order of work</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#decisions">Decisions</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#d1-the-transport-across-a-line-not-vertical-fluxes-seeded-by-a-transect">D1: The transport across a line, not vertical fluxes seeded by a transect</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#d2-fixed-elevations-with-each-edge-s-own-interfaces">D2: Fixed elevations, with each edge’s own interfaces</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#d3-omega-s-moc-group-computes-only-line-families">D3: Omega’s MOC group computes only line families</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#d4-uniform-latitudes-and-configurable-elevations">D4: Uniform latitudes, and configurable elevations</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#d5-the-default-offline-basins-are-atlantic-atlanticmed-and-indopacific">D5: The default offline basins are Atlantic, AtlanticMed and IndoPacific</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#d6-the-streamfunction-is-a-mass-transport-divided-by-rho-0">D6: The streamfunction is a mass transport divided by <span class="math notranslate nohighlight">\(\rho_0\)</span></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#d7-lines-in-omega-now-basins-in-omega-later">D7: Lines in Omega now, basins in Omega later</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#d8-a-line-is-a-latitude-and-a-longitude-range">D8: A line is a latitude and a longitude range</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#d9-polaris-s-offline-computation-is-the-reference-and-the-fallback">D9: Polaris’s offline computation is the reference and the fallback</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#d10-the-ekman-transport-comes-from-the-zonal-wind-stress">D10: The Ekman transport comes from the zonal wind stress</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#d11-offline-basin-climatologies-come-from-climatological-means">D11: Offline basin climatologies come from climatological means</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#testing">Testing</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#testing-and-validation-the-analysis-produces-the-overturning-of-the-global-ocean-and-named-basins">Testing and Validation: The analysis produces the overturning of the global ocean and named basins</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#testing-and-validation-omega-computes-the-amoc-as-it-runs">Testing and Validation: Omega computes the AMOC as it runs</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#testing-and-validation-lines-and-basins-are-defined-by-data">Testing and Validation: Lines and basins are defined by data</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#testing-and-validation-the-streamfunction-is-correct-for-any-vertical-coordinate">Testing and Validation: The streamfunction is correct for any vertical coordinate</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#testing-and-validation-overturning-has-one-definition">Testing and Validation: Overturning has one definition</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#testing-and-validation-the-analysis-is-practical-on-the-largest-meshes">Testing and Validation: The analysis is practical on the largest meshes</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#testing-and-validation-coupled-runs-compute-what-the-analysis-needs">Testing and Validation: Coupled runs compute what the analysis needs</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#testing-and-validation-polaris-plots-each-basin-s-streamfunction">Testing and Validation: Polaris plots each basin’s streamfunction</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#testing-and-validation-polaris-plots-an-amoc-time-series-at-the-rapid-latitude">Testing and Validation: Polaris plots an AMOC time series at the RAPID latitude</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="omega_pr_testing.html">Omega Pull Request Testing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="overflow_nonlinear_eos.html">EOS and Vertical-Coordinate Variants of the Overflow Tasks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="polaris_update_testing.html">Polaris Version Update Testing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pstar_init.html">P-Star Coordinate and Tracer Initialization</a></li>
+<li class="toctree-l2"><a class="reference internal" href="shared_steps.html">Shared steps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="suite_results_file.html">Machine-Readable Suite Results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="task_parallel_analysis_steps.html">Task-Parallel-Safe Analysis Steps in Polaris</a></li>
+<li class="toctree-l2"><a class="reference internal" href="task_parallelism.html">Task Parallelism in Polaris</a></li>
+<li class="toctree-l2"><a class="reference internal" href="task_parallelism_phase_a.html">Task Parallelism Phase A: Placement</a></li>
+<li class="toctree-l2"><a class="reference internal" href="task_parallelism_phase_b.html">Task Parallelism Phase B: Concurrency</a></li>
+<li class="toctree-l2"><a class="reference internal" href="task_parallelism_phase_c.html">Task Parallelism Phase C: Python Worker Pool</a></li>
+<li class="toctree-l2"><a class="reference internal" href="task_parallelism_phase_d.html">Task Parallelism Phase D: Coexistence and Elasticity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="unified_base_mesh.html">Unified Mesh: Global Base Mesh Workflow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="unified_mesh_prepare_coastline.html">Unified Mesh: Coastline Preparation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="unified_mesh_prepare_river_network.html">Unified Mesh: River Network Preparation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="unified_mesh_build_sizing_field.html">Unified Mesh: Sizing-Field Construction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="unified_mesh_create_base_mesh.html">Unified Mesh: Base-Mesh Creation and Downstream Integration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="unified_mesh_cull_leak.html">Unified Mesh: Fixing Resolution Leakage into the Ocean/Sea-Ice Domain</a></li>
+<li class="toctree-l2"><a class="reference internal" href="unified_mesh_dc_edge_noise.html">Unified Mesh: Raising the dcEdge Floor in the Ocean/Sea-Ice Domain</a></li>
+<li class="toctree-l2"><a class="reference internal" href="vector_reconstruction.html">Vector Reconstruction at MPAS Cell Centers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="woa23_start_month.html">WOA23 Hydrography for Any Start Month</a></li>
+<li class="toctree-l2"><a class="reference internal" href="template.html">Template</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/dev_mali_pr_on_perlmutter.html">Developer Tutorial: Running the <code class="docutils literal notranslate"><span class="pre">mali_pr</span></code> Suite on Perlmutter</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/dev_add_category_of_tasks/index.html">Developer Tutorial: Adding a New Category of Tasks</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Glossary</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../glossary.html">Glossary</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">Polaris</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Design Documents</a></li>
+      <li class="breadcrumb-item active">Regional Overturning Circulation</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/design_docs/ocean_analysis_regional_moc.md.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section class="tex2jax_ignore mathjax_ignore" id="design-ocean-analysis-regional-moc">
+<span id="regional-overturning-circulation"></span><h1>Regional Overturning Circulation<a class="headerlink" href="#design-ocean-analysis-regional-moc" title="Link to this heading"></a></h1>
+<p>Creation date: 2026/11/02</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<section id="summary">
+<h2>Summary<a class="headerlink" href="#summary" title="Link to this heading"></a></h2>
+<p>This design adds the overturning streamfunction across configured lines to
+Omega’s in-situ analysis, and the overturning of named ocean basins to the
+Polaris ocean analysis of Omega simulations. The line that matters most is
+26.5°N across the Atlantic, the latitude of the RAPID array. Its maximum over
+elevation, as a monthly time series, is the standard measure of the Atlantic
+meridional overturning circulation (AMOC). Regional overturning is one of the
+products the umbrella design defers from Phase 1
+(<a class="reference internal" href="ocean_analysis.html#design-ocean-analysis"><span class="std std-ref">Ocean Analysis in Polaris</span></a>).</p>
+<p>Every streamfunction here has one definition: the transport across a line,
+summed over the mesh edges between the cells on either side and integrated
+to fixed elevations with each edge’s own layer interfaces (D1, D2). It is
+Method B of <a class="reference external" href="https://doi.org/10.5194/gmd-13-3337-2020">Sidorenko et al. (2020)</a>.
+The MISOMIP analysis uses the same definition on MPAS-Ocean
+(<a class="reference external" href="https://github.com/E3SM-Project/polaris/pull/939">polaris#939</a>). It needs
+no southern transect, and it holds where layers tilt.</p>
+<p>The work comes in two stages (D7):</p>
+<ul class="simple">
+<li><p><strong>Lines in Omega, now.</strong> Omega computes the streamfunction across lines
+given in its YAML configuration, each a latitude and a longitude range
+(D8). The line at the RAPID array, <code class="docutils literal notranslate"><span class="pre">Atlantic26N</span></code>, is 26.5°N from 100°W to
+0°. The global streamfunction uses lines across all longitudes.
+Neither needs an input file, so every Omega run on any mesh can produce the
+AMOC and the global streamfunction.</p></li>
+<li><p><strong>Basins in Omega, later.</strong> Basin streamfunctions need basin masks read
+into Omega. Until then, Polaris computes them offline from Omega’s monthly
+means, with basin masks from its feature masks
+(<a class="reference external" href="https://github.com/E3SM-Project/polaris/pull/592">polaris#592</a>).</p></li>
+</ul>
+<p>Polaris’s offline computation is also the reference that tests Omega’s (D9).
+Nothing here adds a region dimension to Omega. Every new Omega operator is a
+general operation that the expression language proposed for E3SM diagnostics
+(<em>Composable runtime diagnostics for the Energy Exascale Earth System Model</em>,
+Mahfouz et al., in preparation) could name.</p>
+<p>Success is an AMOC time series and a global streamfunction computed in situ
+on a low-resolution Omega run, matching Polaris’s offline computation from
+the same run. The AMOC should have the sign and magnitude MPAS-Analysis
+reports for comparable E3SM runs.</p>
+</section>
+<section id="requirements">
+<h2>Requirements<a class="headerlink" href="#requirements" title="Link to this heading"></a></h2>
+<section id="requirement-the-analysis-produces-the-overturning-of-the-global-ocean-and-named-basins">
+<h3>Requirement: The analysis produces the overturning of the global ocean and named basins<a class="headerlink" href="#requirement-the-analysis-produces-the-overturning-of-the-global-ocean-and-named-basins" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/08</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>For an Omega simulation, the analysis shall produce the climatological
+meridional overturning streamfunction of the global ocean and of each
+requested basin, as a function of latitude and elevation.</p>
+</section>
+<section id="requirement-omega-computes-the-amoc-as-it-runs">
+<h3>Requirement: Omega computes the AMOC as it runs<a class="headerlink" href="#requirement-omega-computes-the-amoc-as-it-runs" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/11</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>An Omega run shall compute the overturning streamfunction across the RAPID
+line as it runs, on any mesh, with no input files beyond those it already
+reads. The AMOC time series shall need no pass over three-dimensional
+output. The streamfunction shall be bit-for-bit the same from run to run and
+across restarts, on CPUs and GPUs.</p>
+</section>
+<section id="requirement-lines-and-basins-are-defined-by-data">
+<h3>Requirement: Lines and basins are defined by data<a class="headerlink" href="#requirement-lines-and-basins-are-defined-by-data" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/08</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>Lines shall come from configuration, and basins from geometric data and
+configuration. No code shall name a line or a basin, fix how many there are,
+or add a region dimension.</p>
+</section>
+<section id="requirement-the-streamfunction-is-correct-for-any-vertical-coordinate">
+<h3>Requirement: The streamfunction is correct for any vertical coordinate<a class="headerlink" href="#requirement-the-streamfunction-is-correct-for-any-vertical-coordinate" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/26</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>The streamfunction shall be correct where layers tilt, such as under ice
+shelves, and on vertical coordinates other than z-star. Its monthly mean
+shall not depend on how velocity and layer thickness vary together within
+the month.</p>
+</section>
+<section id="requirement-overturning-has-one-definition">
+<h3>Requirement: Overturning has one definition<a class="headerlink" href="#requirement-overturning-has-one-definition" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/08</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>Omega’s in-situ streamfunction, Polaris’s offline one and the MISOMIP
+overturning shall follow the same definition. Polaris’s two uses shall share
+one computation.</p>
+</section>
+<section id="requirement-the-analysis-is-practical-on-the-largest-meshes">
+<h3>Requirement: The analysis is practical on the largest meshes<a class="headerlink" href="#requirement-the-analysis-is-practical-on-the-largest-meshes" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/26</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>Products the analysis needs routinely shall come from in-situ output. Where
+the analysis reads three-dimensional monthly means, it shall do so in the
+pass over them that its climatologies already make, not in a pass of its
+own.</p>
+</section>
+<section id="requirement-coupled-runs-compute-what-the-analysis-needs">
+<h3>Requirement: Coupled runs compute what the analysis needs<a class="headerlink" href="#requirement-coupled-runs-compute-what-the-analysis-needs" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/08</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>An E3SM run with Omega shall compute the AMOC and the global streamfunction
+in situ by default. No mask file shall need to be staged for that.</p>
+</section>
+<section id="requirement-polaris-plots-each-basin-s-streamfunction">
+<h3>Requirement: Polaris plots each basin’s streamfunction<a class="headerlink" href="#requirement-polaris-plots-each-basin-s-streamfunction" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/08</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>The analysis shall plot the climatological streamfunction of the global
+ocean and of every requested basin. Each plot covers its basin’s latitudes.
+Every value is plotted and written at the latitude it represents.</p>
+</section>
+<section id="requirement-polaris-plots-an-amoc-time-series-at-the-rapid-latitude">
+<h3>Requirement: Polaris plots an AMOC time series at the RAPID latitude<a class="headerlink" href="#requirement-polaris-plots-an-amoc-time-series-at-the-rapid-latitude" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/16</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>The analysis shall produce a monthly time series of the maximum over
+elevation of the streamfunction across the line of the RAPID array, with the
+data behind it. Beside it, the analysis shall produce the wind-driven Ekman
+transport across the same line. The line shall be a config option.</p>
+</section>
+</section>
+<section id="algorithm-design">
+<h2>Algorithm Design<a class="headerlink" href="#algorithm-design" title="Link to this heading"></a></h2>
+<section id="algorithm-design-the-analysis-produces-the-overturning-of-the-global-ocean-and-named-basins">
+<h3>Algorithm Design: The analysis produces the overturning of the global ocean and named basins<a class="headerlink" href="#algorithm-design-the-analysis-produces-the-overturning-of-the-global-ocean-and-named-basins" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/16</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>Edge <span class="math notranslate nohighlight">\(e\)</span> joins cells <span class="math notranslate nohighlight">\(c_1(e)\)</span> and <span class="math notranslate nohighlight">\(c_2(e)\)</span>, and its normal velocity is
+positive from <span class="math notranslate nohighlight">\(c_1\)</span> to <span class="math notranslate nohighlight">\(c_2\)</span>. Cell <span class="math notranslate nohighlight">\(c\)</span> has latitude <span class="math notranslate nohighlight">\(\phi(c)\)</span> and longitude
+<span class="math notranslate nohighlight">\(\lambda(c)\)</span>. A line <span class="math notranslate nohighlight">\(\ell\)</span> is a latitude <span class="math notranslate nohighlight">\(\phi_\ell\)</span>, a longitude range
+<span class="math notranslate nohighlight">\(\Lambda_\ell\)</span> and a set of cells with <span class="math notranslate nohighlight">\(m_\ell(c) = 1\)</span>. In Omega, <span class="math notranslate nohighlight">\(m = 1\)</span> in
+every cell. Offline, <span class="math notranslate nohighlight">\(m\)</span> is a basin mask and <span class="math notranslate nohighlight">\(\Lambda\)</span> spans all longitudes.</p>
+<p>The edges across line <span class="math notranslate nohighlight">\(\ell\)</span> are those with both cells in the set and in the
+longitude range, on opposite sides of <span class="math notranslate nohighlight">\(\phi_\ell\)</span>:</p>
+<div class="math notranslate nohighlight">
+\[E_\ell = \{e : m_\ell(c_i) = 1,\ \lambda(c_i) \in \Lambda_\ell
+\text{ for } i = 1, 2,\ \phi_\ell \text{ lies between } \phi(c_1)
+\text{ and } \phi(c_2)\},\]</div>
+<p>with <span class="math notranslate nohighlight">\(\phi(c) &lt; \phi_\ell\)</span> on one side and <span class="math notranslate nohighlight">\(\phi(c) \ge \phi_\ell\)</span> on the
+other. The sign <span class="math notranslate nohighlight">\(s_e\)</span> is <span class="math notranslate nohighlight">\(+1\)</span> where <span class="math notranslate nohighlight">\(\phi(c_1) &lt; \phi(c_2)\)</span> and <span class="math notranslate nohighlight">\(-1\)</span>
+otherwise, so <span class="math notranslate nohighlight">\(s_e u &gt; 0\)</span> for northward flow. The northward transport of
+layer <span class="math notranslate nohighlight">\(k\)</span> across edge <span class="math notranslate nohighlight">\(e\)</span> is</p>
+<div class="math notranslate nohighlight">
+\[T(e, k) = s_e\, \tilde{h}_e(e, k)\, u(e, k)\, \Delta v(e),\]</div>
+<p>where <span class="math notranslate nohighlight">\(\tilde{h}_e\)</span> is the edge pseudo-thickness that Omega’s continuity
+equation uses, <span class="math notranslate nohighlight">\(u\)</span> the normal transport velocity and <span class="math notranslate nohighlight">\(\Delta v\)</span> the edge
+length. Each edge’s layer <span class="math notranslate nohighlight">\(k\)</span> spans <span class="math notranslate nohighlight">\(z_{bot}(e, k)\)</span> to <span class="math notranslate nohighlight">\(z_{top}(e, k)\)</span>, the
+mean of its two cells’ layer interfaces. The streamfunction at elevation <span class="math notranslate nohighlight">\(z\)</span>
+is</p>
+<div class="math notranslate nohighlight">
+\[\Psi_\ell(z) = -\sum_{e \in E_\ell} \sum_k T(e, k)\, f_{e,k}(z),
+\qquad
+f_{e,k}(z) = \min\left(1, \max\left(0,
+\frac{z - z_{bot}(e, k)}{z_{top}(e, k) - z_{bot}(e, k)}\right)\right).\]</div>
+<p>This is the core MISOMIP uses, minus sign included, with lines of constant
+<span class="math notranslate nohighlight">\(x\)</span> in place of latitudes. It is Method B of Sidorenko et al. (2020), who sum
+edge transports across lines of constant latitude on unstructured meshes and
+map each layer’s flux to target levels with a linear distribution within the
+layer. A streamfunction as a function of latitude is
+<span class="math notranslate nohighlight">\(\Psi_\ell\)</span> over a family of lines that share <span class="math notranslate nohighlight">\(m\)</span> and <span class="math notranslate nohighlight">\(\Lambda\)</span>. Elevations
+above or below all the water on the edges of <span class="math notranslate nohighlight">\(E_\ell\)</span> are not ocean and are
+masked.</p>
+<blockquote>
+<div><p><strong>Rationale.</strong> The edges of <span class="math notranslate nohighlight">\(E_\ell\)</span> separate the cells south of
+<span class="math notranslate nohighlight">\(\phi_\ell\)</span> from those north of it, so their sum is the northward
+transport across the line. The factor <span class="math notranslate nohighlight">\(f\)</span> counts each layer below <span class="math notranslate nohighlight">\(z\)</span> in
+full and the layer <span class="math notranslate nohighlight">\(z\)</span> falls in by the fraction of its height below <span class="math notranslate nohighlight">\(z\)</span>.
+The minus sign makes <span class="math notranslate nohighlight">\(\Psi\)</span> minus the northward transport below <span class="math notranslate nohighlight">\(z\)</span>, so
+the transport per unit height is <span class="math notranslate nohighlight">\(-\partial \Psi / \partial z\)</span>. That is
+the MISOMIP protocol’s definition (Asay-Davis et al., 2016) and the
+convention of Omega’s current MOC and of MPAS-Analysis. A positive AMOC
+means northward flow above its maximum. By the discrete divergence
+theorem, the sum also equals the vertical flux through <span class="math notranslate nohighlight">\(z\)</span> over the cells
+south of the line. Each interior edge’s integral to <span class="math notranslate nohighlight">\(z\)</span> is shared by its
+two cells with opposite signs, so it cancels however much the layers tilt.</p>
+</div></blockquote>
+</section>
+<section id="algorithm-design-omega-computes-the-amoc-as-it-runs">
+<h3>Algorithm Design: Omega computes the AMOC as it runs<a class="headerlink" href="#algorithm-design-omega-computes-the-amoc-as-it-runs" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/16</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>Omega evaluates <span class="math notranslate nohighlight">\(\Psi_\ell\)</span> at every sampled step, from that step’s
+<span class="math notranslate nohighlight">\(\tilde{h}_e u\)</span> and interfaces, and averages it over the reduction period.
+The only approximation is that each edge’s flux is spread evenly over its
+layer.</p>
+<p>The line at the RAPID array, <code class="docutils literal notranslate"><span class="pre">Atlantic26N</span></code>, is 26.5°N from 100°W to 0°. At
+that latitude, the range holds the Gulf of Mexico, the Florida Straits and the
+Atlantic, and no other ocean. It stands in for the Atlantic basin there
+without a mask.</p>
+</section>
+<section id="algorithm-design-lines-and-basins-are-defined-by-data">
+<h3>Algorithm Design: Lines and basins are defined by data<a class="headerlink" href="#algorithm-design-lines-and-basins-are-defined-by-data" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/08</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>Each line family in Omega’s configuration has a name, a latitude range and
+spacing, and a longitude range. A single line has equal minimum and maximum
+latitudes. A longitude range runs east from its minimum to its maximum,
+with longitudes compared modulo 360°, so it may cross 0° or 180°.</p>
+<p>Offline, Polaris computes the <code class="docutils literal notranslate"><span class="pre">MOC</span> <span class="pre">Basins</span></code> cell masks of <code class="docutils literal notranslate"><span class="pre">geometric_features</span></code>
+on the simulation’s mesh, as polaris#592 does for a mesh it builds. A basin is
+requested by the name <code class="docutils literal notranslate"><span class="pre">geometric_features</span></code> gives it, without the <code class="docutils literal notranslate"><span class="pre">_MOC</span></code>
+suffix: <code class="docutils literal notranslate"><span class="pre">Atlantic</span></code>, <code class="docutils literal notranslate"><span class="pre">AtlanticMed</span></code>, <code class="docutils literal notranslate"><span class="pre">IndoPacific</span></code>, <code class="docutils literal notranslate"><span class="pre">Pacific</span></code> or <code class="docutils literal notranslate"><span class="pre">Indian</span></code>. The
+mask’s region dimension is whichever dimension of the mask field is not the
+cell dimension.</p>
+</section>
+<section id="algorithm-design-the-streamfunction-is-correct-for-any-vertical-coordinate">
+<h3>Algorithm Design: The streamfunction is correct for any vertical coordinate<a class="headerlink" href="#algorithm-design-the-streamfunction-is-correct-for-any-vertical-coordinate" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/26</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>Offline, Polaris needs the climatological mean of <span class="math notranslate nohighlight">\(\tilde{h}_e u\)</span>. It takes
+it from one of two sources:</p>
+<ul class="simple">
+<li><p>the climatology of the product’s monthly means, which <code class="docutils literal notranslate"><span class="pre">analysis_output</span></code>
+writes as a check;</p></li>
+<li><p>otherwise, the monthly means of <span class="math notranslate nohighlight">\(u\)</span> and <span class="math notranslate nohighlight">\(\tilde{h}\)</span> weighted by
+pseudo-thickness, as <a class="reference external" href="https://github.com/E3SM-Project/Omega/issues/687">Omega#687</a>
+proposes. <span class="math notranslate nohighlight">\(\hat{u} = \overline{\tilde{h}_e u} / \overline{\tilde{h}_e}\)</span>,
+so <span class="math notranslate nohighlight">\(\hat{u}\,\overline{\tilde{h}_e}\)</span> is the mean flux. With the default
+<code class="docutils literal notranslate"><span class="pre">FluxThicknessType:</span> <span class="pre">Center</span></code>, <span class="math notranslate nohighlight">\(\tilde{h}_e\)</span> is the mean of the two cells, so
+this is exact. With <code class="docutils literal notranslate"><span class="pre">Upwind</span></code> it is exact only if Omega#687 weights edge
+means by the upwind thickness, which is one of that issue’s open questions.</p></li>
+</ul>
+<p>Offline, the interfaces are climatological means, a second approximation. Since
+<span class="math notranslate nohighlight">\(\tilde{h}\)</span> is a mass per unit area divided by <span class="math notranslate nohighlight">\(\rho_0\)</span>, <span class="math notranslate nohighlight">\(\Psi\)</span> is a mass
+transport divided by <span class="math notranslate nohighlight">\(\rho_0\)</span> (D6).</p>
+<p>The normal transport velocity is the normal velocity plus any eddy-induced
+velocity, such as a Gent–McWilliams bolus velocity or the submesoscale eddy
+velocity. The streamfunction uses the transport velocity, in Omega and
+offline, so it includes the eddy-induced overturning. Offline, a run with an
+eddy-induced velocity needs that velocity’s mean in its output.</p>
+<p>The latitudes are uniform. The elevations are a configuration choice (D4),
+either of:</p>
+<ul class="simple">
+<li><p>a spacing that may change at given depths, from 0 to the deepest sea
+floor, such as every 10 m to 200 m and every 50 m below;</p></li>
+<li><p>the reference layer interfaces of the simulation’s vertical grid.</p></li>
+</ul>
+<p>Each <span class="math notranslate nohighlight">\(\Psi_\ell(z)\)</span> is the whole transport below <span class="math notranslate nohighlight">\(z\)</span>, so the elevations
+decide only where the profile is sampled. Polaris’s offline elevations are
+the ones the simulation’s configuration gives Omega.</p>
+<blockquote>
+<div><p><strong>Rationale.</strong> Two other methods are set aside (D2). Interpolating each
+column’s vertical velocity to fixed <span class="math notranslate nohighlight">\(z\)</span> is wrong where layers tilt, since
+flux between two columns leaves one and enters the other at different
+depths. Summing each layer first and giving the sum one mean depth squeezes
+the streamfunction into the line’s mean column.</p>
+</div></blockquote>
+</section>
+<section id="algorithm-design-the-analysis-is-practical-on-the-largest-meshes">
+<h3>Algorithm Design: The analysis is practical on the largest meshes<a class="headerlink" href="#algorithm-design-the-analysis-is-practical-on-the-largest-meshes" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/08</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>For each edge, the sum over <span class="math notranslate nohighlight">\(k\)</span> in <span class="math notranslate nohighlight">\(\Psi\)</span> is the edge’s running transport
+from the sea floor, interpolated linearly to <span class="math notranslate nohighlight">\(z\)</span> between the edge’s
+interfaces. The running sum is known at the interfaces, and it is linear
+within each layer because the flux is spread evenly over it. Computed that
+way, an edge costs its layers plus the elevations, not their product. Omega
+and Polaris both use this form.</p>
+<blockquote>
+<div><p><strong>Rationale.</strong> The core as MISOMIP has it forms <span class="math notranslate nohighlight">\(f_{e,k}(z)\)</span> for every edge,
+layer and elevation at once. That suits a few lines on a planar mesh. On a
+large global mesh, one line can cross tens of thousands of edges. With 80
+layers and 120 elevations, the array is over a gigabyte per line, and each
+month has hundreds of lines per basin.</p>
+</div></blockquote>
+</section>
+<section id="algorithm-design-coupled-runs-compute-what-the-analysis-needs">
+<h3>Algorithm Design: Coupled runs compute what the analysis needs<a class="headerlink" href="#algorithm-design-coupled-runs-compute-what-the-analysis-needs" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/16</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>Omega’s coupled configuration defines the <code class="docutils literal notranslate"><span class="pre">Global</span></code> and <code class="docutils literal notranslate"><span class="pre">Atlantic26N</span></code> lines.
+Neither needs a mask, so nothing is staged. Its monthly means include the
+zonal wind stress, for the Ekman transport.</p>
+</section>
+<section id="algorithm-design-polaris-plots-each-basin-s-streamfunction">
+<h3>Algorithm Design: Polaris plots each basin’s streamfunction<a class="headerlink" href="#algorithm-design-polaris-plots-each-basin-s-streamfunction" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/26</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>The global plot uses Omega’s in-situ streamfunction on its <code class="docutils literal notranslate"><span class="pre">Global</span></code> lines.
+Each basin’s plot uses Polaris’s offline streamfunction until Omega computes
+basins.</p>
+<p>The global climatology is the annual mean of Omega’s monthly streamfunctions
+over the years, weighted by the days in each month. A basin’s climatology is
+the streamfunction of the climatological transport and interfaces, computed
+once for each season the climatology maps plot (D11). Both are plotted at
+the lines’ latitudes. Each basin’s plot covers a configured latitude range.
+The default for the three standard basins is 35°S to 70°N, as in
+MPAS-Analysis. The global plot covers all latitudes.</p>
+<blockquote>
+<div><p><strong>Rationale.</strong> A streamfunction of climatological means leaves out two
+things: how the interfaces move from month to month, and how velocity and
+thickness vary together across months. In z-star both come only from the
+sea surface height, a relative change of about <span class="math notranslate nohighlight">\(10^{-3}\)</span> in a column and
+about 1% in the top layer. Layers that tilt under ice shelves do not tilt
+differently from month to month, so the climatological interfaces still
+hold the tilt.</p>
+</div></blockquote>
+<p>The Phase 1 step plots Omega’s current global streamfunction at bin centers,
+half a bin south of where each value belongs
+(<a class="reference external" href="https://github.com/E3SM-Project/polaris/issues/926">polaris#926</a>). The
+lines here have exact latitudes, so the step is replaced and the shift goes
+with it.</p>
+</section>
+<section id="algorithm-design-polaris-plots-an-amoc-time-series-at-the-rapid-latitude">
+<h3>Algorithm Design: Polaris plots an AMOC time series at the RAPID latitude<a class="headerlink" href="#algorithm-design-polaris-plots-an-amoc-time-series-at-the-rapid-latitude" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/16</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>For each month <span class="math notranslate nohighlight">\(t\)</span>,</p>
+<div class="math notranslate nohighlight">
+\[\mathrm{AMOC}(t) = \max_z \Psi_R(z, t),\]</div>
+<p>where <span class="math notranslate nohighlight">\(\Psi_R\)</span> is Omega’s monthly-mean streamfunction across <code class="docutils literal notranslate"><span class="pre">Atlantic26N</span></code>.
+The maximum is over the whole column.</p>
+<p>The Ekman transport across the same line is</p>
+<div class="math notranslate nohighlight">
+\[T_{Ek}(t) = -\frac{1}{\rho_0 f_\ell} \sum_{e \in E_\ell} w_e\,
+\overline{\tau}_x(e, t),\]</div>
+<p>where <span class="math notranslate nohighlight">\(\overline{\tau}_x(e, t)\)</span> is the mean of the two cells’ monthly-mean
+zonal wind stress, <span class="math notranslate nohighlight">\(w_e\)</span> is the edge’s length projected onto the line and
+<span class="math notranslate nohighlight">\(f_\ell = 2\Omega \sin\phi_\ell\)</span>. It is northward-positive and, like
+<span class="math notranslate nohighlight">\(\Psi\)</span>, a mass transport divided by <span class="math notranslate nohighlight">\(\rho_0\)</span>.</p>
+<blockquote>
+<div><p><strong>Rationale.</strong> MPAS-Analysis takes the bin edge nearest 26.5°N. A line at
+exactly 26.5°N needs neither that nor interpolation. The maximum over the
+whole column of a monthly mean is what MPAS-Analysis computes, so the two
+can be compared. No sampling of <span class="math notranslate nohighlight">\(\Psi\)</span> separates the Ekman transport from
+geostrophic flow in the same near-surface layer. The RAPID array and
+<a class="reference external" href="https://doi.org/10.1175/JCLI-D-17-0845.1">Beadling et al. (2018)</a>, who
+decompose the circulation at 26.5°N in CMIP5 models the same way, compute
+it from the zonal wind stress (D10).</p>
+</div></blockquote>
+</section>
+</section>
+<section id="implementation">
+<h2>Implementation<a class="headerlink" href="#implementation" title="Link to this heading"></a></h2>
+<section id="implementation-the-analysis-produces-the-overturning-of-the-global-ocean-and-named-basins">
+<h3>Implementation: The analysis produces the overturning of the global ocean and named basins<a class="headerlink" href="#implementation-the-analysis-produces-the-overturning-of-the-global-ocean-and-named-basins" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/23</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>Omega’s <code class="docutils literal notranslate"><span class="pre">MOC</span></code> group computes <span class="math notranslate nohighlight">\(\Psi_\ell\)</span> for every configured line family
+and nothing else (D3). Its binned global chain and its transect chains are
+removed, with the <code class="docutils literal notranslate"><span class="pre">Regions</span></code>, <code class="docutils literal notranslate"><span class="pre">Transects</span></code>, <code class="docutils literal notranslate"><span class="pre">NumBins</span></code>, <code class="docutils literal notranslate"><span class="pre">MinLat</span></code> and <code class="docutils literal notranslate"><span class="pre">MaxLat</span></code>
+options. Omega#672, the sign error in the transect chain, goes with them.</p>
+<p>A configuration with the two default line families:</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">Omega</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">Analysis</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">MOC</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">Enable</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">      </span><span class="c1"># elevations from 0 to the deepest sea floor: every ElevationSpacing[0]</span>
+<span class="w">      </span><span class="c1"># m down to SpacingBreakDepths[0] m, then every ElevationSpacing[1] m,</span>
+<span class="w">      </span><span class="c1"># and so on.  The default values come from the spacing test.</span>
+<span class="w">      </span><span class="nt">ElevationSpacing</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">10.0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">50.0</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">SpacingBreakDepths</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">200.0</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="c1"># true to sample at the vertical grid's reference layer interfaces</span>
+<span class="w">      </span><span class="nt">UseReferenceInterfaces</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<span class="w">      </span><span class="nt">Lines</span><span class="p">:</span>
+<span class="w">        </span><span class="c1"># every 0.5 degrees of latitude, across all longitudes</span>
+<span class="w">        </span><span class="nt">Global</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">MinLat</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">-90.0</span>
+<span class="w">          </span><span class="nt">MaxLat</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">90.0</span>
+<span class="w">          </span><span class="nt">LatSpacing</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.5</span>
+<span class="w">        </span><span class="c1"># the line of the RAPID array: at 26.5N, 100W to 0E holds only the</span>
+<span class="w">        </span><span class="c1"># Gulf of Mexico, the Florida Straits and the Atlantic</span>
+<span class="w">        </span><span class="nt">Atlantic26N</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">MinLat</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">26.5</span>
+<span class="w">          </span><span class="nt">MaxLat</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">26.5</span>
+<span class="w">          </span><span class="nt">MinLon</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">-100.0</span>
+<span class="w">          </span><span class="nt">MaxLon</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.0</span>
+<span class="w">      </span><span class="nt">ReductionPeriod</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1Month</span><span class="p p-Indicator">]</span>
+</pre></div>
+</div>
+<p>Latitudes and longitudes are in degrees, and longitudes default to all of
+them. Each family’s output is <code class="docutils literal notranslate"><span class="pre">MOC_streamfunction_&lt;Name&gt;</span></code>, with
+<code class="docutils literal notranslate"><span class="pre">_TimeMean&lt;Period&gt;</span></code> for a reduction. Its latitude and elevation coordinates
+are attached to the stream, as <code class="docutils literal notranslate"><span class="pre">MOCLatBinBoundaries</span></code> is today. Their
+dimension names are built from the family’s name, as <code class="docutils literal notranslate"><span class="pre">BinnedAccumulator</span></code>
+builds its own.</p>
+<p>For each family, the group builds three chains:</p>
+<ul class="simple">
+<li><p>the edge transport,
+<code class="docutils literal notranslate"><span class="pre">FluxPseudoThickEdge_BinaryMultiply(NormalTransportVelocity)_BinaryMultiply(DvEdge)</span></code>;</p></li>
+<li><p>the edge interfaces, <code class="docutils literal notranslate"><span class="pre">GeomZInterface_CellToEdge</span></code>;</p></li>
+<li><p>the streamfunction, with the transport as input and two operands: the
+family’s crossings and the edge interfaces.</p></li>
+</ul>
+<p>The transport uses <code class="docutils literal notranslate"><span class="pre">NormalTransportVelocity</span></code>, not the normal velocity. This
+is a deliberate change from Omega’s current MOC, whose vertical velocity
+comes from the normal velocity alone. The new streamfunction includes the
+overturning of any eddy-induced velocity, which the current one omits (D3).</p>
+</section>
+<section id="implementation-omega-computes-the-amoc-as-it-runs">
+<h3>Implementation: Omega computes the AMOC as it runs<a class="headerlink" href="#implementation-omega-computes-the-amoc-as-it-runs" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/11</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>Three new general operators:</p>
+<ul class="simple">
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">CellToEdge</span></code></strong>: the mean of a cell field’s two cells on each edge, with
+the input’s other dimensions.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">LineCrossings</span></code></strong>: computed once, as <code class="docutils literal notranslate"><span class="pre">CoordinateBinning</span></code> is. From
+<code class="docutils literal notranslate"><span class="pre">LatCell</span></code>, <code class="docutils literal notranslate"><span class="pre">LonCell</span></code> and a family’s options, it lists each line’s crossing
+edges among the owned edges, in local index order, with their signs. The
+lists are stored as one compressed sparse row array. An edge that crosses
+several lines is in each of their lists.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">LineTransport(&lt;Crossings&gt;,</span> <span class="pre">&lt;ZInterfaceEdge&gt;)</span></code></strong>: one device thread per
+line and elevation walks that line’s list. For each edge, it interpolates
+the running transport from the sea floor to the elevation and adds it with
+its sign. The output has a line and an elevation dimension, and it is
+negated after the sum over ranks.</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">LineTransport</span></code> fuses the vertical interpolation with the sum over edges, so
+no array of edges by elevations is formed. Its sums are reproducible:</p>
+<ul class="simple">
+<li><p>Each thread accumulates in double-double precision, in the fixed order of
+its list, with no atomic operations.</p></li>
+<li><p>The sum over ranks is a <code class="docutils literal notranslate"><span class="pre">globalSum</span></code> overload that takes each rank’s
+double-double partial sums, high and low parts, and reduces them with
+Omega’s <code class="docutils literal notranslate"><span class="pre">MPI_SUMDD</span></code>.</p></li>
+</ul>
+<p>The streamfunction is then bit-for-bit the same from run to run and across
+restarts on GPUs, and as reproducible across task counts as <code class="docutils literal notranslate"><span class="pre">globalSum</span></code>.
+This is the approach of the fix for <code class="docutils literal notranslate"><span class="pre">BinnedAccumulator</span></code>’s order dependence
+(<a class="reference external" href="https://github.com/E3SM-Project/Omega/issues/661">Omega#661</a>), with the
+same <code class="docutils literal notranslate"><span class="pre">globalSum</span></code> overload.</p>
+<p>The chain parser changes in two ways. A parenthesized argument ends at its
+matching parenthesis rather than the first <code class="docutils literal notranslate"><span class="pre">)</span></code>, so an operand may be a field
+whose name holds parentheses. A token may take several operands, separated
+by commas at the top level.</p>
+</section>
+<section id="implementation-lines-and-basins-are-defined-by-data">
+<h3>Implementation: Lines and basins are defined by data<a class="headerlink" href="#implementation-lines-and-basins-are-defined-by-data" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/16</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">Default.yml</span></code> defines the <code class="docutils literal notranslate"><span class="pre">Global</span></code> and <code class="docutils literal notranslate"><span class="pre">Atlantic26N</span></code> families as above,
+with comments, and leaves the <code class="docutils literal notranslate"><span class="pre">MOC</span></code> group disabled as today.</p></li>
+<li><p>Offline, a shared step runs polaris#592’s <code class="docutils literal notranslate"><span class="pre">ComputeOceanFeatureMasksStep</span></code>
+for the <code class="docutils literal notranslate"><span class="pre">MOC</span> <span class="pre">Basins</span></code> group on <code class="docutils literal notranslate"><span class="pre">SimFiles.mesh_filename()</span></code>. Its southern
+transects are written but not read.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">[ocean_analysis_moc]</span> <span class="pre">regions</span></code> lists the offline basins, by default
+<code class="docutils literal notranslate"><span class="pre">Atlantic,</span> <span class="pre">AtlanticMed,</span> <span class="pre">IndoPacific</span></code> (D5).</p></li>
+</ul>
+</section>
+<section id="implementation-the-streamfunction-is-correct-for-any-vertical-coordinate">
+<h3>Implementation: The streamfunction is correct for any vertical coordinate<a class="headerlink" href="#implementation-the-streamfunction-is-correct-for-any-vertical-coordinate" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/16</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">ocean/realistic_global/analysis_output</span></code> adds
+<code class="docutils literal notranslate"><span class="pre">FluxPseudoThickEdge_BinaryMultiply(NormalTransportVelocity)</span></code> to the
+<code class="docutils literal notranslate"><span class="pre">Fields</span></code> of <code class="docutils literal notranslate"><span class="pre">MonthlyAverages</span></code>, as the offline reference’s transport.
+<code class="docutils literal notranslate"><span class="pre">MonthlyAverages</span></code> takes chain stems as fields.</p></li>
+<li><p>Polaris reads that field’s monthly mean when the file has it. Otherwise it
+reads <code class="docutils literal notranslate"><span class="pre">NormalTransportVelocity</span></code> (or <code class="docutils literal notranslate"><span class="pre">NormalVelocity</span></code>, the same field when
+no eddy-induced velocity is on) and <code class="docutils literal notranslate"><span class="pre">PseudoThickness</span></code>, which must be
+weighted by pseudo-thickness. It tells weighted means apart by the
+weighting Omega#687 records in each field’s <code class="docutils literal notranslate"><span class="pre">cell_methods</span></code>. A simulation
+with neither is reported and its offline basins skipped.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">[ocean_analysis_moc]</span></code> holds the offline <code class="docutils literal notranslate"><span class="pre">dlat</span> <span class="pre">=</span> <span class="pre">0.5</span></code>. The offline
+elevations come from the simulation’s <code class="docutils literal notranslate"><span class="pre">MOC</span></code> configuration, which <code class="docutils literal notranslate"><span class="pre">SimFiles</span></code>
+reads.</p></li>
+</ul>
+</section>
+<section id="implementation-overturning-has-one-definition">
+<h3>Implementation: Overturning has one definition<a class="headerlink" href="#implementation-overturning-has-one-definition" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/08</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p><code class="docutils literal notranslate"><span class="pre">polaris/ocean/overturning.py</span></code> comes from polaris#939. Its core,
+<code class="docutils literal notranslate"><span class="pre">compute_overturning_from_edge_transport()</span></code>, takes a transport, the edges’
+interface elevations and the target elevations. It reads no model’s field
+names. This design adds:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">get_latitude_edges()</span></code>: the edges of <span class="math notranslate nohighlight">\(E_\ell\)</span> for a cell mask, a latitude
+and a longitude range. It returns the same dataset as <code class="docutils literal notranslate"><span class="pre">get_line_edges()</span></code>,
+with the sign toward increasing latitude.</p></li>
+<li><p>Edge interfaces from cell interfaces that the model writes.
+<code class="docutils literal notranslate"><span class="pre">compute_line_interfaces()</span></code> stacks them from SSH and layer thickness, as
+MPAS-Ocean output needs. Omega writes <code class="docutils literal notranslate"><span class="pre">GeomZInterface</span></code>, which only needs
+interpolating to the edges.</p></li>
+</ul>
+<p>The Omega names belong to the MOC steps, and the MPAS-Ocean names to
+MISOMIP. Omega’s operators follow the same definition and are tested
+against these functions.</p>
+</section>
+<section id="implementation-the-analysis-is-practical-on-the-largest-meshes">
+<h3>Implementation: The analysis is practical on the largest meshes<a class="headerlink" href="#implementation-the-analysis-is-practical-on-the-largest-meshes" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/26</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">compute_overturning_from_edge_transport()</span></code> gains the running-sum form,
+which MISOMIP then also uses.</p></li>
+<li><p>The global plot and the AMOC series read only Omega’s in-situ output.</p></li>
+<li><p>The offline basins read the shared climatology, so they add three
+variables to a pass over the monthly means that already runs, and no pass
+of their own.</p></li>
+</ul>
+</section>
+<section id="implementation-coupled-runs-compute-what-the-analysis-needs">
+<h3>Implementation: Coupled runs compute what the analysis needs<a class="headerlink" href="#implementation-coupled-runs-compute-what-the-analysis-needs" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/16</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p><a class="reference external" href="https://github.com/E3SM-Project/Omega/pull/663">Omega#663</a> turned on the
+<code class="docutils literal notranslate"><span class="pre">MOC</span></code> group for coupled runs. Its options there change to the two default
+families, and its <code class="docutils literal notranslate"><span class="pre">MonthlyAverages</span></code> fields gain <code class="docutils literal notranslate"><span class="pre">SfcStressZonal</span></code>.</p>
+</section>
+<section id="implementation-polaris-plots-each-basin-s-streamfunction">
+<h3>Implementation: Polaris plots each basin’s streamfunction<a class="headerlink" href="#implementation-polaris-plots-each-basin-s-streamfunction" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/26</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<ul class="simple">
+<li><p>The <code class="docutils literal notranslate"><span class="pre">Moc</span></code> step runs <code class="docutils literal notranslate"><span class="pre">ncclimo</span></code> on Omega’s <code class="docutils literal notranslate"><span class="pre">MOC_streamfunction_Global</span></code>
+output and its coordinates, as it does today. It plots at the lines’
+latitudes and writes <code class="docutils literal notranslate"><span class="pre">global.png</span></code> and <code class="docutils literal notranslate"><span class="pre">global.nc</span></code>.</p></li>
+<li><p>The offline basins add <code class="docutils literal notranslate"><span class="pre">NormalTransportVelocity</span></code>, <code class="docutils literal notranslate"><span class="pre">PseudoThickness</span></code> and
+<code class="docutils literal notranslate"><span class="pre">GeomZInterface</span></code> to the variables of the shared <code class="docutils literal notranslate"><span class="pre">Climatology</span></code> step, which
+runs <code class="docutils literal notranslate"><span class="pre">ncclimo</span></code> for the climatology maps. Where <code class="docutils literal notranslate"><span class="pre">analysis_output</span></code> writes
+the product field, it is added too.</p></li>
+<li><p>For each offline basin, the <code class="docutils literal notranslate"><span class="pre">Moc</span></code> step finds the basin’s lines once, then
+computes the streamfunction from the climatology of each season in
+<code class="docutils literal notranslate"><span class="pre">[ocean_analysis_climatology]</span> <span class="pre">plot_seasons</span></code>. It writes
+<code class="docutils literal notranslate"><span class="pre">&lt;region&gt;_&lt;season&gt;.png</span></code> and <code class="docutils literal notranslate"><span class="pre">&lt;region&gt;_&lt;season&gt;.nc</span></code>. Each region has one
+gallery, with the season as a facet, as the climatology maps do. The
+global plot stays annual.</p></li>
+<li><p>Each basin’s plot range comes from <code class="docutils literal notranslate"><span class="pre">[ocean_analysis_moc_&lt;region&gt;]</span></code>, with
+<code class="docutils literal notranslate"><span class="pre">min_lat</span></code> and <code class="docutils literal notranslate"><span class="pre">max_lat</span></code>. The section name is the basin name in lower case
+with underscores, as for <code class="docutils literal notranslate"><span class="pre">[ocean_analysis_map_&lt;field&gt;]</span></code>. Defaults are given
+for <code class="docutils literal notranslate"><span class="pre">atlantic</span></code>, <code class="docutils literal notranslate"><span class="pre">atlantic_med</span></code> and <code class="docutils literal notranslate"><span class="pre">indo_pacific</span></code>.</p></li>
+</ul>
+</section>
+<section id="implementation-polaris-plots-an-amoc-time-series-at-the-rapid-latitude">
+<h3>Implementation: Polaris plots an AMOC time series at the RAPID latitude<a class="headerlink" href="#implementation-polaris-plots-an-amoc-time-series-at-the-rapid-latitude" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/16</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>A new task, <code class="docutils literal notranslate"><span class="pre">ocean/analysis/amoc_time_series</span></code>, takes its years from
+<code class="docutils literal notranslate"><span class="pre">[ocean_analysis_time_series]</span></code> and joins the <code class="docutils literal notranslate"><span class="pre">omega_analysis</span></code> suite. Its step
+reads <code class="docutils literal notranslate"><span class="pre">MOC_streamfunction_Atlantic26N_TimeMean1Month</span></code> from each monthly MOC
+file and takes the maximum over elevation. It also computes <span class="math notranslate nohighlight">\(T_{Ek}\)</span> from
+<code class="docutils literal notranslate"><span class="pre">SfcStressZonal_TimeMean1Month</span></code> in the monthly means, on the line’s edges
+from <code class="docutils literal notranslate"><span class="pre">get_latitude_edges()</span></code>, which also gives each edge’s projected length.
+It writes <code class="docutils literal notranslate"><span class="pre">amoc.nc</span></code>, holding both series and the line’s latitude and
+longitude range, and plots them together. A new section,
+<code class="docutils literal notranslate"><span class="pre">[ocean_analysis_amoc]</span></code>, holds <code class="docutils literal notranslate"><span class="pre">line</span> <span class="pre">=</span> <span class="pre">Atlantic26N</span></code>. A simulation without the
+streamfunction or the stress is reported and that series skipped.</p>
+<p><code class="docutils literal notranslate"><span class="pre">SfcStressZonal</span></code> is the zonal surface stress Omega registers in its forcing
+fields. <code class="docutils literal notranslate"><span class="pre">analysis_output</span></code> and the coupled configuration add it to the
+<code class="docutils literal notranslate"><span class="pre">Fields</span></code> of <code class="docutils literal notranslate"><span class="pre">MonthlyAverages</span></code>. It is one value per cell, so reading it each
+month is cheap on any mesh.</p>
+</section>
+<section id="implementation-order-of-work">
+<h3>Implementation: order of work<a class="headerlink" href="#implementation-order-of-work" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/26</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>In dependency order:</p>
+<ol class="arabic simple">
+<li><p>Polaris: the overturning core, with polaris#939.</p></li>
+<li><p>Polaris: <code class="docutils literal notranslate"><span class="pre">get_latitude_edges()</span></code>, edge interfaces from cell interfaces and
+the running-sum form. These are the reference for item 3.</p></li>
+<li><p>Omega: <code class="docutils literal notranslate"><span class="pre">CellToEdge</span></code>, <code class="docutils literal notranslate"><span class="pre">LineCrossings</span></code>, <code class="docutils literal notranslate"><span class="pre">LineTransport</span></code>, the parser
+changes, the <code class="docutils literal notranslate"><span class="pre">MOC</span></code> group and <code class="docutils literal notranslate"><span class="pre">Default.yml</span></code>, with CTests against values
+from item 2.</p></li>
+<li><p>Polaris: <code class="docutils literal notranslate"><span class="pre">analysis_output</span></code> with the line families, the transport field
+and <code class="docutils literal notranslate"><span class="pre">SfcStressZonal</span></code>, comparing Omega’s streamfunctions with the offline
+ones.</p></li>
+<li><p>Polaris: the spacing test, which sets the default elevations (D4).</p></li>
+<li><p>Polaris: the global plot, and the AMOC and Ekman series from Omega’s
+output, which fixes polaris#926.</p></li>
+<li><p>Omega: the line families and <code class="docutils literal notranslate"><span class="pre">SfcStressZonal</span></code> in the coupled
+configuration.</p></li>
+<li><p>Polaris: the mask step and offline basin plots from the shared
+climatology.</p></li>
+<li><p>Later, under its own design: basin masks in Omega (D7).</p></li>
+</ol>
+</section>
+</section>
+<section id="decisions">
+<h2>Decisions<a class="headerlink" href="#decisions" title="Link to this heading"></a></h2>
+<p>Alternatives considered and set aside, cited from the sections they affect.</p>
+<section id="d1-the-transport-across-a-line-not-vertical-fluxes-seeded-by-a-transect">
+<h3>D1: The transport across a line, not vertical fluxes seeded by a transect<a class="headerlink" href="#d1-the-transport-across-a-line-not-vertical-fluxes-seeded-by-a-transect" title="Link to this heading"></a></h3>
+<p>Xylar, 2026/11/08. Omega and Polaris both sum the transport across a line.
+An earlier draft of this design kept Omega’s current method for basins:
+vertical fluxes summed in latitude bins over a basin’s cells, seeded with
+the transport through a southern transect.</p>
+<p>Set aside: that method. It needs a transect per basin, read into Omega with
+the basin masks. It is wrong north of any other opening the basin has, such
+as Gibraltar for the Atlantic without the Mediterranean, or the Indonesian
+Throughflow for the Pacific and Indian basins. Omega’s transect chain also
+has a sign error (<a class="reference external" href="https://github.com/E3SM-Project/Omega/issues/672">Omega#672</a>).</p>
+</section>
+<section id="d2-fixed-elevations-with-each-edge-s-own-interfaces">
+<h3>D2: Fixed elevations, with each edge’s own interfaces<a class="headerlink" href="#d2-fixed-elevations-with-each-edge-s-own-interfaces" title="Link to this heading"></a></h3>
+<p>Xylar, 2026/11/08. This is the method chosen for the MISOMIP overturning.</p>
+<p>Set aside: a depth axis from a horizontal mean of the layer interfaces, as
+Omega’s current MOC has, and interpolating each column’s vertical velocity
+to fixed <span class="math notranslate nohighlight">\(z\)</span>. Both are wrong where layers tilt.</p>
+</section>
+<section id="d3-omega-s-moc-group-computes-only-line-families">
+<h3>D3: Omega’s MOC group computes only line families<a class="headerlink" href="#d3-omega-s-moc-group-computes-only-line-families" title="Link to this heading"></a></h3>
+<p>Proposed, 2026/11/08. The global streamfunction then has the same method and
+elevations as the AMOC and the offline basins.</p>
+<p>Set aside: keeping the binned global chain beside the line families. It
+would leave two global streamfunctions with different vertical axes, one of
+them plotted half a bin out of place. That chain is also built on
+<code class="docutils literal notranslate"><span class="pre">VerticalPseudoVelocity</span></code>, which Omega computes from the normal velocity
+alone, so it leaves out any eddy-induced velocity.</p>
+</section>
+<section id="d4-uniform-latitudes-and-configurable-elevations">
+<h3>D4: Uniform latitudes, and configurable elevations<a class="headerlink" href="#d4-uniform-latitudes-and-configurable-elevations" title="Link to this heading"></a></h3>
+<p>Xylar, 2026/11/16. Lines every 0.5° by default. The elevations are a spacing
+that may change at given depths, or the vertical grid’s reference layer
+interfaces, both YAML options. The spacing test sets the default. In Omega
+and offline, the elevations are the same.</p>
+<p>Set aside: an explicit list of elevations in YAML, which Omega’s <code class="docutils literal notranslate"><span class="pre">Config</span></code>
+can read but which would put about a hundred numbers in every
+configuration. Also set aside: elevations from an input file, which needs
+the input machinery of the second stage (D7), and spacing per basin, which
+plots cropped to each basin do not need.</p>
+</section>
+<section id="d5-the-default-offline-basins-are-atlantic-atlanticmed-and-indopacific">
+<h3>D5: The default offline basins are Atlantic, AtlanticMed and IndoPacific<a class="headerlink" href="#d5-the-default-offline-basins-are-atlantic-atlanticmed-and-indopacific" title="Link to this heading"></a></h3>
+<p>Xylar, 2026/11/02. These are the basins MPAS-Analysis plots, alongside the
+global ocean.</p>
+<p>Set aside: the Atlantic alone. The AMOC no longer needs it, and the basin
+plots are what would be compared with MPAS-Analysis.</p>
+</section>
+<section id="d6-the-streamfunction-is-a-mass-transport-divided-by-rho-0">
+<h3>D6: The streamfunction is a mass transport divided by <span class="math notranslate nohighlight">\(\rho_0\)</span><a class="headerlink" href="#d6-the-streamfunction-is-a-mass-transport-divided-by-rho-0" title="Link to this heading"></a></h3>
+<p>Xylar, 2026/11/08. The transport is the pseudo-thickness flux that Omega’s
+continuity equation uses.</p>
+<p>Set aside: a volume transport, from the geometric thickness flux. It needs a
+conversion on every edge and layer, and offline one more field the size of
+<code class="docutils literal notranslate"><span class="pre">NormalVelocity</span></code>. The two differ by the ratio of density to <span class="math notranslate nohighlight">\(\rho_0\)</span>, a few
+percent.</p>
+</section>
+<section id="d7-lines-in-omega-now-basins-in-omega-later">
+<h3>D7: Lines in Omega now, basins in Omega later<a class="headerlink" href="#d7-lines-in-omega-now-basins-in-omega-later" title="Link to this heading"></a></h3>
+<p>Xylar, 2026/11/08. The AMOC is too fundamental, and too heavy offline on the
+largest meshes, to wait for basin masks in Omega.</p>
+<p>Basins in Omega need the masks read from a file. The earlier draft designed
+that: reworked dynamic input streams
+(<a class="reference external" href="https://github.com/E3SM-Project/Omega/pull/422">Omega#422</a>) with labels
+read from the file, a <code class="docutils literal notranslate"><span class="pre">Select</span></code> operator, and mask files staged for coupled
+runs. <code class="docutils literal notranslate"><span class="pre">LineCrossings</span></code> would then take a cell mask as one more operand.</p>
+<p>Set aside: Polaris computing everything offline, and Omega computing basins
+now. The first is too slow for the AMOC on the largest meshes. The second
+makes the AMOC wait on the mask infrastructure.</p>
+</section>
+<section id="d8-a-line-is-a-latitude-and-a-longitude-range">
+<h3>D8: A line is a latitude and a longitude range<a class="headerlink" href="#d8-a-line-is-a-latitude-and-a-longitude-range" title="Link to this heading"></a></h3>
+<p>Xylar, 2026/11/08. Each is a YAML option, so the line at the RAPID array is
+visible in the configuration rather than built into the code. The default
+family is named for the quantity, <code class="docutils literal notranslate"><span class="pre">Atlantic26N</span></code>, not for the array.</p>
+<p>Set aside: the RAPID line as the Atlantic basin’s line at 26.5°N, which needs
+the basin mask. The longitude range does the same job at 26.5°N. It also
+serves other zonal arrays, such as SAMBA at 34.5°S, on any mesh. Also set
+aside: a line given by two end points. A line of constant latitude is not a
+great circle, so two end points do not say which path to take. Sloped
+sections such as OSNAP could come later as a list of segments, with the same
+edge crossings.</p>
+</section>
+<section id="d9-polaris-s-offline-computation-is-the-reference-and-the-fallback">
+<h3>D9: Polaris’s offline computation is the reference and the fallback<a class="headerlink" href="#d9-polaris-s-offline-computation-is-the-reference-and-the-fallback" title="Link to this heading"></a></h3>
+<p>Xylar, 2026/11/08. It tests Omega’s operators and streamfunctions, and it
+gives the basin plots until Omega computes basins. It is also MISOMIP’s
+computation.</p>
+<p>Set aside: using it only as a reference, which would leave no basin plots
+until Omega reads masks.</p>
+</section>
+<section id="d10-the-ekman-transport-comes-from-the-zonal-wind-stress">
+<h3>D10: The Ekman transport comes from the zonal wind stress<a class="headerlink" href="#d10-the-ekman-transport-comes-from-the-zonal-wind-stress" title="Link to this heading"></a></h3>
+<p>Xylar, 2026/11/16. Omega writes the monthly-mean zonal wind stress, and
+Polaris integrates it along the line. The transport is linear in the stress,
+so the monthly mean gives the exact mean transport.</p>
+<p>Set aside: reading the Ekman part from <span class="math notranslate nohighlight">\(\Psi\)</span> near the surface, which mixes
+it with geostrophic flow in the same layer. Also set aside: an in-situ Ekman
+operator in Omega. A 2D monthly mean is cheap to read on any mesh.</p>
+</section>
+<section id="d11-offline-basin-climatologies-come-from-climatological-means">
+<h3>D11: Offline basin climatologies come from climatological means<a class="headerlink" href="#d11-offline-basin-climatologies-come-from-climatological-means" title="Link to this heading"></a></h3>
+<p>Xylar, 2026/11/26. Each basin’s streamfunction is computed once per plotted
+season, from that season’s climatology of the transport and interfaces.
+Seasons help testing, and the basins may go back to annual only later.</p>
+<p>Set aside: a streamfunction for every month, averaged into the climatology.
+It reads the same monthly means, but it computes every basin’s
+streamfunction twelve times a year and needs a cache of its own, for a
+difference that is small in z-star. Monthly basin series, if they are ever
+needed, belong in Omega once it computes basins (D7).</p>
+</section>
+</section>
+<section id="testing">
+<h2>Testing<a class="headerlink" href="#testing" title="Link to this heading"></a></h2>
+<section id="testing-and-validation-the-analysis-produces-the-overturning-of-the-global-ocean-and-named-basins">
+<h3>Testing and Validation: The analysis produces the overturning of the global ocean and named basins<a class="headerlink" href="#testing-and-validation-the-analysis-produces-the-overturning-of-the-global-ocean-and-named-basins" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/26</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<ul class="simple">
+<li><p><strong>Omega against Polaris.</strong> On the coarsest mesh of
+<code class="docutils literal notranslate"><span class="pre">ocean/realistic_global/analysis_output</span></code>, Polaris recomputes the <code class="docutils literal notranslate"><span class="pre">Global</span></code>
+and <code class="docutils literal notranslate"><span class="pre">Atlantic26N</span></code> climatologies offline from the climatology of the
+transport field, as it does for basins, and compares them with the
+climatologies of Omega’s streamfunctions. The difference measures what the
+climatological means leave out. It is reported, and the test fails if it
+exceeds a tolerance set from the first runs.</p></li>
+<li><p><strong>Basins that tile.</strong> Where AtlanticMed and IndoPacific hold every ocean
+edge across a latitude, their offline streamfunctions sum to the offline
+global one there to round-off.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">Atlantic26N</span></code> is the Atlantic’s line.</strong> Offline, <code class="docutils literal notranslate"><span class="pre">Atlantic26N</span></code> and the
+Atlantic basin’s line at 26.5°N have the same edges, so their
+streamfunctions agree to round-off.</p></li>
+</ul>
+</section>
+<section id="testing-and-validation-omega-computes-the-amoc-as-it-runs">
+<h3>Testing and Validation: Omega computes the AMOC as it runs<a class="headerlink" href="#testing-and-validation-omega-computes-the-amoc-as-it-runs" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/11</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>CTests on a small mesh with synthetic fields:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">CellToEdge</span></code> gives the mean of each edge’s two cells;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">LineCrossings</span></code> keeps only edges whose cells straddle a line and lie in its
+longitude range, including a range across 180°, and every sign points
+north;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">LineTransport</span></code> matches values from Polaris’s core for a known transport
+and tilted layers;</p></li>
+<li><p>on a GPU, a repeated run and a run restarted partway give bit-for-bit the
+same <code class="docutils literal notranslate"><span class="pre">MOC_streamfunction_&lt;Name&gt;</span></code> as the original run;</p></li>
+<li><p>the parser accepts an operand holding parentheses, and several operands.</p></li>
+</ul>
+</section>
+<section id="testing-and-validation-lines-and-basins-are-defined-by-data">
+<h3>Testing and Validation: Lines and basins are defined by data<a class="headerlink" href="#testing-and-validation-lines-and-basins-are-defined-by-data" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/08</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<ul class="simple">
+<li><p>A CTest checks that a line family’s output names and dimensions come from
+its name.</p></li>
+<li><p>A unit test on a small synthetic mask dataset checks that offline basins
+are found by name, whatever the region dimension is called.</p></li>
+</ul>
+</section>
+<section id="testing-and-validation-the-streamfunction-is-correct-for-any-vertical-coordinate">
+<h3>Testing and Validation: The streamfunction is correct for any vertical coordinate<a class="headerlink" href="#testing-and-validation-the-streamfunction-is-correct-for-any-vertical-coordinate" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/08</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<ul class="simple">
+<li><p>A unit test of <code class="docutils literal notranslate"><span class="pre">get_latitude_edges()</span></code> on a synthetic mesh checks the edges
+kept and their signs.</p></li>
+<li><p>A unit test with tilted layers and a known transport checks <span class="math notranslate nohighlight">\(\Psi\)</span> at
+fixed elevations.</p></li>
+<li><p>A unit test checks that a simulation without a usable transport is
+reported and its offline basins skipped.</p></li>
+<li><p>Once Omega#687 is in, <code class="docutils literal notranslate"><span class="pre">analysis_output</span></code> checks that the transport from the
+weighted means matches the monthly mean of the product.</p></li>
+</ul>
+</section>
+<section id="testing-and-validation-overturning-has-one-definition">
+<h3>Testing and Validation: Overturning has one definition<a class="headerlink" href="#testing-and-validation-overturning-has-one-definition" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/08</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>The MISOMIP tests from polaris#939 keep passing. They exercise the shared
+core.</p>
+</section>
+<section id="testing-and-validation-the-analysis-is-practical-on-the-largest-meshes">
+<h3>Testing and Validation: The analysis is practical on the largest meshes<a class="headerlink" href="#testing-and-validation-the-analysis-is-practical-on-the-largest-meshes" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/26</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<ul class="simple">
+<li><p>A unit test checks that the running-sum form matches the form with
+<span class="math notranslate nohighlight">\(f_{e,k}(z)\)</span> on random layers and transports.</p></li>
+<li><p>Omega’s cost of the <code class="docutils literal notranslate"><span class="pre">MOC</span></code> group per sampled step, and the shared
+climatology’s cost with and without the basins’ variables, are timed on a
+large mesh and reported.</p></li>
+</ul>
+</section>
+<section id="testing-and-validation-coupled-runs-compute-what-the-analysis-needs">
+<h3>Testing and Validation: Coupled runs compute what the analysis needs<a class="headerlink" href="#testing-and-validation-coupled-runs-compute-what-the-analysis-needs" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/16</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>A short coupled run on oQU240 writes <code class="docutils literal notranslate"><span class="pre">MOC_streamfunction_Atlantic26N</span></code>,
+<code class="docutils literal notranslate"><span class="pre">MOC_streamfunction_Global</span></code> and the monthly-mean <code class="docutils literal notranslate"><span class="pre">SfcStressZonal</span></code>.</p>
+</section>
+<section id="testing-and-validation-polaris-plots-each-basin-s-streamfunction">
+<h3>Testing and Validation: Polaris plots each basin’s streamfunction<a class="headerlink" href="#testing-and-validation-polaris-plots-each-basin-s-streamfunction" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/08</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<ul class="simple">
+<li><p>A unit test checks that values are plotted and written at the lines’
+latitudes.</p></li>
+<li><p>A unit test checks that a basin with no ocean edges across a line gives a
+masked column there rather than an error.</p></li>
+</ul>
+</section>
+<section id="testing-and-validation-polaris-plots-an-amoc-time-series-at-the-rapid-latitude">
+<h3>Testing and Validation: Polaris plots an AMOC time series at the RAPID latitude<a class="headerlink" href="#testing-and-validation-polaris-plots-an-amoc-time-series-at-the-rapid-latitude" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/16</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<ul class="simple">
+<li><p>A unit test builds a synthetic streamfunction with a known maximum and
+checks the series.</p></li>
+<li><p>A unit test checks <span class="math notranslate nohighlight">\(T_{Ek}\)</span> for a uniform zonal stress against
+<span class="math notranslate nohighlight">\(-\tau_x L / (\rho_0 f)\)</span>, with <span class="math notranslate nohighlight">\(L\)</span> the line’s length.</p></li>
+<li><p><strong>The spacing test.</strong> On a few years of <code class="docutils literal notranslate"><span class="pre">analysis_output</span></code>, and on a finer
+mesh where Omega monthly output exists, Polaris computes <span class="math notranslate nohighlight">\(\Psi\)</span> on
+<code class="docutils literal notranslate"><span class="pre">Atlantic26N</span></code> offline at every edge interface. That is the exact
+piecewise-linear profile, the reference. Against it, it compares uniform
+spacings of 10, 25, 50 and 100 m, a spacing of 10 m above 200 m and 50 m
+below, and the reference layer interfaces. The measures are the monthly
+AMOC’s bias and largest error, the depth of the maximum, the profile’s
+error in the top 200 m and the number of elevations, which sets the
+in-situ cost. The default is the cheapest set whose AMOC error stays
+below a threshold agreed in review, such as 0.05 Sv.</p></li>
+<li><p>The series from an Omega run is compared by eye with MPAS-Analysis’s for an
+MPAS-Ocean run on the same mesh. As in the umbrella design, this is a check
+of sign and magnitude made by a scientist, not an automated test.</p></li>
+</ul>
+</section>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="ocean_analysis_initial.html" class="btn btn-neutral float-left" title="Initial Omega Analysis Capabilities" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="omega_pr_testing.html" class="btn btn-neutral float-right" title="Omega Pull Request Testing" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Energy Exascale Earth System Model Project.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+   
+
+  <!-- Meta tags for JS to use -->
+  <meta name="doc-version" content="main">
+  <meta name="doc-site-root" content="../">
+
+  <!-- Create version switcher container -->
+  <script>
+    const sidebar = document.querySelector('.wy-side-nav-search');
+    if (sidebar) {
+      const versionDiv = document.createElement('div');
+      versionDiv.id = 'version-switcher';
+      versionDiv.style.marginTop = '1em';
+      sidebar.appendChild(versionDiv);
+    }
+  </script>
+
+  <!-- Load version-switcher.js using the correct relative path -->
+  <script src="../../shared/version-switcher.js"></script>
+
+
+</body>
+</html>
