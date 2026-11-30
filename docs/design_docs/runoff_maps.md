@@ -93,6 +93,14 @@ of 58°.
 5. How do these maps interact with
    [E3SM-Project/E3SM#8841](https://github.com/E3SM-Project/E3SM/pull/8841),
    which turns capped snow into liquid runoff inside a latitude band?
+6. How should liquid runoff enter the ocean column? Spreading it downward
+   also keeps river mouths from stratifying too strongly. In E3SM,
+   MPAS-Ocean spreads river runoff with a 10 m e-folding depth, while Omega
+   puts it all in the top layer
+   ([E3SM-Project/Omega#732](https://github.com/E3SM-Project/Omega/issues/732)).
+   On unified meshes, rivers could later enter the ocean as fluxes across
+   coastal edges, with no spreading of liquid runoff at all. The liquid map
+   is an intermediate step toward that.
 
 ## Requirements
 
@@ -233,7 +241,13 @@ radius, so river plumes stay near their mouths. Solid runoff gets a low
 limit. Poleward of a configurable latitude, solid runoff may instead follow
 an iceberg-melt climatology within its footprint (open question 2).
 
-> **Rationale.**
+> **Rationale.** The liquid limit guards against stratification. At a real
+> river mouth, runoff mixes through the column. Concentrated runoff that
+> enters near the surface can stratify the column more than is realistic
+> and shut off vertical mixing. The added volume matters little: carrying
+> away 1,500 m/yr at the Amazon mouth on u01 takes an outflow of about
+> 1 cm/s.
+>
 > [E3SM-Project/E3SM#8841](https://github.com/E3SM-Project/E3SM/pull/8841)
 > turns capped snow into liquid runoff inside a latitude band and cools the
 > snowpack instead of the ocean. That removes the latent cooling at hot
