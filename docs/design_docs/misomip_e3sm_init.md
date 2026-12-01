@@ -120,7 +120,7 @@ through the coupler. Its initial condition holds what the coupler delivers
 from MALI's initial geometry, so the first import changes nothing. The
 initial condition has a thin film under grounded ice, the experiment's
 profiles, restoring and outflow, and an SSH in balance with the land-ice
-pressure. It sets `sphere_radius` to E3SM's radius.
+pressure. It sets `sphere_radius` to the PCD's mean Earth radius.
 
 ```{admonition} Rationale
 Separate remaps of the input geometry for each model would disagree at
@@ -198,10 +198,11 @@ experiment at a resolution uses one set of maps.
 ```
 
 Latitude and longitude come from one transverse Mercator projection on a
-sphere of E3SM's radius ([D2](#decisions)):
+sphere of the PCD's mean Earth radius, which E3SM's components use
+([D2](#decisions)):
 
 ```none
-+proj=tmerc +R=6371220 +lat_0=-75 +lon_0=0 +k_0=1
++proj=tmerc +R=6371008.7714 +lat_0=-75 +lon_0=0 +k_0=1
 +x_0=-40000 +y_0=560000 +axis=nwu +units=m
 ```
 
@@ -298,7 +299,7 @@ continues from IceOcean1r's E3SM restart and needs no initial condition.
 
 Latitude and longitude of cells, edges and vertices come from the
 projection. MALI needs no `sphere_radius`: in E3SM, its coupler areas
-already divide its planar areas by the square of E3SM's radius.
+divide its planar areas by the square of the same radius.
 
 ### Algorithm Design: MALI replays the geometry of Ocean3 and Ocean4
 
@@ -352,7 +353,7 @@ Contributors: Xylar Asay-Davis, Claude
    The profiles, restoring
    and outflow through the restoring region are the ISOMIP+ tasks'.
 4. **Frame.** The projection's latitude and longitude replace the ISOMIP+
-   tasks', and the global attribute `sphere_radius` is 6,371,220 m.
+   tasks', and the global attribute `sphere_radius` is 6,371,008.7714 m.
    `fCell` is the ISOMIP+ tasks' constant $f = -1.409\times10^{-4}$ s⁻¹,
    so it does not depend on latitude.
 5. **SSH adjustment.** The ISOMIP+ SSH adjustment runs with standalone
