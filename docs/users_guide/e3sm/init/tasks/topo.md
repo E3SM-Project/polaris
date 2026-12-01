@@ -145,7 +145,9 @@ Common user-tunable options are:
 	unremarkable.  It is set to catch leaks (the contaminated meshes that
 	motivated it reached 0.29 to 0.34) rather than the rare packing defects
 	that reach 0.51 on the finest meshes, at a different location every
-	build.
+	build.  The upper bound is relative to the coarser of the ocean
+	background and the final cell width, since the cull can keep cells
+	(such as a coastal lagoon) that the sizing field put on land.
 - `min_dv_edge_abs_ratio`: For unified meshes, the minimum allowed ratio of
 	the *shortest* `dvEdge` (cell side) in the culled sea-ice domain, the
 	ocean without cavities, coastline edges included, to the side of a

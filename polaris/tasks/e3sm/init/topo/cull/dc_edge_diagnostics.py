@@ -16,15 +16,17 @@ def check_ocean_dc_edge(
 ):
     """
     Check that ``dcEdge`` in the ocean/sea-ice domain stays within
-    bounds relative to the local ocean background cell width.
+    bounds relative to the local cell width.
 
     Edges whose two adjacent cells are both kept by the ocean cull mask
     (the interior edges of the future culled ocean mesh) are compared
-    against the ocean background cell width sampled from the unified
-    sizing field at the edge location.  A diagnostics file with the
-    per-edge ratio and violation masks is written, and a ``ValueError``
-    is raised if any ratio falls below ``min_ratio`` or above
-    ``max_ratio``.
+    against cell widths sampled from the unified sizing field at the edge
+    location.  The lower bound is relative to the ocean background cell
+    width.  The upper bound is relative to the coarser of the ocean
+    background and the final cell width, since the cull may keep cells
+    that the sizing field put on land at land resolution.  A diagnostics
+    file with the per-edge ratios and violation masks is written, and a
+    ``ValueError`` is raised if any ratio falls out of bounds.
 
     Parameters
     ----------
@@ -38,7 +40,7 @@ def check_ocean_dc_edge(
 
     ds_sizing : xarray.Dataset
         The unified sizing field, with ``ocean_background_cell_width``
-        (km) on ``lat``/``lon`` coordinates (degrees)
+        and ``cellWidth`` (km) on ``lat``/``lon`` coordinates (degrees)
 
     min_ratio : float
         The minimum allowed ratio of ``dcEdge`` to the *local* ocean
@@ -47,8 +49,8 @@ def check_ocean_dc_edge(
         ratio.
 
     max_ratio : float
-        The maximum allowed ratio of ``dcEdge`` to the local ocean
-        background cell width
+        The maximum allowed ratio of ``dcEdge`` to the coarser of the
+        local ocean background and final cell widths
 
     min_abs_ratio : float
         The minimum allowed ratio of the *shortest* ``dcEdge`` anywhere in
@@ -86,19 +88,33 @@ def check_ocean_dc_edge(
     cell1 = np.maximum(cells_on_edge[:, 1] - 1, 0)
     ocean_edge = valid & kept[cell0] & kept[cell1]
 
+    lat_sizing = ds_sizing.lat.values
+    lon_sizing = ds_sizing.lon.values
     background = _sample_nearest(
         ds_sizing.ocean_background_cell_width.values,
-        ds_sizing.lat.values,
-        ds_sizing.lon.values,
+        lat_sizing,
+        lon_sizing,
         lat_edge,
         lon_edge,
     )
+    cell_width = _sample_nearest(
+        ds_sizing.cellWidth.values,
+        lat_sizing,
+        lon_sizing,
+        lat_edge,
+        lon_edge,
+    )
+    # the cull can keep cells the sizing field put on land, where the mesh
+    # is as coarse as the land resolution asks for
+    coarse_width = np.maximum(background, cell_width)
 
     ratio = np.full(dc_edge.shape, np.nan)
     ratio[ocean_edge] = dc_edge[ocean_edge] / background[ocean_edge]
+    coarse_ratio = np.full(dc_edge.shape, np.nan)
+    coarse_ratio[ocean_edge] = dc_edge[ocean_edge] / coarse_width[ocean_edge]
 
     too_small = ocean_edge & (ratio < min_ratio)
-    too_large = ocean_edge & (ratio > max_ratio)
+    too_large = ocean_edge & (coarse_ratio > max_ratio)
 
     ds_out = xr.Dataset()
     ds_out['oceanEdgeMask'] = (
@@ -111,6 +127,15 @@ def check_ocean_dc_edge(
         ratio,
         {
             'long_name': 'ratio of dcEdge to the ocean background cell width',
+            'units': '1',
+        },
+    )
+    ds_out['dcEdgeCoarseRatio'] = (
+        ('nEdges',),
+        coarse_ratio,
+        {
+            'long_name': 'ratio of dcEdge to the coarser of the ocean '
+            'background and final cell widths',
             'units': '1',
         },
     )
@@ -134,11 +159,14 @@ def check_ocean_dc_edge(
         logger.info('dcEdge diagnostic: no ocean-interior edges found.')
         return
 
-    ratio_ocean = ratio[ocean_edge]
+    min_found = float(ratio[ocean_edge].min())
+    max_found = float(coarse_ratio[ocean_edge].max())
     logger.info(
         f'dcEdge diagnostic: {n_ocean} ocean-interior edges, '
-        f'ratio range [{ratio_ocean.min():.3f}, {ratio_ocean.max():.3f}], '
-        f'allowed [{min_ratio}, {max_ratio}].'
+        f'ratio range [{min_found:.3f}, {max_found:.3f}], '
+        f'allowed [{min_ratio}, {max_ratio}].  The minimum is relative to '
+        f'the ocean background, the maximum to the coarser of the ocean '
+        f'background and final cell widths.'
     )
 
     dc_ocean = dc_edge[ocean_edge]
@@ -174,16 +202,16 @@ def check_ocean_dc_edge(
         return
 
     lines = []
-    for label, mask in [
-        ('below min_dc_edge_ratio', too_small),
-        ('above max_dc_edge_ratio', too_large),
+    for label, mask, mask_ratio in [
+        ('below min_dc_edge_ratio', too_small, ratio),
+        ('above max_dc_edge_ratio', too_large, coarse_ratio),
     ]:
         count = int(mask.sum())
         if count == 0:
             continue
         lines.append(f'{count} ocean-interior edges {label}:')
         clusters = _cluster_violations(
-            lat_edge[mask], lon_edge[mask], ratio[mask]
+            lat_edge[mask], lon_edge[mask], mask_ratio[mask]
         )
         for lon, lat, n_members, worst in clusters[:max_clusters]:
             lines.append(
@@ -193,10 +221,10 @@ def check_ocean_dc_edge(
 
     message = (
         'The culled ocean/sea-ice domain contains edges whose dcEdge '
-        'is out of bounds relative to the local ocean background cell '
-        'width, indicating that resolution intended for the land/river '
-        f'domain has leaked into the ocean (see {out_filename}):\n'
-        + '\n'.join(lines)
+        f'is out of bounds relative to the local cell width (see '
+        f'{out_filename}).  Edges below the minimum usually mean that '
+        'resolution intended for the land/river domain has leaked into '
+        'the ocean:\n' + '\n'.join(lines)
     )
     logger.error(message)
     raise ValueError(message)
