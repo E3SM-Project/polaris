@@ -9,17 +9,18 @@ imports land-ice geometry.
 
 import numpy as np
 import xarray as xr
-from mpas_tools.cime.constants import constants
 from scipy.sparse import csr_matrix
 
+from polaris.constants import get_constant
 from polaris.landice.mismip_plus.geometry import ICE_DENSITY, OCEAN_DENSITY
 from polaris.tasks.e3sm.init.misomip.calving import (
     get_floating_mask,
     get_grounded_mask,
 )
 
-#: E3SM's gravitational acceleration in m s^-2
-GRAVITY = constants['SHR_CONST_G']
+#: The PCD's standard gravitational acceleration in m s^-2, which E3SM's
+#: components use
+GRAVITY = get_constant('standard_acceleration_of_gravity')
 
 #: The fields MALI exports for ice-shelf coupling
 EXPORT_FIELDS = [

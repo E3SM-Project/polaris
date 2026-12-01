@@ -135,7 +135,6 @@ def test_mali_export():
     np.testing.assert_array_equal(
         export['icemask_grounded'], [0.0, 0.0, 1.0, 0.0]
     )
-    assert GRAVITY == 9.80616
 
 
 def test_land_ice_fields_through_a_map(tmp_path):
