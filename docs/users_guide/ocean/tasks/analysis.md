@@ -267,10 +267,11 @@ deliberately narrow:
   run is not picked up.  The exception is the step's own directory: a run that
   was interrupted picks up where it left off when it is re-run.
 - Only caches carrying the same **provenance stamp** are: the simulation's
-  Omega configuration and output directory, the mesh, the config options and
-  constants that decide the numbers -- the elevation ranges and the specific
-  heat capacity for heat content -- and a version number for the code that
-  computed them.
+  Omega configuration, the mesh, the config options and constants that decide
+  the numbers -- the elevation ranges and the specific heat capacity for heat
+  content -- and a version number for the code that computed them.  The
+  directories the output is read from are not part of it, so a cache is still
+  inherited after the short-term archiving has moved the months it reduced.
   The path says nothing about which simulation was analyzed, so the stamp is
   what keeps a work directory pointed at a second simulation from mixing the
   two.

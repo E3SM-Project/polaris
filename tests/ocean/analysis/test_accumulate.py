@@ -25,6 +25,7 @@ from polaris.tasks.ocean.analysis.accumulate import (
     COMPLETION_MARKER,
     Accumulator,
     read_stamp,
+    stamp_difference,
 )
 from polaris.tasks.ocean.analysis.sim_files import SimFile, year_range_key
 from tests.ocean.analysis.test_sim_files import omega_month_time
@@ -99,6 +100,27 @@ def test_a_cache_from_another_simulation_is_not_inherited_from(product_dir):
     _run(product_dir, 1, 2, simulation='/other/omega.yml')
     step = _run(product_dir, 2, 3)
     assert step.computed == _months(2, 3)
+
+
+def test_a_cache_survives_archiving_the_output_it_was_computed_from(
+    product_dir,
+):
+    """Archiving a run in progress moves its output without changing it."""
+    _run(product_dir, 1, 2, output_dir='/sim/run')
+    step = _run(product_dir, 2, 3, output_dir='/sim/archive/ocn/hist')
+    assert step.computed == _months(3, 3)
+
+
+def test_a_cache_stamped_with_its_output_directory_is_still_inherited():
+    """Earlier caches recorded the directory the output was read from."""
+    wanted = {'kernel': 'Counter', 'simulation': '/sim/omega.yml'}
+    cached = dict(wanted, simulation_path='/sim/run')
+    assert stamp_difference(cached, wanted) == []
+    # but only that entry is set aside
+    cached = dict(wanted, mesh='/other/mesh.nc')
+    assert stamp_difference(cached, wanted) == [
+        'mesh: /other/mesh.nc, not absent'
+    ]
 
 
 def test_a_cache_computed_under_other_options_is_not_inherited_from(
@@ -252,16 +274,16 @@ class _FakeOmegaConfig:
 class _FakeSimulationFiles:
     """What the simulation would look like, without one being on disk"""
 
-    def __init__(self, simulation, simulation_path):
+    def __init__(self, simulation, output_dir):
         self.omega_config = _FakeOmegaConfig(simulation)
-        self.simulation_path = simulation_path
+        self.output_dir = output_dir
         self.simulation_name = 'sim'
 
     def monthly_mean_files(self, start_year, end_year):
         return [
             SimFile(
                 path=os.path.join(
-                    self.simulation_path, f'hist.{year:04d}-{month:02d}.nc'
+                    self.output_dir, f'hist.{year:04d}-{month:02d}.nc'
                 ),
                 year=year,
                 month=month,
@@ -297,6 +319,7 @@ def _setup(
     kernel_version=1,
     product_stamp=None,
     simulation='/sim/omega.yml',
+    output_dir=None,
     reuse_previous=True,
 ):
     """
@@ -329,8 +352,10 @@ def _setup(
     step.work_dir = work_dir
     step.config = config
     step.logger = logging.getLogger('accumulate')
+    if output_dir is None:
+        output_dir = os.path.dirname(simulation)
     step.get_sim_files = lambda: _FakeSimulationFiles(  # type: ignore[method-assign]
-        simulation=simulation, simulation_path=os.path.dirname(simulation)
+        simulation=simulation, output_dir=output_dir
     )
     step.setup()
     return step

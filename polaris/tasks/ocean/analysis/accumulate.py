@@ -62,6 +62,12 @@ STAMP_PREFIX = 'provenance_'
 # directory was not written by this step class and is not a candidate.
 _RANGE_KEY = re.compile(r'\d{4}-\d{4}')
 
+# Entries an earlier version of the stamp had and the current one does not.
+# A cache that has one is still inherited, since what it recorded no longer
+# decides whether it may be.  The directory the output was read from was
+# one: archiving a run in progress moves its output without changing it.
+_RETIRED_STAMP_KEYS = frozenset({'simulation_path'})
+
 
 def read_stamp(filename):
     """
@@ -134,6 +140,8 @@ def stamp_difference(cached, wanted):
         return ['the file could not be read']
     difference = []
     for key in sorted(set(cached) | set(wanted)):
+        if key in _RETIRED_STAMP_KEYS and key not in wanted:
+            continue
         if cached.get(key) != wanted.get(key):
             difference.append(
                 f'{key}: {cached.get(key, "absent")}, not '
@@ -380,11 +388,12 @@ class Accumulator(AnalysisStep):
             'kernel_version': str(self.kernel_version),
             'model': self.config.get('ocean', 'model'),
             # the simulation's own configuration is what the analysis is
-            # pointed at, and its output directory is where that resolved to.
-            # simulation_name is deliberately not here: it labels plots and
-            # does not change a number, so a cache survives renaming a run.
+            # pointed at.  The directories its output is read from are not
+            # here: archiving moves the output of a run in progress from one
+            # to another without changing a number.  simulation_name is not
+            # here either: it labels plots and does not change a number, so
+            # a cache survives renaming a run.
             'simulation': sim_files.omega_config.filename,
-            'simulation_path': sim_files.simulation_path,
         }
         stamp.update(self.product_stamp())
         return stamp
