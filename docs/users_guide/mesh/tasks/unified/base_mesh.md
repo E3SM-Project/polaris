@@ -101,6 +101,12 @@ repair is exactly what JIGSAW wrote.  The log reports the shortest of each
 before and after every round.  If either is still below its floor after
 the last round, the step fails.
 
+The same rounds fix river constraint edges that JIGSAW left non-Delaunay,
+which would fold the MPAS cells on either side.  Each is flipped to the
+other diagonal of its two triangles, which no longer follows the river, and
+the mesh is re-optimized around it like a short cell side.  If one remains
+after the last round, the step fails.
+
 The `[unified_base_mesh]` section controls this:
 
 - `min_dc_edge_abs_ratio` and `min_dv_edge_abs_ratio`: the floors, which

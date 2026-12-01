@@ -197,6 +197,28 @@ with a node in the sizing field's effective ocean or within
 > 0.4% of that mesh's constraints. The river clip cannot use the effective
 > ocean, because the sizing field is built from the clipped rivers.
 
+### Algorithm Design: Non-Delaunay river constraints are flipped
+
+Date last modified: 2026/12/01
+
+Contributors: Xylar Asay-Davis, Claude
+
+Each round first finds river constraint edges that are not Delaunay: the
+node opposite the edge in one triangle is inside the other triangle's
+circumcircle. Each is flipped to the other diagonal of its two triangles,
+which is not a constraint, unless the two triangles do not form a convex
+quadrilateral or touch another flip. The mesh is then re-optimized around
+each flip with the same free rings as a `dvEdge` repair. The step fails if
+any remain after the last round.
+
+> **Rationale.** JIGSAW cannot flip a constraint edge or move its nodes.
+> Across a non-Delaunay edge the two circumcenters are on the wrong sides
+> of each other, so the MPAS cells on either side fold, and the MPAS mesh
+> converter writes a cell that neighbors itself. With
+> `drainage_area_multiplier = 10` on `u-oi6to18-lr12p5`, one such edge, on
+> a river in Somalia, failed the base mesh's polygon check. A flip gives up
+> river alignment along one edge.
+
 ### Algorithm Design: The cost is small
 
 Date last modified: 2026/11/30

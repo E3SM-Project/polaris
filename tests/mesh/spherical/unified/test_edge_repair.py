@@ -20,7 +20,9 @@ from polaris.mesh.spherical.unified.edge_repair import (
     OceanSizing,
     _unique_edges,
     collapse_edges,
+    flip_non_delaunay_constraints,
     measure_edges,
+    non_delaunay_constraints,
     pinned_id_tags,
     repair_short_edges,
 )
@@ -102,6 +104,31 @@ def test_collapses_do_not_touch_each_other_in_one_round():
 
     assert collapsed.n_collapsed == 1
     assert collapsed.n_skipped == 1
+
+
+def test_a_non_delaunay_constraint_is_flipped():
+    points, tria = _sphere_triangulation()
+    edges = measure_edges(points, tria, _all_ocean_sizing())
+    # an edge near the equator, where the triangles are well shaped
+    index = int(np.argmin(np.abs(edges.lat)))
+    a, b = edges.nodes[index]
+    c, d = edges.apexes[index]
+    # move c just inside the circumcircle of (a, b, d)
+    points[c] = _point_off_circumcircle(points, a, b, d, 0.98)
+    other = int(np.argmax(np.abs(edges.lat)))
+    edge2 = np.array([[a, b], edges.nodes[other]])
+
+    bad, _, _ = non_delaunay_constraints(points, tria, edge2)
+    flipped = flip_non_delaunay_constraints(points, tria, edge2)
+
+    np.testing.assert_array_equal(bad, [True, False])
+    assert flipped.n_flipped == 1
+    np.testing.assert_array_equal(flipped.keep_edge2, [False, True])
+    _assert_closed(points, flipped.tria)
+    # the other diagonal is now an edge, and it is Delaunay
+    new_edge = np.array([[c, d]])
+    bad, _, _ = non_delaunay_constraints(points, flipped.tria, new_edge)
+    np.testing.assert_array_equal(bad, [False])
 
 
 def test_only_nodes_near_a_repair_and_off_constraints_are_free():
@@ -272,6 +299,30 @@ def test_a_short_sea_ice_cell_side_is_repaired_locally(tmp_path):
     _assert_far_nodes_unchanged(before, after, moved)
 
 
+def test_a_non_delaunay_constraint_is_repaired_locally(tmp_path):
+    opts, sizing_filename, moved, _ = _jigsaw_mesh(tmp_path, 'constraint')
+    jigsawpy = pytest.importorskip('jigsawpy')
+    before = _load_points(jigsawpy, opts.mesh_file)
+    # floors far below the mesh, so only the constraint pass runs
+    settings = _settings(max_rounds=3, dc=(0.01, 0.02), dv=(0.01, 0.02))
+
+    repair_short_edges(
+        opts=opts,
+        sizing_filename=sizing_filename,
+        settings=settings,
+        logger=logging.getLogger(__name__),
+    )
+
+    mesh = jigsawpy.jigsaw_msh_t()
+    jigsawpy.loadmsh(opts.mesh_file, mesh)
+    after = np.array(mesh.vert3['coord'])
+    tria = np.array(mesh.tria3['index'])
+    _assert_closed(after, tria)
+    assert mesh.edge2 is None or mesh.edge2.size == 0
+    assert (tmp_path / 'mesh_unrepaired.nc').exists()
+    _assert_far_nodes_unchanged(before, after, moved)
+
+
 def test_a_mesh_without_short_edges_is_left_as_jigsaw_wrote_it(tmp_path):
     opts, sizing_filename, _, natural = _jigsaw_mesh(tmp_path, None)
     original = (tmp_path / 'mesh.nc').read_bytes()
@@ -293,15 +344,21 @@ def test_a_mesh_without_short_edges_is_left_as_jigsaw_wrote_it(tmp_path):
 
 
 @pytest.mark.parametrize(
-    'defect, floor', [('dc', 'min_dc_edge_abs_ratio'), ('dv', 'min_dv')]
+    'defect, floor',
+    [
+        ('dc', 'min_dc_edge_abs_ratio'),
+        ('dv', 'min_dv'),
+        ('constraint', 'not Delaunay'),
+    ],
 )
 def test_a_mesh_still_below_a_floor_raises(tmp_path, defect, floor):
     opts, sizing_filename, _, natural = _jigsaw_mesh(tmp_path, defect)
-    settings = _settings(
-        max_rounds=0,
-        dc=(0.8 * natural.dc_ratio.min(), 0.9 * natural.dc_ratio.min()),
-        dv=(0.8 * natural.dv_ratio.min(), 0.9 * natural.dv_ratio.min()),
-    )
+    if defect == 'constraint':
+        dc, dv = (0.01, 0.02), (0.01, 0.02)
+    else:
+        dc = (0.8 * natural.dc_ratio.min(), 0.9 * natural.dc_ratio.min())
+        dv = (0.8 * natural.dv_ratio.min(), 0.9 * natural.dv_ratio.min())
+    settings = _settings(max_rounds=0, dc=dc, dv=dv)
 
     with pytest.raises(ValueError, match=floor):
         repair_short_edges(
@@ -450,7 +507,8 @@ def _load_points(jigsawpy, filename, tria=False):
 def _jigsaw_mesh(tmp_path, defect):
     """
     A quasi-uniform JIGSAW mesh, an all-ocean sizing field and, optionally,
-    one defect: a short edge ('dc') or a short cell side ('dv').  Returns
+    one defect: a short edge ('dc'), a short cell side ('dv') or a river
+    constraint edge that is not Delaunay ('constraint').  Returns
     the JIGSAW options, the sizing-field file, the moved node and the
     measured edges of the mesh before the defect.
     """
@@ -515,20 +573,36 @@ def _jigsaw_mesh(tmp_path, defect):
     elif defect == 'dv':
         # move c just outside the circumcircle of (a, b, d), opposite d, so
         # the two triangles' circumcenters, the cell side's ends, nearly meet
-        unit = points / RADIUS
-        center = np.cross(unit[b] - unit[a], unit[d] - unit[a])
-        center /= np.linalg.norm(center)
-        if np.dot(center, unit[a] + unit[b] + unit[d]) < 0.0:
-            center = -center
-        radius = np.arccos(np.dot(center, unit[a]))
-        away = center - unit[d]
-        away -= np.dot(away, center) * center
-        away /= np.linalg.norm(away)
-        angle = 1.02 * radius
-        new = np.cos(angle) * center + np.sin(angle) * away
+        new = _point_off_circumcircle(points, a, b, d, 1.02)
         moved = c
+    elif defect == 'constraint':
+        # move c just inside the circumcircle and make (a, b) a constraint
+        new = _point_off_circumcircle(points, a, b, d, 0.98)
+        moved = c
+        mesh.edge2 = np.zeros(1, dtype=mesh.EDGE2_t)
+        mesh.edge2['index'] = [[a, b]]
+        mesh.edge2['IDtag'] = 1
     else:
         return opts, sizing_filename, a, edges
-    mesh.vert3['coord'][moved] = new * RADIUS / np.linalg.norm(new)
+    mesh.vert3['coord'][moved] = new
     jigsawpy.savemsh(opts.mesh_file, mesh)
     return opts, sizing_filename, moved, edges
+
+
+def _point_off_circumcircle(points, a, b, d, fraction):
+    """
+    A point on the sphere at ``fraction`` of the circumradius of (a, b, d)
+    from its circumcenter, on the far side from d
+    """
+    radius_sphere = np.linalg.norm(points[a])
+    unit = points / np.linalg.norm(points, axis=1)[:, np.newaxis]
+    center = np.cross(unit[b] - unit[a], unit[d] - unit[a])
+    center /= np.linalg.norm(center)
+    if np.dot(center, unit[a] + unit[b] + unit[d]) < 0.0:
+        center = -center
+    radius = np.arccos(np.dot(center, unit[a]))
+    away = center - unit[d]
+    away -= np.dot(away, center) * center
+    away /= np.linalg.norm(away)
+    angle = fraction * radius
+    return radius_sphere * (np.cos(angle) * center + np.sin(angle) * away)

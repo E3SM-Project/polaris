@@ -646,8 +646,11 @@ seaice/api
    OceanSizing
    MeshEdges
    CollapsedMesh
+   FlippedMesh
    measure_edges
    collapse_edges
+   non_delaunay_constraints
+   flip_non_delaunay_constraints
    pinned_id_tags
 ```
 

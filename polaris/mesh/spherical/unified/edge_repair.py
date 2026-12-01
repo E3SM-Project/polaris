@@ -16,9 +16,14 @@ to 180 degrees.  It is repaired by re-optimizing the triangles around it
 with JIGSAW's ``skew-cos`` cost, which penalizes those angles, and a
 ``qlim`` high enough to activate them.
 
-Either way, every node more than a few rings from a repair, and every node
-on a river constraint, is pinned, and JIGSAW is run again with mesh
-generation off.  The rest of the mesh is unchanged.
+A river constraint edge can also be left non-Delaunay, because JIGSAW
+cannot flip it, and the MPAS cells on either side of it then fold.  It is
+repaired by flipping it to the other diagonal of its two triangles, which
+is no longer a constraint, and re-optimizing around it.
+
+Every time, every node more than a few rings from a repair, and every node
+on a remaining river constraint, is pinned, and JIGSAW is run again with
+mesh generation off.  The rest of the mesh is unchanged.
 """
 
 import copy
@@ -193,17 +198,35 @@ def repair_short_edges(opts, sizing_filename, settings, logger):
     current_file = mesh_file
     for round_index in range(settings.max_rounds + 1):
         mesh = _load_mesh(jigsawpy, current_file)
+        n_non_delaunay = _count_non_delaunay(mesh)
         edges = measure_edges(
             mesh['points'], mesh['tria'], sizing, settings.ocean_rings
         )
         short_dc, short_dv = _short_edges(edges, settings)
         _log_edges(edges, settings, short_dc, short_dv, logger)
+        logger.info(f'Non-Delaunay river constraint edges: {n_non_delaunay}.')
         if round_index == settings.max_rounds:
             break
-        if not np.any(short_dc) and not np.any(short_dv):
+        if (
+            not np.any(short_dc)
+            and not np.any(short_dv)
+            and n_non_delaunay == 0
+        ):
             break
 
         repaired = False
+        if n_non_delaunay > 0:
+            new_file = _repair_non_delaunay(
+                jigsawpy, opts, mesh, settings, round_index, logger
+            )
+            if new_file is not None:
+                repaired = True
+                current_file = new_file
+                mesh = _load_mesh(jigsawpy, current_file)
+                edges = measure_edges(
+                    mesh['points'], mesh['tria'], sizing, settings.ocean_rings
+                )
+                short_dc, short_dv = _short_edges(edges, settings)
         if np.any(short_dc):
             new_file = _repair_dc_edges(
                 jigsawpy, opts, mesh, edges, short_dc, settings,
@@ -234,7 +257,7 @@ def repair_short_edges(opts, sizing_filename, settings, logger):
     else:
         logger.info('  No repair needed; the mesh is as JIGSAW wrote it.')
 
-    _check_floors(edges, settings)
+    _check_floors(edges, settings, n_non_delaunay)
 
 
 class OceanSizing:
@@ -537,6 +560,174 @@ def collapse_edges(points, tria, edge2, edges):
     )
 
 
+class FlippedMesh:
+    """
+    A triangulation after flipping non-Delaunay constraint edges
+
+    Attributes
+    ----------
+    tria : numpy.ndarray
+        Triangle node indices, shape (n_tria, 3)
+
+    keep_edge2 : numpy.ndarray
+        Which of the original constraint edges remain constraints
+
+    centers : numpy.ndarray
+        The nodes of each flipped edge's two triangles, around which the
+        mesh is re-optimized
+
+    n_flipped : int
+        The number of edges flipped
+
+    n_skipped : int
+        The number of non-Delaunay constraint edges not flipped, because
+        their two triangles do not form a convex quadrilateral or touch an
+        earlier flip
+    """
+
+    def __init__(self, tria, keep_edge2, centers, n_flipped, n_skipped):
+        self.tria = tria
+        self.keep_edge2 = keep_edge2
+        self.centers = centers
+        self.n_flipped = n_flipped
+        self.n_skipped = n_skipped
+
+
+def non_delaunay_constraints(points, tria, edge2):
+    """
+    Find constraint edges that are not Delaunay.
+
+    A constraint edge is not Delaunay if the node opposite it in one
+    triangle is inside the circumcircle of the other triangle, so the
+    opposite angles sum to more than 180 degrees.  The circumcenters of the
+    two triangles are then on the wrong sides of each other, and the MPAS
+    cell polygons on either side of the edge fold over.  JIGSAW cannot flip
+    a constraint edge, so it leaves these as they are.
+
+    Parameters
+    ----------
+    points : numpy.ndarray
+        Node coordinates on a sphere centered at the origin, shape (n, 3)
+
+    tria : numpy.ndarray
+        Triangle node indices, shape (n_tria, 3)
+
+    edge2 : numpy.ndarray
+        Constraint edge node indices, shape (n_edge2, 2)
+
+    Returns
+    -------
+    bad : numpy.ndarray
+        Which constraint edges are not Delaunay, shape (n_edge2,)
+
+    tria_a : numpy.ndarray
+        The first triangle on each constraint edge
+
+    tria_b : numpy.ndarray
+        The second triangle on each constraint edge
+    """
+    n_nodes = points.shape[0]
+    unit = points / np.linalg.norm(points, axis=1)[:, np.newaxis]
+    nodes, all_tria_a, all_tria_b = _edge_triangles(tria, n_nodes)
+    if edge2.shape[0] == 0:
+        empty = np.zeros(0, dtype=np.int64)
+        return np.zeros(0, dtype=bool), empty, empty
+
+    edge_key = nodes[:, 0] * n_nodes + nodes[:, 1]
+    low = edge2.min(axis=1).astype(np.int64)
+    high = edge2.max(axis=1).astype(np.int64)
+    order = np.argsort(edge_key)
+    key = low * n_nodes + high
+    position = np.clip(
+        np.searchsorted(edge_key[order], key), 0, edge_key.size - 1
+    )
+    index = order[position]
+    if not np.all(edge_key[index] == key):
+        raise ValueError(
+            'Some constraint edges are not edges of the triangulation.'
+        )
+    tria_a = all_tria_a[index]
+    tria_b = all_tria_b[index]
+
+    apex_b = tria[tria_b].sum(axis=1) - low - high
+    centers = _circumcenters(unit, tria[tria_a])
+    inside = np.einsum('ij,ij->i', centers, unit[apex_b]) - np.einsum(
+        'ij,ij->i', centers, unit[low]
+    )
+    return inside > 0.0, tria_a, tria_b
+
+
+def flip_non_delaunay_constraints(points, tria, edge2):
+    """
+    Flip constraint edges that are not Delaunay to the other diagonal of
+    their two triangles, which is no longer a constraint.
+
+    Edges are skipped if their two triangles do not form a convex
+    quadrilateral, so the flip would fold the triangulation, or if they
+    touch a triangle an earlier flip changed.
+
+    Parameters
+    ----------
+    points : numpy.ndarray
+        Node coordinates on a sphere centered at the origin, shape (n, 3)
+
+    tria : numpy.ndarray
+        Triangle node indices, shape (n_tria, 3)
+
+    edge2 : numpy.ndarray
+        Constraint edge node indices, shape (n_edge2, 2)
+
+    Returns
+    -------
+    flipped : FlippedMesh
+        The triangulation after the flips
+    """
+    bad, tria_a, tria_b = non_delaunay_constraints(points, tria, edge2)
+    tria = tria.copy()
+    keep_edge2 = np.ones(edge2.shape[0], dtype=bool)
+    touched = np.zeros(tria.shape[0], dtype=bool)
+    centers = []
+    n_skipped = 0
+    for edge_index in np.flatnonzero(bad):
+        a, b = tria_a[edge_index], tria_b[edge_index]
+        if touched[a] or touched[b]:
+            n_skipped += 1
+            continue
+        i, j = edge2[edge_index]
+        # rotate triangle a to (x, y, p), with (x, y) the edge in a's
+        # orientation; triangle b is then (y, x, q)
+        tri_a = tria[a]
+        shift = int(np.flatnonzero(tri_a == i)[0])
+        tri_a = np.roll(tri_a, -shift)
+        if tri_a[1] != j:
+            shift = int(np.flatnonzero(tria[a] == j)[0])
+            tri_a = np.roll(tria[a], -shift)
+        x, y, p = tri_a
+        q = int(tria[b].sum() - x - y)
+        new_a = np.array([x, q, p])
+        new_b = np.array([q, y, p])
+        sign = _orientation(points, tri_a)
+        if (
+            _orientation(points, new_a) * sign <= 0.0
+            or _orientation(points, new_b) * sign <= 0.0
+        ):
+            n_skipped += 1
+            continue
+        tria[a] = new_a
+        tria[b] = new_b
+        touched[[a, b]] = True
+        keep_edge2[edge_index] = False
+        centers.extend([x, y, p, q])
+
+    return FlippedMesh(
+        tria=tria,
+        keep_edge2=keep_edge2,
+        centers=np.array(centers, dtype=np.int64),
+        n_flipped=int(np.sum(~keep_edge2)),
+        n_skipped=n_skipped,
+    )
+
+
 def pinned_id_tags(tria, n_nodes, centers, rings, feature_nodes):
     """
     JIGSAW node ``IDtag`` values that leave only nodes near repairs free.
@@ -631,6 +822,55 @@ def _repair_dc_edges(
         overrides={},
         logger=logger,
     )
+
+
+def _repair_non_delaunay(jigsawpy, opts, mesh, settings, round_index, logger):
+    """
+    Flip non-Delaunay constraint edges and re-optimize around them.  Returns
+    the repaired mesh file, or None if no edge could be flipped.
+    """
+    edge2 = mesh['edge2']
+    flipped = flip_non_delaunay_constraints(
+        points=mesh['points'], tria=mesh['tria'], edge2=edge2['index']
+    )
+    if flipped.n_flipped == 0:
+        return None
+    kept = edge2[flipped.keep_edge2]
+    id_tag = pinned_id_tags(
+        tria=flipped.tria,
+        n_nodes=mesh['points'].shape[0],
+        centers=flipped.centers,
+        rings=settings.dv_edge_repair_rings,
+        feature_nodes=kept['index'].ravel(),
+    )
+    logger.info(
+        f'  Round {round_index + 1}, constraints: flipped '
+        f'{flipped.n_flipped} non-Delaunay river constraint edges '
+        f'({flipped.n_skipped} skipped); {int(np.sum(id_tag == 0))} nodes '
+        f'free to move.'
+    )
+    return _optimize_only(
+        jigsawpy=jigsawpy,
+        opts=opts,
+        points=mesh['points'],
+        tria=flipped.tria,
+        edge2=kept['index'],
+        edge2_tag=kept['IDtag'],
+        id_tag=id_tag,
+        suffix=f'repair_{round_index}_flip',
+        overrides={},
+        logger=logger,
+    )
+
+
+def _count_non_delaunay(mesh):
+    """
+    The number of non-Delaunay constraint edges in a mesh
+    """
+    bad, _, _ = non_delaunay_constraints(
+        mesh['points'], mesh['tria'], mesh['edge2']['index']
+    )
+    return int(np.sum(bad))
 
 
 def _repair_dv_edges(
@@ -737,12 +977,17 @@ def _load_mesh(jigsawpy, filename):
     }
 
 
-def _check_floors(edges, settings):
+def _check_floors(edges, settings, n_non_delaunay):
     """
     Raise an error if the shortest ocean ``dcEdge`` or sea-ice ``dvEdge``
-    is below its floor
+    is below its floor, or if any constraint edge is not Delaunay
     """
     messages = []
+    if n_non_delaunay > 0:
+        messages.append(
+            f'{n_non_delaunay} river constraint edges are not Delaunay, so '
+            f'the MPAS cells beside them would fold.'
+        )
     for name, mask, ratio, length, floor, option, reference in [
         (
             'ocean dcEdge',
@@ -882,6 +1127,14 @@ def _circumcenters(unit, tria):
     flip = np.einsum('ij,ij->i', centers, p0 + p1 + p2) < 0.0
     centers[flip] *= -1.0
     return centers
+
+
+def _orientation(points, tri):
+    """
+    The sign of a triangle's orientation seen from outside the sphere
+    """
+    p0, p1, p2 = points[tri[0]], points[tri[1]], points[tri[2]]
+    return float(np.dot(p0, np.cross(p1, p2)))
 
 
 def _arc(a, b):
