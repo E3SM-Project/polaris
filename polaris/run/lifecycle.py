@@ -124,7 +124,7 @@ def run_step(task, step, new_log_file, available_resources, step_log_filename):
                         step.logger,
                         gpus=step.gpus,
                         placement=step.placement,
-                        memory_cap=step.memory,
+                        memory_cap=_memory_cap(step, step_resources),
                     )
         else:
             step_logger.info('')
@@ -288,6 +288,32 @@ def accumulate_baselines(
     if baselines_passed is None:
         return status
     return baselines_passed and status
+
+
+def _memory_cap(step, available_resources):
+    """
+    The most memory a step's launch may use on each node it runs on.
+
+    A launcher's cap is per node, while a step declares memory for the whole
+    launch, so the two only agree for a launch on one node.  A step placed
+    over several nodes is charged its memory in proportion to the cores it
+    has on each, so it is capped at its share on the node where it has the
+    most.  Without a placement, the launch goes on as few nodes as its ranks
+    need, so it is capped at what it declared, but at no more than a node
+    holds: a launcher refuses a cap no node can meet.
+
+    Only a declared figure is a cap; a step that declared nothing has none.
+    """
+    if step.memory is None:
+        return None
+    placement = step.placement
+    if placement is not None and len(placement.nodes) > 1:
+        busiest = max(len(cores) for cores in placement.cores)
+        return -(-step.memory * busiest // step.cores)
+    node_memory = available_resources.get('memory_per_node')
+    if placement is None and node_memory:
+        return min(step.memory, node_memory)
+    return step.memory
 
 
 def _log_dependency_pickles(pickle_filenames, logger):

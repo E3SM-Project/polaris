@@ -11,9 +11,11 @@ import logging
 import pickle
 
 import pytest
+from mache.parallel import ResourcePlacement
 
 from polaris import Component, Step
 from polaris.parallel import launching_step_command
+from polaris.run.lifecycle import _memory_cap
 
 
 def _make_step(**kwargs):
@@ -520,3 +522,36 @@ def test_a_pickled_step_still_constrains_the_same_way():
     # the budget describes the four tasks it ended up with, not the eight
     # it asked for
     assert restored.memory_budget == 4 * 253000 // 64
+
+
+def test_a_launch_over_several_nodes_is_capped_at_its_largest_share():
+    """A launcher's cap is per node, so a step declaring memory for the
+    whole launch is capped at its share on the node with the most of it."""
+    step = _make_step(ntasks=12, memory=1200)
+    step.placement = ResourcePlacement(
+        nodes=('node0', 'node1'),
+        cores=(tuple(range(7)), tuple(range(5))),
+        gpus=0,
+    )
+    assert _memory_cap(step, _resources(memory_per_node=1000)) == 700
+
+
+def test_a_launch_on_one_node_is_capped_at_what_it_declared():
+    step = _make_step(ntasks=12, memory=800)
+    step.placement = ResourcePlacement(
+        nodes=('node0',), cores=(tuple(range(12)),), gpus=0
+    )
+    assert _memory_cap(step, _resources(memory_per_node=500)) == 800
+
+
+def test_an_unplaced_launch_is_capped_at_no_more_than_a_node():
+    step = _make_step(ntasks=12, memory=1200)
+    assert _memory_cap(step, _resources(memory_per_node=1000)) == 1000
+    step.memory = 800
+    assert _memory_cap(step, _resources(memory_per_node=1000)) == 800
+    assert _memory_cap(step, _resources()) == 800
+
+
+def test_a_step_that_declared_no_memory_has_no_cap():
+    step = _make_step(ntasks=12)
+    assert _memory_cap(step, _resources(memory_per_node=1000)) is None
