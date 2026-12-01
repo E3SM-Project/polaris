@@ -55,7 +55,7 @@ def test_year_range_key_is_zero_padded():
 def test_expand_template_over_years_and_months(tmp_path):
     """A template with $Y and $M gives one file per month, in order."""
     sim_files = expand_template(
-        'output/ocn.hist.$Y-$M.nc', 3, 4, simulation_path=str(tmp_path)
+        'output/ocn.hist.$Y-$M.nc', 3, 4, simulation_paths=str(tmp_path)
     )
     assert len(sim_files) == 24
     assert sim_files[0].path == os.path.join(
@@ -86,7 +86,7 @@ def test_expand_template_with_a_month_offset(tmp_path):
 def test_expand_template_over_years_only(tmp_path):
     """A template with $Y but no $M gives one file per year."""
     sim_files = expand_template(
-        'stats.$Y.nc', 1, 3, simulation_path=str(tmp_path)
+        'stats.$Y.nc', 1, 3, simulation_paths=str(tmp_path)
     )
     assert [sim_file.year for sim_file in sim_files] == [1, 2, 3]
     assert all(sim_file.month is None for sim_file in sim_files)
@@ -95,7 +95,7 @@ def test_expand_template_over_years_only(tmp_path):
 def test_expand_template_without_a_date(tmp_path):
     """Omega writes a run's analysis output to a single, undated file."""
     sim_files = expand_template(
-        'global_stats_1DayInstants', 1, 60, simulation_path=str(tmp_path)
+        'global_stats_1DayInstants', 1, 60, simulation_paths=str(tmp_path)
     )
     assert len(sim_files) == 1
     assert sim_files[0].path == os.path.join(
@@ -108,7 +108,7 @@ def test_expand_template_without_a_date(tmp_path):
 def test_expand_template_absolute_ignores_simulation_path(tmp_path):
     """An absolute template is used as given."""
     template = str(tmp_path / 'elsewhere' / 'ocn.hist.$Y-$M.nc')
-    sim_files = expand_template(template, 1, 1, simulation_path='/not/used')
+    sim_files = expand_template(template, 1, 1, simulation_paths='/not/used')
     assert sim_files[0].path == str(
         tmp_path / 'elsewhere' / 'ocn.hist.0001-01.nc'
     )
@@ -127,20 +127,20 @@ def test_expand_template_rejects_finer_date_fields(tmp_path):
             'restart/ocn.restart.$Y-$M-$D.nc',
             1,
             1,
-            simulation_path=str(tmp_path),
+            simulation_paths=str(tmp_path),
         )
 
 
 def test_expand_template_rejects_a_reversed_range(tmp_path):
     with pytest.raises(ValueError, match='after the end year'):
-        expand_template('ocn.hist.$Y.nc', 5, 2, simulation_path=str(tmp_path))
+        expand_template('ocn.hist.$Y.nc', 5, 2, simulation_paths=str(tmp_path))
 
 
 def test_check_files_exist_passes_when_they_do(tmp_path):
     for month in range(1, 13):
         (tmp_path / f'ocn.hist.0001-{month:02d}.nc').touch()
     sim_files = expand_template(
-        'ocn.hist.$Y-$M.nc', 1, 1, simulation_path=str(tmp_path)
+        'ocn.hist.$Y-$M.nc', 1, 1, simulation_paths=str(tmp_path)
     )
     check_files_exist(sim_files, 'monthly-mean', 'the History stream')
 
@@ -151,7 +151,7 @@ def test_check_files_exist_names_the_missing_months(tmp_path):
         (tmp_path / f'ocn.hist.0001-{month:02d}.nc').touch()
     (tmp_path / 'ocn.hist.0002-01.nc').touch()
     sim_files = expand_template(
-        'ocn.hist.$Y-$M.nc', 1, 2, simulation_path=str(tmp_path)
+        'ocn.hist.$Y-$M.nc', 1, 2, simulation_paths=str(tmp_path)
     )
     with pytest.raises(FileNotFoundError) as excinfo:
         check_files_exist(sim_files, 'monthly-mean', 'the History stream')
@@ -168,14 +168,14 @@ def test_check_files_exist_says_which_years_the_simulation_wrote(tmp_path):
         for month in range(1, 13):
             (tmp_path / f'ocn.hist.{year:04d}-{month:02d}.nc').touch()
     template = 'ocn.hist.$Y-$M.nc'
-    sim_files = expand_template(template, 1, 4, simulation_path=str(tmp_path))
+    sim_files = expand_template(template, 1, 4, simulation_paths=str(tmp_path))
     with pytest.raises(FileNotFoundError) as excinfo:
         check_files_exist(
             sim_files,
             'monthly-mean',
             'the History stream',
             template=template,
-            simulation_path=str(tmp_path),
+            simulation_paths=str(tmp_path),
         )
     message = str(excinfo.value)
     assert 'The simulation wrote years 1-2.' in message
@@ -188,14 +188,14 @@ def test_check_files_exist_says_when_the_years_it_wrote_have_gaps(tmp_path):
         for month in range(1, 13):
             (tmp_path / f'ocn.hist.{year:04d}-{month:02d}.nc').touch()
     template = 'ocn.hist.$Y-$M.nc'
-    sim_files = expand_template(template, 1, 4, simulation_path=str(tmp_path))
+    sim_files = expand_template(template, 1, 4, simulation_paths=str(tmp_path))
     with pytest.raises(FileNotFoundError) as excinfo:
         check_files_exist(
             sim_files,
             'monthly-mean',
             'the History stream',
             template=template,
-            simulation_path=str(tmp_path),
+            simulation_paths=str(tmp_path),
         )
     assert 'years 1-3, with gaps' in str(excinfo.value)
 
@@ -204,7 +204,7 @@ def test_check_files_exist_without_a_template_still_advises(tmp_path):
     """The old advice stands when the caller gives no template."""
     (tmp_path / 'ocn.hist.0001-01.nc').touch()
     sim_files = expand_template(
-        'ocn.hist.$Y-$M.nc', 1, 1, simulation_path=str(tmp_path)
+        'ocn.hist.$Y-$M.nc', 1, 1, simulation_paths=str(tmp_path)
     )
     with pytest.raises(FileNotFoundError) as excinfo:
         check_files_exist(sim_files, 'monthly-mean', 'the History stream')
@@ -213,7 +213,7 @@ def test_check_files_exist_without_a_template_still_advises(tmp_path):
 
 def test_check_files_exist_reports_an_undated_file_by_path(tmp_path):
     sim_files = expand_template(
-        'global_stats_1DayInstants', 1, 60, simulation_path=str(tmp_path)
+        'global_stats_1DayInstants', 1, 60, simulation_paths=str(tmp_path)
     )
     with pytest.raises(FileNotFoundError) as excinfo:
         check_files_exist(
@@ -388,7 +388,7 @@ def test_simulation_files_come_from_the_omega_config(tmp_path):
     messages: list = []
     sim = SimulationFiles(config, log=messages.append)
 
-    assert sim.simulation_path == str(tmp_path)
+    assert sim.simulation_paths == [str(tmp_path)]
     assert sim.mesh_filename() == str(tmp_path / 'mesh.nc')
     assert sim.vert_coord_filename() == str(tmp_path / 'vert_coord.nc')
     monthly = sim.monthly_mean_files(1, 1)
@@ -550,3 +550,102 @@ def test_mpas_ocean_is_not_supported(tmp_path):
     )
     with pytest.raises(ValueError, match='MPAS-Ocean output is not'):
         SimulationFiles(config, log=lambda message: None)
+
+
+def _archive_and_run(tmp_path):
+    """
+    A run in progress: the first year's monthly files archived and the rest
+    still in the run directory, and the second year's yearly file split
+    between the two by a restart part way through it
+    """
+    archive = tmp_path / 'archive'
+    run = tmp_path / 'run'
+    archive.mkdir()
+    run.mkdir()
+    for year, month in [(1, month) for month in range(1, 13)]:
+        (archive / f'ocn.hist.{year:04d}-{month:02d}.nc').touch()
+    for year, month in [(2, month) for month in range(1, 13)]:
+        (run / f'ocn.hist.{year:04d}-{month:02d}.nc').touch()
+    (archive / 'stats.0001.nc').touch()
+    (archive / 'stats.0002.nc').touch()
+    (run / 'stats.0002.nc').touch()
+    (run / 'stats.0003.nc').touch()
+    return [str(archive), str(run)]
+
+
+def test_a_monthly_file_comes_from_the_first_directory_that_has_it(
+    tmp_path,
+):
+    simulation_paths = _archive_and_run(tmp_path)
+    # an archived month left behind in the run directory as well
+    (tmp_path / 'run' / 'ocn.hist.0001-06.nc').touch()
+
+    sim_files = expand_template(
+        'ocn.hist.$Y-$M.nc', 1, 2, simulation_paths=simulation_paths
+    )
+
+    assert len(sim_files) == 24
+    archive = tmp_path / 'archive'
+    assert sim_files[5].path == str(archive / 'ocn.hist.0001-06.nc')
+    assert sim_files[12].path == str(tmp_path / 'run' / 'ocn.hist.0002-01.nc')
+
+
+def test_a_yearly_file_comes_from_every_directory_that_has_it(tmp_path):
+    """A restart part way through year 2 split it between the two."""
+    simulation_paths = _archive_and_run(tmp_path)
+
+    sim_files = expand_template(
+        'stats.$Y.nc', 1, 3, simulation_paths=simulation_paths
+    )
+
+    assert [(sim_file.year, sim_file.path) for sim_file in sim_files] == [
+        (1, str(tmp_path / 'archive' / 'stats.0001.nc')),
+        (2, str(tmp_path / 'archive' / 'stats.0002.nc')),
+        (2, str(tmp_path / 'run' / 'stats.0002.nc')),
+        (3, str(tmp_path / 'run' / 'stats.0003.nc')),
+    ]
+
+
+def test_a_file_in_no_directory_is_missing_from_the_first(tmp_path):
+    simulation_paths = _archive_and_run(tmp_path)
+
+    sim_files = expand_template(
+        'stats.$Y.nc', 4, 4, simulation_paths=simulation_paths
+    )
+
+    assert [sim_file.path for sim_file in sim_files] == [
+        str(tmp_path / 'archive' / 'stats.0004.nc')
+    ]
+    with pytest.raises(FileNotFoundError, match='wrote years 1-3'):
+        check_files_exist(
+            sim_files,
+            description='global statistics',
+            source='a test',
+            template='stats.$Y.nc',
+            simulation_paths=simulation_paths,
+        )
+
+
+def test_simulation_path_can_list_several_directories(tmp_path):
+    """The archive is searched before the run directory."""
+    omega_config_filename = _make_simulation(tmp_path / 'run')
+    archive = tmp_path / 'archive'
+    archive.mkdir()
+    (archive / 'monthly_means_1MonthTimeStats.0001-02.nc').touch()
+    config = _make_config(
+        omega_config_filename=omega_config_filename,
+        simulation_path=f'{archive}, {tmp_path / "run"}',
+    )
+
+    sim = SimulationFiles(config, log=lambda message: None)
+
+    assert sim.simulation_paths == [str(archive), str(tmp_path / 'run')]
+    monthly = sim.monthly_mean_files(1, 1)
+    assert monthly[0].path == str(
+        archive / 'monthly_means_1MonthTimeStats.0001-02.nc'
+    )
+    assert monthly[1].path == str(
+        tmp_path / 'run' / 'monthly_means_1MonthTimeStats.0001-03.nc'
+    )
+    # the mesh is in the run directory only
+    assert sim.mesh_filename() == str(tmp_path / 'run' / 'mesh.nc')

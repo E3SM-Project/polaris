@@ -74,9 +74,16 @@ A few further options in `[ocean_analysis]` are worth knowing about, though
 most simulations need none of them:
 
 `simulation_path`
-: The directory that relative file names in the Omega configuration are
-  resolved against.  Defaults to the directory containing that file, which is
-  the run directory.  Set it if the output has moved since the run.
+: The directories that relative file names in the Omega configuration are
+  looked for in, separated by commas and searched in order.  Defaults to the
+  directory containing that file, which is the run directory.  Set it if the
+  output has moved since the run.  For a run in progress whose output is
+  partly short-term archived, list both, archive first:
+  `<case>/archive/ocn/hist, <case>/run`.  A monthly file is read from the
+  first directory that has it.  A yearly file is read from every directory
+  that has it, since a restart part way through a year leaves the months
+  before it in the archive and the rest in the run directory under the same
+  name.
 
 `mesh_filename`, `vert_coord_filename`
 : The horizontal mesh and vertical-coordinate files, absolute or relative to
