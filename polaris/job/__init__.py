@@ -10,6 +10,8 @@ from mache.parallel import get_parallel_system
 from mache.parallel.pbs import PbsOptions, PbsSystem
 from mache.parallel.slurm import SlurmOptions, SlurmSystem
 
+from polaris.parallel import get_memory_per_node
+
 
 def write_job_script(
     config,
@@ -22,6 +24,7 @@ def write_job_script(
     min_gpus=None,
     concurrent_cores=None,
     concurrent_gpus=None,
+    memory=None,
     suite='',
     script_filename=None,
     run_command=None,
@@ -70,6 +73,15 @@ def write_job_script(
     concurrent_gpus : float, optional
         The same as ``concurrent_cores``, in GPUs
 
+    memory : float, optional
+        The memory in MB that the steps that declared memory need at once,
+        each at its width, if ``nodes`` is not provided.  The job is given
+        enough nodes for this as well as for its cores, so that a step whose
+        memory is more than its cores' share of a node fits.  Setup finds it
+        from the steps that declared memory, in the same way as
+        ``concurrent_cores``, and gives none for a job whose steps take
+        turns.
+
     suite : str, optional
         The name of the suite
 
@@ -115,46 +127,17 @@ mache.parallel.pbs.PbsOptions, None}
 
     use_gpu_nodes = False
     if nodes is None:
-        if target_cores is None or min_cores is None:
-            raise ValueError(
-                'If nodes is not provided, both target_cores and min_cores '
-                'must be provided.'
-            )
-
-        use_gpu_nodes = (
-            gpus_per_node > 0
-            and target_gpus is not None
-            and min_gpus is not None
-            and max(target_gpus, min_gpus) > 0
+        nodes, use_gpu_nodes = _nodes_for(
+            parallel_system,
+            target_cores=target_cores,
+            min_cores=min_cores,
+            target_gpus=target_gpus,
+            min_gpus=min_gpus,
+            concurrent_cores=concurrent_cores,
+            concurrent_gpus=concurrent_gpus,
+            memory=memory,
+            concurrent=concurrent,
         )
-        # A job whose steps take turns is sized for its widest step: the
-        # geometric mean of what that step wants and what it can be squeezed
-        # to.  A job whose steps run at the same time is given the size its
-        # caller found for the whole suite, which for a single step is the
-        # same thing.  On a GPU machine the cores have to be enough as well,
-        # for the steps that run on CPUs alone.
-        if use_gpu_nodes:
-            assert target_gpus is not None
-            assert min_gpus is not None
-            gpus = np.sqrt(target_gpus * min_gpus)
-            if concurrent and concurrent_gpus is not None:
-                gpus = concurrent_gpus
-            nodes = int(np.ceil(gpus / gpus_per_node))
-            if concurrent and concurrent_cores is not None and cores_per_node:
-                by_cores = int(np.ceil(concurrent_cores / cores_per_node))
-                nodes = max(nodes, by_cores)
-            nodes = max(nodes, 1)
-        else:
-            if cores_per_node is None:
-                raise ValueError(
-                    'cores_per_node must be set when computing nodes from '
-                    'CPU resources'
-                )
-            cores = np.sqrt(target_cores * min_cores)
-            if concurrent and concurrent_cores is not None:
-                cores = concurrent_cores
-            nodes = int(np.ceil(cores / cores_per_node))
-            nodes = max(nodes, 1)
 
     if requested_nodes is None:
         requested_nodes = nodes
@@ -276,6 +259,73 @@ mache.parallel.pbs.PbsOptions, None}
 
 class SubmissionError(RuntimeError):
     """The scheduler refused a job script"""
+
+
+def _nodes_for(
+    parallel_system,
+    target_cores,
+    min_cores,
+    target_gpus,
+    min_gpus,
+    concurrent_cores,
+    concurrent_gpus,
+    memory,
+    concurrent,
+):
+    """
+    The nodes a job needs for its steps' cores, GPUs and memory, and whether
+    they are counted by GPUs
+    """
+    cores_per_node = parallel_system.get_config_int('cores_per_node')
+    gpus_per_node = parallel_system.get_config_int('gpus_per_node', default=0)
+    if target_cores is None or min_cores is None:
+        raise ValueError(
+            'If nodes is not provided, both target_cores and min_cores '
+            'must be provided.'
+        )
+
+    use_gpu_nodes = (
+        gpus_per_node > 0
+        and target_gpus is not None
+        and min_gpus is not None
+        and max(target_gpus, min_gpus) > 0
+    )
+    # A job whose steps take turns is sized for its widest step: the
+    # geometric mean of what that step wants and what it can be squeezed
+    # to.  A job whose steps run at the same time is given the size its
+    # caller found for the whole suite, which for a single step is the
+    # same thing.  On a GPU machine the cores have to be enough as well,
+    # for the steps that run on CPUs alone.
+    if use_gpu_nodes:
+        assert target_gpus is not None
+        assert min_gpus is not None
+        gpus = np.sqrt(target_gpus * min_gpus)
+        if concurrent and concurrent_gpus is not None:
+            gpus = concurrent_gpus
+        nodes = int(np.ceil(gpus / gpus_per_node))
+        if concurrent and concurrent_cores is not None and cores_per_node:
+            by_cores = int(np.ceil(concurrent_cores / cores_per_node))
+            nodes = max(nodes, by_cores)
+        nodes = max(nodes, 1)
+    else:
+        if cores_per_node is None:
+            raise ValueError(
+                'cores_per_node must be set when computing nodes from '
+                'CPU resources'
+            )
+        cores = np.sqrt(target_cores * min_cores)
+        if concurrent and concurrent_cores is not None:
+            cores = concurrent_cores
+        nodes = int(np.ceil(cores / cores_per_node))
+        nodes = max(nodes, 1)
+
+    # a job is as big as the larger of what its cores and its memory
+    # need, since a step given cores without the memory to go with them
+    # can never start
+    memory_per_node = get_memory_per_node(parallel_system)
+    if memory and memory_per_node:
+        nodes = max(nodes, int(np.ceil(memory / memory_per_node)))
+    return nodes, use_gpu_nodes
 
 
 def get_submit_args(job_script, system, dependency=None, extra_args=None):
