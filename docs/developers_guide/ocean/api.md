@@ -98,6 +98,7 @@
    ncclimo.find_climatology_file
 
    publish.Publish
+   publish.Publish.site_dirname
 
    sim_files.SimFile
    sim_files.AnalysisStream

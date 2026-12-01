@@ -1,4 +1,7 @@
+import grp
 import os
+
+from mache.permissions import update_permissions
 
 from polaris import Step
 from polaris.analysis.manifest import FRAGMENT_FILENAME
@@ -39,6 +42,14 @@ class PublishStep(Step):
     ``output_path``, ``simulation_name``, ``copy_netcdf``,
     ``thumbnail_size``, ``thumbnail_scale``, ``thumbnail_format`` and
     ``thumbnail_quality``.
+
+    Each analysis is published into a directory of its own under
+    ``output_path``, named by :py:meth:`site_dirname()`, so that analyzing
+    another range of a simulation adds a gallery beside the earlier ones
+    rather than replacing them.  The step owns that directory and nothing
+    else under ``output_path``: it removes what it no longer publishes from
+    there, and makes it readable by everyone so that a web server can serve
+    it.
 
     Attributes
     ----------
@@ -89,13 +100,15 @@ class PublishStep(Step):
         """
         section = self.config[self.section]
         output_path = self.output_path()
+        site_path = self.site_path()
+        created = _make_directories(site_path)
 
         published, _ = publish(
             fragment_filenames=[
                 self.work_path(filename)
                 for filename in self.fragment_filenames
             ],
-            output_path=output_path,
+            output_path=site_path,
             logger=self.logger,
             thumbnail_size=tuple(
                 self.config.getlist(self.section, 'thumbnail_size', dtype=int)
@@ -108,11 +121,46 @@ class PublishStep(Step):
 
         generate_site(
             published=published,
-            output_path=output_path,
+            output_path=site_path,
             simulation_name=section.get('simulation_name'),
             provenance=get_summary(config=self.config),
         )
-        self.logger.info(f'published to {output_path}')
+        self._make_readable(
+            site_path=site_path,
+            directories=_unique([output_path] + created),
+        )
+        self.logger.info(f'published to {site_path}')
+
+    def site_dirname(self):
+        """
+        Get the directory under ``output_path`` this analysis is published
+        into
+
+        A subclass names it for whatever distinguishes one analysis of a
+        simulation from another, such as the ranges of years it covers.
+
+        Returns
+        -------
+        dirname : str or None
+            The directory, or ``None`` to publish into ``output_path``
+            itself
+        """
+        return None
+
+    def site_path(self):
+        """
+        Get the directory this analysis is published into
+
+        Returns
+        -------
+        site_path : str
+            :py:meth:`site_dirname()` under :py:meth:`output_path()`
+        """
+        output_path = self.output_path()
+        dirname = self.site_dirname()
+        if dirname is None:
+            return output_path
+        return os.path.join(output_path, dirname)
 
     def output_path(self):
         """
@@ -150,3 +198,59 @@ class PublishStep(Step):
             work_dir_target=f'{step.path}/{FRAGMENT_FILENAME}',
         )
         self.fragment_filenames.append(filename)
+
+    def _make_readable(self, site_path, directories):
+        """
+        Let everyone read what was published, as a web server has to
+
+        The analysis's own directory is updated throughout, and each
+        directory above it only itself, so that nothing else under
+        ``output_path`` is touched.  A path someone else owns is left as it
+        is.
+        """
+        group = _publish_group(self.config, site_path)
+        update_permissions(
+            site_path,
+            group,
+            show_progress=False,
+            group_writable=True,
+            other_readable=True,
+        )
+        if directories:
+            update_permissions(
+                directories,
+                group,
+                show_progress=False,
+                group_writable=True,
+                other_readable=True,
+                recursive=False,
+            )
+
+
+def _make_directories(path):
+    """
+    Make a directory and any missing above it, returning the ones made,
+    outermost first
+    """
+    missing = []
+    parent = os.path.abspath(path)
+    while not os.path.isdir(parent):
+        missing.append(parent)
+        parent = os.path.dirname(parent)
+    os.makedirs(path, exist_ok=True)
+    return list(reversed(missing))
+
+
+def _unique(paths):
+    """The paths in order, each absolute and named once"""
+    return list(dict.fromkeys(os.path.abspath(path) for path in paths))
+
+
+def _publish_group(config, path):
+    """
+    The group to give what is published: the machine's shared group if it has
+    one, and otherwise the group the directory already has
+    """
+    if config.has_option('e3sm_unified', 'group'):
+        return config.get('e3sm_unified', 'group')
+    return grp.getgrgid(os.stat(path).st_gid).gr_name

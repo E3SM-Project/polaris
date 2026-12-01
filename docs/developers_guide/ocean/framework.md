@@ -1347,9 +1347,14 @@ component's tasks can use them:
 - the **publish step**, {py:class}`polaris.analysis.publish_step.PublishStep`,
   which runs the collector and the site generator,
   {py:func}`polaris.analysis.site.generate_site`, and reads its options from
-  one config section.  The ocean analysis's
+  one config section.  It publishes into the directory under `output_path`
+  that {py:meth}`polaris.analysis.publish_step.PublishStep.site_dirname()`
+  names, owns that directory and nothing else there, and makes it readable by
+  everyone.  The ocean analysis's
   {py:class}`polaris.tasks.ocean.analysis.publish.Publish` is a
-  `PublishStep` with its options in `[ocean_analysis]`.
+  `PublishStep` with its options in `[ocean_analysis]` that names the
+  directory `ts_<years>_climo_<years>`, as zppy does, so that each pair of
+  ranges gets a gallery of its own.
 
 A step describes what it made as it makes it, and writes no fragment itself:
 

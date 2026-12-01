@@ -8,6 +8,7 @@ from PIL import Image
 from polaris.analysis import Manifest, publish
 from polaris.analysis.manifest import FRAGMENT_FILENAME
 from polaris.analysis.publish import MERGED_FILENAME, PLOTS_DIRNAME
+from polaris.analysis.thumbnail import THUMBNAILS_DIRNAME
 
 SEASONS = ['ANN', 'DJF', 'MAM', 'JJA', 'SON']
 
@@ -394,3 +395,32 @@ def test_a_step_that_published_nothing_is_named_in_the_log(tmp_path, caplog):
     assert f'published {len(SEASONS)} products from 2 manifests' in caplog.text
     assert '1 steps published nothing:' in caplog.text
     assert '  moc' in caplog.text
+
+
+def test_a_product_no_longer_made_is_removed(tmp_path):
+    """The merged manifest defines what is published, so a plot an earlier
+    run published and this one did not is not left with nothing linking
+    to it."""
+    work_dir = str(tmp_path / 'work')
+    output_path = str(tmp_path / 'output')
+    step_path = _make_step(
+        work_dir, 'maps', 'climatology_maps/0021-0040/temperature'
+    )
+    publish(_fragments(step_path), output_path, copy_data=True)
+
+    step_path = _make_step(
+        work_dir,
+        'maps',
+        'climatology_maps/0021-0040/temperature',
+        seasons=['ANN'],
+    )
+    published, _ = publish(_fragments(step_path), output_path)
+
+    kept = {entry['plot'] for entry in published} | {
+        entry['thumbnail'] for entry in published
+    }
+    for dirname in (PLOTS_DIRNAME, THUMBNAILS_DIRNAME):
+        names = os.listdir(os.path.join(output_path, dirname))
+        assert {os.path.join(dirname, name) for name in names} <= kept
+    # including the data files, which are no longer copied
+    assert len(os.listdir(os.path.join(output_path, PLOTS_DIRNAME))) == 1
