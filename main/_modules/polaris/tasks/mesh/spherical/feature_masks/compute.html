@@ -479,7 +479,6 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">import</span><span class="w"> </span><span class="nn">xarray</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">xr</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">geometric_features</span><span class="w"> </span><span class="kn">import</span> <span class="n">GeometricFeatures</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">geometric_features.aggregation</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_aggregator_by_name</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">mpas_tools.cime.constants</span><span class="w"> </span><span class="kn">import</span> <span class="n">constants</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">mpas_tools.io</span><span class="w"> </span><span class="kn">import</span> <span class="n">write_netcdf</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">mpas_tools.mesh.mask</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">compute_mpas_region_masks</span><span class="p">,</span>
@@ -487,6 +486,7 @@ window.runMermaid = runMermaid;</script>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">mpas_tools.parallel</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_pool</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">polaris.constants</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_constant</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">polaris.step</span><span class="w"> </span><span class="kn">import</span> <span class="n">Step</span>
 
 <span class="n">VALID_MASK_TYPES</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'cell'</span><span class="p">,</span> <span class="s1">'edge'</span><span class="p">,</span> <span class="s1">'vertex'</span><span class="p">}</span>
@@ -943,7 +943,7 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="n">compute_mpas_transect_masks</span><span class="p">(</span>
         <span class="n">dsMesh</span><span class="o">=</span><span class="n">ds_mesh</span><span class="p">,</span>
         <span class="n">fcMask</span><span class="o">=</span><span class="n">fc_mask</span><span class="p">,</span>
-        <span class="n">earthRadius</span><span class="o">=</span><span class="n">constants</span><span class="p">[</span><span class="s1">'SHR_CONST_REARTH'</span><span class="p">],</span>
+        <span class="n">earthRadius</span><span class="o">=</span><span class="n">get_constant</span><span class="p">(</span><span class="s1">'mean_radius'</span><span class="p">),</span>
         <span class="n">maskTypes</span><span class="o">=</span><span class="n">mask_types</span><span class="p">,</span>
         <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">,</span>
         <span class="n">pool</span><span class="o">=</span><span class="n">pool</span><span class="p">,</span>
