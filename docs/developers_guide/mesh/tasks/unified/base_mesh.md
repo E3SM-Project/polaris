@@ -51,9 +51,12 @@ value, so the full variable-resolution field drives the mesh generation.
 `UnifiedBaseMeshStep.make_jigsaw_mesh()` overrides the parent class to
 additionally pass `clipped_river_network.geojson` to JIGSAW as polyline
 geometric constraints, ensuring that mesh edges align with retained river
-centerlines.  If `base_mesh_river_constraints` in `[river_network]` is
-false, it passes JIGSAW the same unconstrained ellipsoid geometry as the
-parent class instead.
+centerlines.  It leaves out constraint edges with a node in or within
+`base_mesh_clip_distance_km` of the sizing field's `effective_ocean_mask`
+(`_drop_constraints_near_ocean`), since JIGSAW cannot move constraint nodes
+to fix short edges next to the ocean.  If `base_mesh_river_constraints` in
+`[river_network]` is false, it passes JIGSAW the same unconstrained
+ellipsoid geometry as the parent class instead.
 
 The snap tolerance used to pre-process these constraints is read directly from
 the `base_mesh_simplify_tolerance_km` option in the `[river_network]` config

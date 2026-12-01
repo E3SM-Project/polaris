@@ -179,6 +179,24 @@ onto that node, and an edge with both ends on constraints is not
 collapsed. When no edge is below either threshold, JIGSAW is not run again
 and the mesh file is left as it was.
 
+### Algorithm Design: River constraints stay clear of the effective ocean
+
+Date last modified: 2026/12/01
+
+Contributors: Xylar Asay-Davis, Claude
+
+Before JIGSAW runs, the base-mesh step drops every river constraint edge
+with a node in the sizing field's effective ocean or within
+`base_mesh_clip_distance_km` of it.
+
+> **Rationale.** The river clip measures that distance from the fine-scale
+> coastline, but the effective ocean can reach farther inland. With
+> `drainage_area_multiplier = 10` on `u-oi6to18-lr12p5`, a river came within
+> about 12 km of such ocean in Mauritania, and the repair could not move its
+> pinned nodes past a `dvEdge` ratio of 0.400. Dropping these edges removes
+> 0.4% of that mesh's constraints. The river clip cannot use the effective
+> ocean, because the sizing field is built from the clipped rivers.
+
 ### Algorithm Design: The cost is small
 
 Date last modified: 2026/11/30

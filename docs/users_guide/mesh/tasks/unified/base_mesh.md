@@ -74,6 +74,10 @@ options are:
 - `base_mesh_river_constraints`: whether to pass the river network to JIGSAW
   at all.  The default is `true`.  With `false`, the river products are still
   built, but mesh edges do not follow the rivers.
+- `base_mesh_clip_distance_km`: rivers are clipped this far inland from the
+  coastline.  The base-mesh step also drops any constraint within this
+  distance of the sizing field's effective ocean, which can reach farther
+  inland than the coastline.
 - `base_mesh_simplify_tolerance_km`: used both to simplify individual river
   polylines (see {ref}`users-mesh-unified-river`) and as the snap tolerance
   for merging nearby constraint vertices from different river features.
