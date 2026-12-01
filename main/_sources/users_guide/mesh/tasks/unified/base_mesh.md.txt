@@ -69,8 +69,11 @@ infrastructure) controls JIGSAW tuning. Key options:
 
 The `[river_network]` section controls how the clipped river network is
 pre-processed before being passed to JIGSAW as geometric constraints. The key
-option is:
+options are:
 
+- `base_mesh_river_constraints`: whether to pass the river network to JIGSAW
+  at all.  The default is `true`.  With `false`, the river products are still
+  built, but mesh edges do not follow the rivers.
 - `base_mesh_simplify_tolerance_km`: used both to simplify individual river
   polylines (see {ref}`users-mesh-unified-river`) and as the snap tolerance
   for merging nearby constraint vertices from different river features.

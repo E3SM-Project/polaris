@@ -200,8 +200,11 @@ and do not override the full variable-resolution sizing field.</p></li>
 </ul>
 <p>The <code class="docutils literal notranslate"><span class="pre">[river_network]</span></code> section controls how the clipped river network is
 pre-processed before being passed to JIGSAW as geometric constraints. The key
-option is:</p>
+options are:</p>
 <ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">base_mesh_river_constraints</span></code>: whether to pass the river network to JIGSAW
+at all.  The default is <code class="docutils literal notranslate"><span class="pre">true</span></code>.  With <code class="docutils literal notranslate"><span class="pre">false</span></code>, the river products are still
+built, but mesh edges do not follow the rivers.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">base_mesh_simplify_tolerance_km</span></code>: used both to simplify individual river
 polylines (see <a class="reference internal" href="river.html#users-mesh-unified-river"><span class="std std-ref">River-network tasks</span></a>) and as the snap tolerance
 for merging nearby constraint vertices from different river features.

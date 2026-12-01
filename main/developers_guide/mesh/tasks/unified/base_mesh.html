@@ -181,7 +181,9 @@ value, so the full variable-resolution field drives the mesh generation.</p>
 <p><code class="docutils literal notranslate"><span class="pre">UnifiedBaseMeshStep.make_jigsaw_mesh()</span></code> overrides the parent class to
 additionally pass <code class="docutils literal notranslate"><span class="pre">clipped_river_network.geojson</span></code> to JIGSAW as polyline
 geometric constraints, ensuring that mesh edges align with retained river
-centerlines.</p>
+centerlines.  If <code class="docutils literal notranslate"><span class="pre">base_mesh_river_constraints</span></code> in <code class="docutils literal notranslate"><span class="pre">[river_network]</span></code> is
+false, it passes JIGSAW the same unconstrained ellipsoid geometry as the
+parent class instead.</p>
 <p>The snap tolerance used to pre-process these constraints is read directly from
 the <code class="docutils literal notranslate"><span class="pre">base_mesh_simplify_tolerance_km</span></code> option in the <code class="docutils literal notranslate"><span class="pre">[river_network]</span></code> config
 section (no fallback).  Using the full simplify tolerance (rather than a

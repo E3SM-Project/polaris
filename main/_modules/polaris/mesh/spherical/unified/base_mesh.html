@@ -660,7 +660,8 @@ window.runMermaid = runMermaid;</script>
 
 <span class="sd">        The sizing field remains the authoritative HFUN input. The only new</span>
 <span class="sd">        behavior is to add retained river geometry as explicit JIGSAW line</span>
-<span class="sd">        constraints before the standard JIGSAW-to-MPAS path runs.</span>
+<span class="sd">        constraints before the standard JIGSAW-to-MPAS path runs, unless</span>
+<span class="sd">        ``base_mesh_river_constraints`` is false.</span>
 <span class="sd">        """</span>
         <span class="n">jigsawpy</span> <span class="o">=</span> <span class="n">import_jigsawpy</span><span class="p">()</span>
         <span class="n">logger</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">logger</span>
@@ -674,14 +675,20 @@ window.runMermaid = runMermaid;</script>
         <span class="n">hmat</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="n">cell_width</span>
         <span class="n">jigsawpy</span><span class="o">.</span><span class="n">savemsh</span><span class="p">(</span><span class="n">opts</span><span class="o">.</span><span class="n">hfun_file</span><span class="p">,</span> <span class="n">hmat</span><span class="p">)</span>
 
-        <span class="n">snap_tolerance_km</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">getfloat</span><span class="p">(</span>
-            <span class="s1">'river_network'</span><span class="p">,</span>
-            <span class="s1">'base_mesh_simplify_tolerance_km'</span><span class="p">,</span>
-        <span class="p">)</span>
+        <span class="n">section</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="p">[</span><span class="s1">'river_network'</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">section</span><span class="o">.</span><span class="n">getboolean</span><span class="p">(</span><span class="s1">'base_mesh_river_constraints'</span><span class="p">):</span>
+            <span class="n">river_network_filename</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">work_path</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">river_network_filename</span>
+            <span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s1">'Building the base mesh without river constraints'</span><span class="p">)</span>
+            <span class="n">river_network_filename</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="n">geom</span> <span class="o">=</span> <span class="n">_build_unified_jigsaw_geometry</span><span class="p">(</span>
             <span class="n">earth_radius</span><span class="o">=</span><span class="n">earth_radius</span><span class="p">,</span>
-            <span class="n">river_network_filename</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">work_path</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">river_network_filename</span><span class="p">),</span>
-            <span class="n">snap_tolerance_km</span><span class="o">=</span><span class="n">snap_tolerance_km</span><span class="p">,</span>
+            <span class="n">river_network_filename</span><span class="o">=</span><span class="n">river_network_filename</span><span class="p">,</span>
+            <span class="n">snap_tolerance_km</span><span class="o">=</span><span class="n">section</span><span class="o">.</span><span class="n">getfloat</span><span class="p">(</span>
+                <span class="s1">'base_mesh_simplify_tolerance_km'</span>
+            <span class="p">),</span>
         <span class="p">)</span>
         <span class="n">jigsawpy</span><span class="o">.</span><span class="n">savemsh</span><span class="p">(</span><span class="n">opts</span><span class="o">.</span><span class="n">geom_file</span><span class="p">,</span> <span class="n">geom</span><span class="p">)</span>
 
@@ -697,12 +704,16 @@ window.runMermaid = runMermaid;</script>
     <span class="n">snap_tolerance_km</span><span class="p">,</span>
 <span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Build ellipsoid geometry with retained river polylines as constraints.</span>
+<span class="sd">    Build ellipsoid geometry with retained river polylines as constraints,</span>
+<span class="sd">    or with no constraints if ``river_network_filename`` is ``None``.</span>
 <span class="sd">    """</span>
     <span class="n">jigsawpy</span> <span class="o">=</span> <span class="n">import_jigsawpy</span><span class="p">()</span>
     <span class="n">geom</span> <span class="o">=</span> <span class="n">jigsawpy</span><span class="o">.</span><span class="n">jigsaw_msh_t</span><span class="p">()</span>
     <span class="n">geom</span><span class="o">.</span><span class="n">mshID</span> <span class="o">=</span> <span class="s1">'ELLIPSOID-MESH'</span>
     <span class="n">geom</span><span class="o">.</span><span class="n">radii</span> <span class="o">=</span> <span class="n">earth_radius</span> <span class="o">*</span> <span class="mf">1e-3</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="nb">float</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">river_network_filename</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">geom</span>
 
     <span class="n">earth_radius_km</span> <span class="o">=</span> <span class="n">earth_radius</span> <span class="o">*</span> <span class="mf">1e-3</span>
     <span class="n">vert2</span><span class="p">,</span> <span class="n">edge2</span> <span class="o">=</span> <span class="n">_read_geojson_line_mesh</span><span class="p">(</span>
