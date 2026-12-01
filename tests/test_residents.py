@@ -24,6 +24,7 @@ from polaris.run.residents import (
     Residents,
     resident_options,
 )
+from tests.affinity import allowed_cores, needs_affinity, usable_cores
 
 # what the pieces below run, which must be importable from the residents
 # just as a step's work must be
@@ -37,7 +38,7 @@ def where():
     return {
         'pid': os.getpid(),
         'parent': os.getppid(),
-        'cores': sorted(os.sched_getaffinity(0)),
+        'cores': allowed_cores(),
         'cwd': os.getcwd(),
     }
 
@@ -132,8 +133,10 @@ def test_a_resident_says_hello_with_where_it_listens(residents):
     assert residents.ready
     assert residents.addresses['nodeA'] == tuple(facts['address'])
     assert facts['pid'] != os.getpid()
-    # forking from it is only safe if it holds almost no threads
-    assert 0 < facts['threads'] <= 4
+    # forking from it is only safe if it holds almost no threads, which only
+    # a kernel with /proc says
+    if os.path.isdir('/proc/self/task'):
+        assert 0 < facts['threads'] <= 4
 
 
 def test_a_piece_runs_in_a_child_and_its_answer_comes_back(residents):
@@ -144,6 +147,7 @@ def test_a_piece_runs_in_a_child_and_its_answer_comes_back(residents):
     assert payload['pid'] != residents.facts['nodeA']['pid']
 
 
+@needs_affinity
 def test_a_piece_is_confined_to_the_cores_it_was_given(residents):
     core = sorted(os.sched_getaffinity(0))[-1]
     conn = _client(residents)
@@ -337,7 +341,7 @@ def _here():
 
 
 def test_a_launch_starts_a_resident_on_each_node(tmp_path):
-    core = sorted(os.sched_getaffinity(0))[0]
+    core = usable_cores()[0]
     launcher = _Launcher()
     with Residents() as residents:
         command = residents.launch(
@@ -377,7 +381,7 @@ def test_stopping_a_launch_leaves_nothing_running(tmp_path):
         residents.launch(
             _Launcher(),
             [_here()],
-            core_id=sorted(os.sched_getaffinity(0))[0],
+            core_id=usable_cores()[0],
             log_filename=str(tmp_path / 'residents.log'),
             preload=(),
         )
@@ -397,6 +401,7 @@ def test_resident_options_come_from_the_config():
     assert resident_options(config) == ('ib0', 60.0)
 
 
+@needs_affinity
 def test_a_piece_says_where_it_ran(residents):
     core = sorted(os.sched_getaffinity(0))[-1]
     conn = _client(residents)

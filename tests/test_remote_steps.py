@@ -30,6 +30,7 @@ from polaris.run.parallel import (
 from polaris.run.pool import ResourcePool
 from polaris.run.residents import Residents
 from polaris.run.width import StepWidths
+from tests.affinity import HAS_AFFINITY, allowed_cores, usable_cores
 from tests.test_hand_out import _squares
 
 
@@ -41,7 +42,7 @@ class _WhereAmI(Step):
             json.dump(
                 {
                     'parent': os.getppid(),
-                    'cores': sorted(os.sched_getaffinity(0)),
+                    'cores': allowed_cores(),
                     'cwd': os.getcwd(),
                 },
                 handle,
@@ -79,7 +80,7 @@ def residents():
 
 def _two_nodes():
     """One core of this machine for each of two nodes."""
-    allowed = sorted(os.sched_getaffinity(0))
+    allowed = usable_cores()
     if len(allowed) < 2:
         pytest.skip('needs two cores')
     return [
@@ -146,7 +147,8 @@ def test_a_step_with_no_room_here_is_forked_by_another_nodes_resident(
         where = json.load(handle)
     # forked by the resident for node1, on node1's core, in its work dir
     assert where['parent'] == residents.facts['node1']['pid']
-    assert where['cores'] == [_two_nodes()[1].core_ids[0]]
+    if HAS_AFFINITY:
+        assert where['cores'] == [_two_nodes()[1].core_ids[0]]
     assert where['cwd'] == there.work_dir
     assert outcomes[there.path].work_seconds is not None
 

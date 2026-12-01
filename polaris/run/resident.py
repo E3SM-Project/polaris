@@ -635,11 +635,19 @@ async def _serve_worker(writer: Connection, request_id, payload) -> None:
 
 
 def _where() -> dict:
-    """Where this piece ran: the host, and the cores it was allowed."""
+    """
+    Where this piece ran: the host, and the cores it was allowed, or
+    ``None`` for the cores on a platform that cannot say.
+
+    macOS has no CPU affinity, so a piece there is confined to nothing and
+    there is nothing to hold it to.  Saying nothing, rather than no cores,
+    is what keeps every piece there from being reported as running off its
+    core.
+    """
     try:
         cores = sorted(os.sched_getaffinity(0))
     except AttributeError:
-        cores = []
+        cores = None
     return {'host': _short_hostname(), 'cores': cores}
 
 

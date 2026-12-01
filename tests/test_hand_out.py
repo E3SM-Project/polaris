@@ -35,6 +35,7 @@ from polaris.run.pieces import PIECES_SUMMARY
 from polaris.run.pool import ResourcePool
 from polaris.run.residents import Residents, stop_serial_residents
 from polaris.run.serial import run_step_in_process
+from tests.affinity import needs_affinity, usable_cores
 
 PREAMBLE = 'Running step:'
 FOOTER = 'execution:'
@@ -60,7 +61,7 @@ class _Squares(Step):
         with open(self.work_path('squares.txt'), 'w') as handle:
             handle.write(','.join(str(each) for each in squares))
         with open(self.work_path('own_cores.txt'), 'w') as handle:
-            handle.write(str(len(os.sched_getaffinity(0))))
+            handle.write(str(len(usable_cores())))
 
 
 class _DaskSum(Step):
@@ -103,7 +104,7 @@ def _squares(tmp_path, cores=2, kind=None, name='squares'):
 
 def _node0():
     """This machine's own cores, as a node named as the resident is."""
-    allowed = tuple(sorted(os.sched_getaffinity(0)))
+    allowed = tuple(usable_cores())
     return [
         NodeResources(
             name='node0',
@@ -147,6 +148,7 @@ def test_a_step_hands_out_its_work_through_the_residents(tmp_path, residents):
     assert os.path.exists(os.path.join(step.work_dir, STEP_COMPLETE_LOG))
 
 
+@needs_affinity
 def test_its_own_process_is_not_bound_to_its_cores(tmp_path, residents):
     if len(os.sched_getaffinity(0)) < 3:
         pytest.skip('needs more cores than the step takes')

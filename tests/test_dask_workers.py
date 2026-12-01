@@ -24,6 +24,7 @@ from polaris.run.executor import reap_one, start_step
 from polaris.run.pieces import PIECES_SUMMARY
 from polaris.run.pool import ResourcePool
 from polaris.run.residents import Residents
+from tests.affinity import HAS_AFFINITY, allowed_cores, usable_cores
 
 # what the workers run, which must be importable from them
 
@@ -32,7 +33,7 @@ def where_am_i(dask_worker):
     return {
         'pid': os.getpid(),
         'parent': os.getppid(),
-        'cores': sorted(os.sched_getaffinity(0)),
+        'cores': allowed_cores(),
         'threads': dask_worker.state.nthreads,
         'memory_limit': dask_worker.memory_manager.memory_limit,
         'cwd': os.getcwd(),
@@ -99,7 +100,7 @@ def _read(step):
 
 def _two_nodes():
     """A core of this machine for each of two nodes named as the residents."""
-    allowed = sorted(os.sched_getaffinity(0))
+    allowed = usable_cores()
     return [
         NodeResources(
             name=name,
@@ -169,7 +170,8 @@ def test_a_step_computes_through_a_worker_on_each_node(tmp_path, residents):
     for fact in seen['facts']:
         # forked by a resident, on the one core it was given there
         assert fact['parent'] in parents
-        assert len(fact['cores']) == 1 and fact['cores'][0] in cores
+        if HAS_AFFINITY:
+            assert len(fact['cores']) == 1 and fact['cores'][0] in cores
         assert fact['threads'] == 1
         assert fact['cwd'] == step.work_dir
     assert 'started 2 Dask worker(s) with 2 thread(s)' in log

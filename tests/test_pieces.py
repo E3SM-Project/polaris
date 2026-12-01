@@ -25,6 +25,7 @@ from polaris.run.pieces import (
     slots_from,
 )
 from polaris.run.residents import Residents
+from tests.affinity import allowed_cores, needs_affinity, usable_cores
 
 # what the pieces run, which must be importable from the residents just as a
 # step's work must be
@@ -38,7 +39,7 @@ def where(index):
     return {
         'index': index,
         'parent': os.getppid(),
-        'cores': sorted(os.sched_getaffinity(0)),
+        'cores': allowed_cores(),
         'cwd': os.getcwd(),
     }
 
@@ -109,7 +110,7 @@ def _step(tmp_path):
 
 
 def _two_cores():
-    allowed = sorted(os.sched_getaffinity(0))
+    allowed = usable_cores()
     return allowed[0], allowed[-1]
 
 
@@ -141,6 +142,7 @@ def test_results_come_back_in_the_order_of_the_items(tmp_path, residents):
     assert not os.path.exists(tmp_path / 'pieces')
 
 
+@needs_affinity
 def test_each_piece_runs_on_a_core_it_was_given(tmp_path, residents):
     first, last = _two_cores()
     with _pieces(tmp_path, residents) as pieces:
@@ -252,6 +254,7 @@ def test_slots_come_from_a_placement():
     assert slots_from(unnamed) == [('', 3), ('', 4)]
 
 
+@needs_affinity
 def test_a_piece_that_ran_off_its_core_is_reported(tmp_path, residents):
     step = _step(tmp_path)
     slots = [('nodeA', 10**6)]
