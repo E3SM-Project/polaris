@@ -83,6 +83,7 @@ def test_unified_base_mesh_step_writes_river_geometry(tmp_path, monkeypatch):
     cell_width = np.full((lat.size, lon.size), 30.0)
 
     step.config.set('river_network', 'base_mesh_simplify_tolerance_km', '2.0')
+    step.config.set('river_network', 'base_mesh_river_constraints', 'true')
     step.make_jigsaw_mesh(lon=lon, lat=lat, cell_width=cell_width)
 
     geom = saved_meshes['geom.msh']
@@ -149,6 +150,7 @@ def test_unified_base_mesh_step_uses_prepared_clipped_river_geometry(
     cell_width = np.full((lat.size, lon.size), 30.0)
 
     step.config.set('river_network', 'base_mesh_simplify_tolerance_km', '2.0')
+    step.config.set('river_network', 'base_mesh_river_constraints', 'true')
     step.make_jigsaw_mesh(lon=lon, lat=lat, cell_width=cell_width)
 
     geom = saved_meshes['geom.msh']
@@ -160,6 +162,50 @@ def test_unified_base_mesh_step_uses_prepared_clipped_river_geometry(
     np.testing.assert_allclose(
         np.degrees(geom.vert2['coord'][:, 1]), np.array([0.0, 0.0])
     )
+
+
+def test_unified_base_mesh_step_can_skip_river_constraints(
+    tmp_path, monkeypatch
+):
+    jigsawpy = pytest.importorskip('jigsawpy')
+    step = UnifiedBaseMeshStep(
+        component=Component(name='mesh'),
+        subdir='spherical/unified/test/base_mesh',
+    )
+    step.work_dir = str(tmp_path)
+    step.opts.hfun_file = 'hfun.msh'
+    step.opts.geom_file = 'geom.msh'
+    step.opts.jcfg_file = 'jigsaw.jig'
+
+    # no river network file is written: with the constraints off, the step
+    # must not read one
+    saved_meshes = {}
+
+    def fake_savemsh(filename, mesh):
+        saved_meshes[filename] = mesh
+
+    monkeypatch.setattr(jigsawpy, 'savemsh', fake_savemsh)
+    monkeypatch.setattr(
+        'polaris.mesh.spherical.unified.base_mesh.write_jigsaw_config',
+        lambda *args, **kwargs: None,
+    )
+    monkeypatch.setattr(
+        'polaris.mesh.spherical.unified.base_mesh.check_call',
+        lambda *args, **kwargs: None,
+    )
+
+    lon = np.array([0.0, 180.0, 360.0])
+    lat = np.array([-10.0, 10.0])
+    cell_width = np.full((lat.size, lon.size), 30.0)
+
+    step.config.set('river_network', 'base_mesh_simplify_tolerance_km', '2.0')
+    step.config.set('river_network', 'base_mesh_river_constraints', 'false')
+    step.make_jigsaw_mesh(lon=lon, lat=lat, cell_width=cell_width)
+
+    geom = saved_meshes['geom.msh']
+    assert geom.mshID == 'ELLIPSOID-MESH'
+    assert geom.vert2.size == 0
+    assert geom.edge2.size == 0
 
 
 def test_read_geojson_line_mesh_deduplicates_shared_endpoints(tmp_path):

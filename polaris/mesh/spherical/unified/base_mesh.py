@@ -165,7 +165,8 @@ class UnifiedBaseMeshStep(QuasiUniformSphericalMeshStep):
 
         The sizing field remains the authoritative HFUN input. The only new
         behavior is to add retained river geometry as explicit JIGSAW line
-        constraints before the standard JIGSAW-to-MPAS path runs.
+        constraints before the standard JIGSAW-to-MPAS path runs, unless
+        ``base_mesh_river_constraints`` is false.
         """
         jigsawpy = import_jigsawpy()
         logger = self.logger
@@ -179,14 +180,20 @@ class UnifiedBaseMeshStep(QuasiUniformSphericalMeshStep):
         hmat.value = cell_width
         jigsawpy.savemsh(opts.hfun_file, hmat)
 
-        snap_tolerance_km = self.config.getfloat(
-            'river_network',
-            'base_mesh_simplify_tolerance_km',
-        )
+        section = self.config['river_network']
+        if section.getboolean('base_mesh_river_constraints'):
+            river_network_filename = self.work_path(
+                self.river_network_filename
+            )
+        else:
+            logger.info('Building the base mesh without river constraints')
+            river_network_filename = None
         geom = _build_unified_jigsaw_geometry(
             earth_radius=earth_radius,
-            river_network_filename=self.work_path(self.river_network_filename),
-            snap_tolerance_km=snap_tolerance_km,
+            river_network_filename=river_network_filename,
+            snap_tolerance_km=section.getfloat(
+                'base_mesh_simplify_tolerance_km'
+            ),
         )
         jigsawpy.savemsh(opts.geom_file, geom)
 
@@ -200,12 +207,16 @@ def _build_unified_jigsaw_geometry(
     snap_tolerance_km,
 ):
     """
-    Build ellipsoid geometry with retained river polylines as constraints.
+    Build ellipsoid geometry with retained river polylines as constraints,
+    or with no constraints if ``river_network_filename`` is ``None``.
     """
     jigsawpy = import_jigsawpy()
     geom = jigsawpy.jigsaw_msh_t()
     geom.mshID = 'ELLIPSOID-MESH'
     geom.radii = earth_radius * 1e-3 * np.ones(3, float)
+
+    if river_network_filename is None:
+        return geom
 
     earth_radius_km = earth_radius * 1e-3
     vert2, edge2 = _read_geojson_line_mesh(
