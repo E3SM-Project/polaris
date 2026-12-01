@@ -1,6 +1,5 @@
 import os
 
-from mpas_tools.cime.constants import constants
 from mpas_tools.io import open_dataset
 
 from polaris.tasks.ocean.isomip_plus.init import Init
@@ -75,7 +74,6 @@ class MisomipInit(Init):
             name='ocean_init',
             subdir=subdir,
         )
-        self.gravity = constants['SHR_CONST_G']
         self.add_input_file(
             filename='land_ice_fields.nc',
             work_dir_target=os.path.join(

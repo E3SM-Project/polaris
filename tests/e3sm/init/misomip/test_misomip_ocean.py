@@ -74,7 +74,6 @@ def test_misomip_init(tmp_path):
     )
     assert init.name == 'ocean_init'
     assert init.subdir == 'planar/misomip/test/iceocean1ra/init'
-    assert init.gravity == 9.80616
     assert init.profiles == {'init': 'cold', 'restoring': 'cold'}
     targets = {
         entry['filename']: entry['work_dir_target']
