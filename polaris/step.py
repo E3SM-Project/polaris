@@ -108,6 +108,11 @@ class Step:
         enforce, so a step author should declare a peak with margin rather
         than a typical value.
 
+        For a step that hands out work, it is what the step's pieces hold
+        at once on the cores the step had when it declared the figure: one
+        piece's peak times those cores.  A step given fewer cores runs fewer
+        pieces at once and is budgeted that many pieces' worth.
+
     memory_budget : int or None
         the memory in MB to account for this step: what it declared, or its
         proportional share of a node if it declared nothing.  Resolved when
@@ -423,6 +428,9 @@ class Step:
         self.memory = memory
         self.min_memory = min_memory
         self.memory_budget = None
+        # the cores a declared memory figure was declared for, which is what
+        # scales it for a step that hands out work and is given fewer cores
+        self._memory_cores = self.cores if memory is not None else None
         self.placement = None
         self.residents = None
         self.reserved_memory = None
@@ -712,6 +720,38 @@ class Step:
             self.memory = memory
         if min_memory is not None:
             self.min_memory = min_memory
+        if memory is not None:
+            # the figure is for the cores the step has once this call has
+            # set them, so that a later change to the cores alone keeps what
+            # one piece of a step that hands out work needs
+            self._memory_cores = self.cores
+
+    def memory_for_cores(self, cores):
+        """
+        The memory a step that declared a figure needs on a number of cores
+
+        A step that hands out work runs one piece per core, so what it holds
+        at once grows and shrinks with its cores: its declared figure is
+        for the cores it had when it declared it, and on fewer it needs that
+        many pieces' worth, rounded up.  Any other step's figure is for the
+        step as a whole and does not change with its cores.
+
+        Parameters
+        ----------
+        cores : int
+            The cores the step would be given
+
+        Returns
+        -------
+        memory : int or None
+            The memory in MB, or ``None`` if the step declared none
+        """
+        if self.memory is None:
+            return None
+        declared_cores = getattr(self, '_memory_cores', None)
+        if not self.hands_out_work or not declared_cores:
+            return self.memory
+        return -(-self.memory * cores // declared_cores)
 
     def constrain_resources(self, available_resources):
         """
@@ -854,7 +894,7 @@ class Step:
         memory_per_node = available_resources.get('memory_per_node')
 
         if self.memory is not None:
-            self.memory_budget = self.memory
+            self.memory_budget = self.memory_for_cores(self.cores)
         elif memory_per_node and cores_per_node:
             self.memory_budget = self.cores * memory_per_node // cores_per_node
 

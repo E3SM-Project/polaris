@@ -28,6 +28,7 @@ from typing import Dict, List, Optional, Sequence, Tuple, cast
 
 from mache.parallel import ResourcePlacement
 
+from polaris.parallel import get_memory_per_node
 from polaris.run.allocation import NodeResources, usable_cores
 from polaris.run.connections import (
     KEY_VARIABLE,
@@ -572,29 +573,59 @@ def serial_resources(
         The memory in MiB the step has on each node, by node
     """
     names, core_ids = _serial_nodes(step, step.logger)
+    system = step.component.parallel_system
+    memory = get_memory_per_node(system) if system is not None else None
     nodes = [
         NodeResources(
             name=name,
             cores=len(core_ids),
             core_ids=core_ids,
             gpus=0,
-            memory=None,
+            memory=memory,
             memory_source='config',
             memory_total=None,
-            memory_configured=None,
+            memory_configured=memory,
         )
         for name in names
     ]
-    reservation = ResourcePool(nodes, local_node=_this_node(names)).reserve(
-        step
-    )
-    if reservation is None:
-        raise RuntimeError(
-            f'Step {step.path} hands out work over {step.cores} cores, which '
-            f'this allocation does not have.'
-        )
+    reservation = _reserve_serially(step, nodes, _this_node(names))
     directory = start_serial_residents(step)
     return directory, reservation.placement, reservation.memory
+
+
+def _reserve_serially(step, nodes, local_node):
+    """
+    Lay a step's cores out over the allocation, on fewer of them if its
+    pieces' memory does not fit on all of them.
+
+    ``polaris parallel`` finds the most cores between a step's width and its
+    target that fit, memory included.  ``polaris serial`` has the whole
+    allocation to itself, so it takes the most cores down to the step's
+    minimum that fit, which is all of them unless the step declared more
+    memory for its pieces than the nodes hold.
+    """
+    target = step.cores
+    for cores in range(target, step.min_cores - 1, -1):
+        step.cores = cores
+        if step.memory is not None:
+            step.memory_budget = step.memory_for_cores(cores)
+        reservation = ResourcePool(nodes, local_node=local_node).reserve(step)
+        if reservation is not None:
+            if cores < target:
+                step.logger.info(
+                    f'handing out work over {cores} of the {target} cores '
+                    f'asked for, which is as many pieces as the memory of '
+                    f'this allocation holds at once'
+                )
+            return reservation
+    step.cores = target
+    if step.memory is not None:
+        step.memory_budget = step.memory_for_cores(target)
+    raise RuntimeError(
+        f'Step {step.path} hands out work over at least {step.min_cores} '
+        f'cores and {step.memory_for_cores(step.min_cores)} MiB of memory '
+        f'for them, which this allocation does not have.'
+    )
 
 
 def start_serial_residents(step) -> ResidentDirectory:

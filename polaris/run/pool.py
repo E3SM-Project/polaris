@@ -406,20 +406,36 @@ class ResourcePool:
     def _fit_pieces(self, step):
         """
         Fit a step that hands out work: any free cores, on the fewest nodes
-        that hold enough.
+        that hold enough of them and of memory.
 
-        The emptiest nodes are taken first, which is what keeps the count of
-        nodes down.  Among nodes that are equally free, the scheduler's own
-        node comes last, since a step that has to take everything from it
-        can run nowhere else, and a stable sort keeps the choice repeatable.
+        A step that hands out work runs one piece per core, so its memory is
+        spread over its cores evenly, and a node can take only as many of
+        them as its free memory holds pieces.  A step whose pieces need more
+        memory than a node's cores' share is therefore spread over more
+        nodes, with cores left free on each, rather than given cores whose
+        memory is not there.  For a step that declared nothing, a core's
+        share of memory is a core's share of a node, so it packs on cores
+        alone.
+
+        The nodes able to take the most are taken first, which is what
+        keeps the count of nodes down.  Among nodes that are equally able,
+        the scheduler's own node comes last, since a step that has to take
+        everything from it can run nowhere else, and a stable sort keeps the
+        choice repeatable.
         """
         wanted = step.cores
+        budget = step.memory_budget or 0
+
+        def able(node):
+            cores = len(node.free_cores)
+            if budget and node.free_memory is not None:
+                # the pieces whose share of the budget fits in what is free
+                cores = min(cores, node.free_memory * wanted // budget)
+            return cores
+
         candidates = sorted(
             self._nodes,
-            key=lambda node: (
-                len(node.free_cores),
-                node.name != self.local_node,
-            ),
+            key=lambda node: (able(node), node.name != self.local_node),
             reverse=True,
         )
         if not step.may_span_nodes:
@@ -430,14 +446,13 @@ class ResourcePool:
         for node in candidates:
             if found == wanted:
                 break
-            take = min(len(node.free_cores), wanted - found)
+            take = min(able(node), wanted - found)
             if take > 0:
                 chosen.append((node, take))
                 found += take
         if found < wanted:
             return None
 
-        budget = step.memory_budget or 0
         layout = []
         charged = 0
         for index, (node, take) in enumerate(chosen):

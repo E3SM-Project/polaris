@@ -109,6 +109,16 @@ its cores, as any step is.  That suits pieces that need no more than that;
 pieces that need more have to say so, since nothing else tells the
 scheduler.
 
+A node takes only as many of a step's cores as its free memory holds pieces.
+A step whose pieces need more than a core's share of a node is spread over
+more nodes, with cores left free on each for steps that need little memory,
+rather than given cores whose memory is not there.  A step given fewer cores
+than it asked for runs fewer pieces at once and is charged that many pieces'
+worth, which {py:meth}`polaris.Step.memory_for_cores()` works out.  So a step
+whose pieces' memory does not fit in what is free can still start on fewer
+cores, down to `min_cores`, and `polaris serial` does the same on an
+allocation that cannot hold all of its pieces at once.
+
 A step that hands out work cannot also have a command in `args`, which
 would be a second way of running it, and cannot yet ask for GPUs.
 

@@ -550,6 +550,37 @@ def test_memory_is_charged_where_the_pieces_will_run():
     assert reservation.memory == {'node1': 800, 'node0': 400}
 
 
+def test_pieces_needing_more_than_a_node_s_memory_spread_over_nodes():
+    """Twelve pieces that each need 150 of a node's 1000: six fit on a
+    node, so they are spread over two, with most of each node's cores left
+    for steps that need little memory."""
+    pool = ResourcePool(_nodes(count=3, cores=64, memory=1000))
+    reservation = _reserve(pool, _hands_out('climo', cores=12, budget=1800))
+    assert sorted(len(c) for c in reservation.cores.values()) == [6, 6]
+    assert sorted(reservation.memory.values()) == [900, 900]
+    assert pool.reserve(_step('small', cores=58)) is not None
+
+
+def test_pieces_go_where_the_memory_is_free():
+    pool = ResourcePool(
+        _nodes(count=2, cores=64, memory=1000), local_node='node0'
+    )
+    _reserve(pool, _step('heavy', cores=1, budget=700))
+    reservation = _reserve(pool, _hands_out('climo', cores=8, budget=1200))
+    # node0 has room for two pieces, node1 for six
+    assert {node: len(c) for node, c in reservation.cores.items()} == {
+        'node1': 6,
+        'node0': 2,
+    }
+
+
+def test_pieces_whose_memory_no_node_holds_cannot_run_on_one_node():
+    pool = ResourcePool(_nodes(count=2, cores=64, memory=1000))
+    step = _hands_out('climo', cores=12, budget=1800, may_span_nodes=False)
+    assert pool.reserve(step) is None
+    assert pool.why_impossible(step) is not None
+
+
 def test_a_step_that_hands_out_work_gives_everything_back():
     pool = ResourcePool(_nodes(count=2, cores=8))
     reservation = _reserve(pool, _hands_out('analysis', cores=12))

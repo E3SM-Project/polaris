@@ -151,8 +151,11 @@ Some attributes are available after calling the base class' constructor
 
 : the memory the step says it needs, in MB, or `None` if it has not said.
   A declared figure is a ceiling as well as a claim on machines that enforce
-  one, so declare a peak with margin rather than a typical value.  This
-  replaces the former `max_memory` placeholder
+  one, so declare a peak with margin rather than a typical value.  For a step
+  that hands out work, it is one piece's peak times its cores, and on fewer
+  cores it is that many pieces' worth (see
+  {py:meth}`polaris.Step.memory_for_cores()`).  This replaces the former
+  `max_memory` placeholder
 
 `self.min_memory`
 

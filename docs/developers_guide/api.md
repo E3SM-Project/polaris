@@ -222,6 +222,7 @@ seaice/api
    Step
    Step.set_resources
    Step.constrain_resources
+   Step.memory_for_cores
    Step.setup
    Step.runtime_setup
    Step.run
