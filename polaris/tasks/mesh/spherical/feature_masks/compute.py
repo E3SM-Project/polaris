@@ -4,7 +4,6 @@ import os
 import xarray as xr
 from geometric_features import GeometricFeatures
 from geometric_features.aggregation import get_aggregator_by_name
-from mpas_tools.cime.constants import constants
 from mpas_tools.io import write_netcdf
 from mpas_tools.mesh.mask import (
     compute_mpas_region_masks,
@@ -12,6 +11,7 @@ from mpas_tools.mesh.mask import (
 )
 from mpas_tools.parallel import create_pool
 
+from polaris.constants import get_constant
 from polaris.step import Step
 
 VALID_MASK_TYPES = {'cell', 'edge', 'vertex'}
@@ -439,7 +439,7 @@ def compute_feature_masks(
     return compute_mpas_transect_masks(
         dsMesh=ds_mesh,
         fcMask=fc_mask,
-        earthRadius=constants['SHR_CONST_REARTH'],
+        earthRadius=get_constant('mean_radius'),
         maskTypes=mask_types,
         logger=logger,
         pool=pool,
