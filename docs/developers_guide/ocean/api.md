@@ -64,8 +64,16 @@
 
    climatology.Climatology
    climatology.Climatology.setup
-   climatology.Climatology.run
+   climatology.Climatology.constrain_resources
+   climatology.Climatology.runtime_setup
    climatology.get_climatology_variables
+
+   climatology_commands.ClimatologyCommands
+   climatology_commands.climatology_commands
+   climatology_commands.rename_commands
+   climatology_commands.write_plan
+   climatology_commands.run_rank
+   climatology_commands.launcher_rank
 
    climatology_maps.ClimatologyMaps
    climatology_maps.ClimatologyMaps.setup

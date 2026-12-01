@@ -8,6 +8,7 @@ from polaris.analysis.manifest import (
     Manifest,
     read_fragment,
 )
+from polaris.analysis.product_step import ProductStep
 from polaris.tasks.ocean import Ocean
 from polaris.tasks.ocean.analysis import add_analysis_tasks
 from polaris.tasks.ocean.analysis.sim_files import SimFile, year_range_key
@@ -126,7 +127,9 @@ def test_a_step_that_makes_no_products_writes_nothing(tmp_path):
         component, 'analysis/climatology_maps', 'climatology', tmp_path
     )
 
-    step.runtime_setup()
+    # the climatology's own runtime_setup() goes on to work out its commands
+    # from the simulation's files; the fragment is the base class's
+    ProductStep.runtime_setup(step)
 
     assert not os.path.exists(_fragment(step))
     with pytest.raises(ValueError, match='makes_products = False'):

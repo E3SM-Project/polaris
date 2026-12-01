@@ -2,9 +2,12 @@
 Climatologies of monthly means with ``ncclimo``.
 
 Every climatology the analysis makes is computed the same way, so that they
-are comparable with each other and with the ones zppy produces.  A step that
-makes one runs :py:func:`run_ncclimo` on the monthly means it linked, and a
-step that reads one finds it with :py:func:`find_climatology_file`.
+are comparable with each other and with the ones zppy produces.  A small one,
+such as the MOC's, is computed by :py:func:`run_ncclimo` on the monthly means
+a step linked.  The maps' climatology is computed with the same ``ncra``
+commands, run by the ranks of an MPI launch (see
+:py:mod:`polaris.tasks.ocean.analysis.climatology_commands`).  A step that
+reads either finds it with :py:func:`find_climatology_file`.
 """
 
 import glob
@@ -13,12 +16,6 @@ import os
 from mpas_tools.logging import check_call
 
 from polaris.tasks.ocean.analysis.sim_files import check_month_covered
-
-# ``ncclimo`` in background mode runs one process per month, so this is what
-# a step that gives it more than one core will start and therefore what it
-# declares.  The pool is sized from this number and never from the size of
-# the machine.
-NCCLIMO_PROCESSES = 12
 
 # ``ncclimo`` names the twelve monthly climatologies by month number, so a
 # user who asks to plot JAN is asking for the file with 01 in its name

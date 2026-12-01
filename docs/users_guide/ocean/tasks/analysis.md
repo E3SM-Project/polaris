@@ -343,11 +343,20 @@ so that adding a field costs that field and not the others.
 
 #### the climatology
 
-The climatology is computed with `ncclimo` from the NCO package, which is what
-the rest of the E3SM post-processing workflow uses, so that these
-climatologies are comparable with the ones zppy produces.  It writes the
-twelve monthly climatologies and one file per season in `seasons`, into
-`ocean/analysis/climatology/<range>/`.
+The climatology is computed with the `ncra` commands `ncclimo` from the NCO
+package runs, which is what the rest of the E3SM post-processing workflow
+uses, so that these climatologies are comparable with the ones zppy produces.
+It writes the twelve monthly climatologies and one file per season in
+`seasons`, into `ocean/analysis/climatology/<range>/`.  The seasons it can
+compute are `ANN`, `DJF`, `MAM`, `JJA`, `SON`, `JFM`, `AMJ`, `JAS` and `OND`.
+
+Each month is computed by an MPI rank of its own, up to twelve at once, on as
+many nodes as their memory needs.  At high resolution one month needs a large
+share of a node's memory: about 65 GiB on a 4-million-cell mesh with 80
+layers.  A job script is given the nodes to hold all twelve at once.  Given
+fewer, or run with `polaris serial`, which puts the ranks on one node, the
+step runs as many months at a time as fit and each rank computes more of
+them.
 
 Two conventions are worth knowing:
 
