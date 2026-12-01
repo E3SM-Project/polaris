@@ -32,7 +32,7 @@ def _great_circle_distance(lat0, lon0, lat1, lon1):
 def _to_planar(lat, lon):
     """The protocols' planar coordinates from latitude and longitude"""
     transformer = pyproj.Transformer.from_proj(
-        pyproj.Proj(f'+proj=longlat +R={SPHERE_RADIUS:.0f}'),
+        pyproj.Proj(f'+proj=longlat +R={SPHERE_RADIUS!r}'),
         pyproj.Proj(get_projection_string()),
     )
     return transformer.transform(np.rad2deg(lon), np.rad2deg(lat))

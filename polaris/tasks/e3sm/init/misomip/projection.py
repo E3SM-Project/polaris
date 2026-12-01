@@ -2,17 +2,18 @@
 The projection that gives the MISOMIP meshes latitude and longitude
 
 The ISOMIP+ and MISMIP+ protocols use planar coordinates in which x points
-north and y west.  A transverse Mercator projection on a sphere of E3SM's
-radius puts the center of the ISOMIP+ box, x = 560 km and y = 40 km, at 75°S
-on the prime meridian, which runs along x.
+north and y west.  A transverse Mercator projection on a sphere of the PCD's
+mean Earth radius puts the center of the ISOMIP+ box, x = 560 km and
+y = 40 km, at 75°S on the prime meridian, which runs along x.
 """
 
 import numpy as np
 import pyproj
-from mpas_tools.cime.constants import constants
 
-#: E3SM's sphere radius in m
-SPHERE_RADIUS = constants['SHR_CONST_REARTH']
+from polaris.constants import get_constant
+
+#: The PCD's mean Earth radius in m, which E3SM's components use
+SPHERE_RADIUS = get_constant('mean_radius')
 
 
 def get_projection_string():
@@ -26,7 +27,7 @@ def get_projection_string():
         The projection string
     """
     return (
-        f'+proj=tmerc +R={SPHERE_RADIUS:.0f} +lat_0=-75 +lon_0=0 +k_0=1 '
+        f'+proj=tmerc +R={SPHERE_RADIUS!r} +lat_0=-75 +lon_0=0 +k_0=1 '
         '+x_0=-40000 +y_0=560000 +axis=nwu +units=m'
     )
 
@@ -53,7 +54,7 @@ def get_lat_lon(x, y):
     """
     transformer = pyproj.Transformer.from_proj(
         pyproj.Proj(get_projection_string()),
-        pyproj.Proj(f'+proj=longlat +R={SPHERE_RADIUS:.0f}'),
+        pyproj.Proj(f'+proj=longlat +R={SPHERE_RADIUS!r}'),
     )
     lon, lat = transformer.transform(np.asarray(x), np.asarray(y))
     lat = np.deg2rad(lat)

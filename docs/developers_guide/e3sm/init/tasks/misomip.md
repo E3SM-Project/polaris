@@ -267,7 +267,8 @@ them for a mesh's cells, edges and vertices.
 
 {py:func}`polaris.tasks.e3sm.init.misomip.scrip.write_scrip()` writes a
 SCRIP file from the planar mesh, with corners from the projection.  Its
-`grid_area` is `areaCell` divided by the square of E3SM's radius.  Polygons
+`grid_area` is `areaCell` divided by the square of the PCD's mean Earth
+radius.  Polygons
 that cross `y_min` or `y_max` are trimmed with
 {py:func}`polaris.tasks.e3sm.init.misomip.scrip.clip_polygon_to_y_band()`.
 

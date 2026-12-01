@@ -27,7 +27,8 @@ longest.
 ## Meshes and maps
 
 Each pair of meshes gets latitude and longitude from a transverse Mercator
-projection on a sphere of E3SM's radius, 6,371,220 m.  The projection
+projection on a sphere of the PCD's mean Earth radius, 6,371,008.7714 m,
+which E3SM's components use.  The projection
 puts the center of the ISOMIP+ box, $x = 560$ km and $y = 40$ km, at 75°S
 on the prime meridian.  As in the protocol, $x$ points north and $y$ west.
 
