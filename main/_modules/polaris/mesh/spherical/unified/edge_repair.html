@@ -1,0 +1,1732 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>polaris.mesh.spherical.unified.edge_repair</title>
+      <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../../../../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../../../_static/documentation_options.js?v=a8da1a53"></script>
+      <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.12.1/dist/mermaid.esm.min.mjs";
+
+
+
+
+
+const initStyles = () => {
+    const defaultStyle = document.createElement('style');
+    defaultStyle.textContent = "pre.mermaid {\n    /* Same as .mermaid-container > pre */\n    display: block;\n    width: 100%;\n}\n\npre.mermaid > svg {\n    /* Same as .mermaid-container > pre > svg */\n    height: 500px;\n    width: 100%;\n    max-width: 100% !important;\n}";
+    document.head.appendChild(defaultStyle);
+
+    const fullscreenStyle = document.createElement('style');
+    fullscreenStyle.textContent = ".mermaid-container {\n    position: relative;\n    display: flex;\n    flex-direction: row;\n    width: 100%;\n}\n\n.mermaid-container > pre {\n    display: block;\n    width: 100%;\n}\n\n.mermaid-container > pre > svg {\n    height: 500px;\n    width: 100%;\n    max-width: 100% !important;\n}\n\n.mermaid-fullscreen-btn {\n    position: absolute;\n    width: 28px;\n    height: 28px;\n    background: rgba(255, 255, 255, 0.95);\n    border: 1px solid rgba(0, 0, 0, 0.3);\n    border-radius: 4px;\n    cursor: pointer;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    transition: all 0.2s;\n    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);\n    font-size: 14px;\n    line-height: 1;\n    padding: 0;\n    color: #333;\n}\n\n.mermaid-fullscreen-btn:hover {\n    opacity: 100% !important;\n    background: rgba(255, 255, 255, 1);\n    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);\n    transform: scale(1.1);\n}\n\n.mermaid-fullscreen-btn.dark-theme {\n    background: rgba(50, 50, 50, 0.95);\n    border: 1px solid rgba(255, 255, 255, 0.3);\n    color: #e0e0e0;\n}\n\n.mermaid-fullscreen-btn.dark-theme:hover {\n    background: rgba(60, 60, 60, 1);\n    box-shadow: 0 3px 10px rgba(255, 255, 255, 0.2);\n}\n\n.mermaid-fullscreen-modal {\n    display: none;\n    position: fixed !important;\n    top: 0 !important;\n    left: 0 !important;\n    width: 95vw;\n    height: 100vh;\n    background: rgba(255, 255, 255, 0.98);\n    z-index: 9999;\n    padding: 20px;\n    overflow: auto;\n}\n\n.mermaid-fullscreen-modal.dark-theme {\n    background: rgba(0, 0, 0, 0.98);\n}\n\n.mermaid-fullscreen-modal.active {\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n\n.mermaid-container-fullscreen {\n    position: relative;\n    width: 95vw;\n    height: 90vh;\n    max-width: 95vw;\n    max-height: 90vh;\n    background: white;\n    border-radius: 8px;\n    padding: 20px;\n    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);\n    overflow: auto;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n\n.mermaid-container-fullscreen.dark-theme {\n    background: #1a1a1a;\n    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);\n}\n\n.mermaid-container-fullscreen pre.mermaid {\n    width: 100%;\n    height: 100%;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n\n.mermaid-container-fullscreen .mermaid svg {\n    height: 100% !important;\n    width: 100% !important;\n    cursor: grab;\n}\n\n.mermaid-fullscreen-close {\n    position: fixed !important;\n    top: 20px !important;\n    right: 20px !important;\n    width: 40px;\n    height: 40px;\n    background: rgba(255, 255, 255, 0.95);\n    border: 1px solid rgba(0, 0, 0, 0.2);\n    border-radius: 50%;\n    cursor: pointer;\n    z-index: 10000;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);\n    transition: all 0.2s;\n    font-size: 24px;\n    line-height: 1;\n    color: #333;\n}\n\n.mermaid-fullscreen-close:hover {\n    background: white;\n    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);\n    transform: scale(1.1);\n}\n\n.mermaid-fullscreen-close.dark-theme {\n    background: rgba(50, 50, 50, 0.95);\n    border: 1px solid rgba(255, 255, 255, 0.2);\n    color: #e0e0e0;\n}\n\n.mermaid-fullscreen-close.dark-theme:hover {\n    background: rgba(60, 60, 60, 1);\n    box-shadow: 0 6px 16px rgba(255, 255, 255, 0.2);\n}\n\n.mermaid-fullscreen-modal .mermaid-fullscreen-btn {\n    display: none !important;\n}";
+    document.head.appendChild(fullscreenStyle);
+}
+
+// Detect if page has dark background
+const isDarkTheme = () => {
+    // We use a set of heuristics:
+    // 1. Check for common dark mode classes or attributes
+    // 2. Check computed background color brightness
+    if (document.documentElement.classList.contains('dark') ||
+        document.documentElement.getAttribute('data-theme') === 'dark' ||
+        document.body.classList.contains('dark') ||
+        document.body.getAttribute('data-theme') === 'dark') {
+        // console.log("Dark theme detected via class/attribute");
+        return true;
+    }
+    if (document.documentElement.classList.contains('light') ||
+        document.documentElement.getAttribute('data-theme') === 'light' ||
+        document.body.classList.contains('light') ||
+        document.body.getAttribute('data-theme') === 'light') {
+        // console.log("Light theme detected via class/attribute");
+        return false;
+    }
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        // console.log("Dark theme detected via prefers-color-scheme");
+        return true;
+    }
+    const bgColor = window.getComputedStyle(document.body).backgroundColor;
+    const match = bgColor.match(/rgb\((\d+),\s*(\d+),\s*(\d+)/);
+    if (match) {
+        const r = parseInt(match[1]);
+        const g = parseInt(match[2]);
+        const b = parseInt(match[3]);
+        const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+        // console.log("Background color brightness:", brightness);
+        return brightness < 128;
+    }
+    // console.log("No dark or light theme detected, defaulting to light theme");
+    return false;
+};
+
+let darkTheme = isDarkTheme();
+let modal = null;
+let modalContent = null;
+let previousScrollOffset = [window.scrollX, window.scrollY];
+let _lazyObserver = null;
+let _renderQueue = Promise.resolve();
+let closeModal = () => {};
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal?.classList.contains('active')) {
+        closeModal();
+    }
+});
+
+// Apply d3 zoom to each SVG. Idempotent: an SVG already wrapped is skipped,
+// so this is safe to call both for the initial batch and for diagrams that
+// render lazily once they become visible.
+const addZoomToSvgs = (svgs) => {
+    svgs.each(function() {
+        if (this.getAttribute('data-zoom-applied') === 'true') return;
+        var svg = d3.select(this);
+        svg.html("<g class='wrapper'>" + svg.html() + "</g>");
+        var inner = svg.select("g");
+        var zoom = d3.zoom().on("zoom", function(event) {
+            inner.attr("transform", event.transform);
+        });
+        svg.call(zoom);
+        this.setAttribute('data-zoom-applied', 'true');
+    });
+};
+
+const runMermaid = async (rerun) => {
+    console.log("Running mermaid diagrams, rerun =", rerun);
+    // clear all existing mermaid charts
+    let all_mermaids = document.querySelectorAll(".mermaid");
+
+    if (rerun) {
+        // Disconnect any previous lazy rendering observer
+        if (_lazyObserver) {
+            _lazyObserver.disconnect();
+            _lazyObserver = null;
+        }
+
+        all_mermaids.forEach((el) => {
+            el.removeAttribute('data-mermaid-deferred');
+            el.removeAttribute('data-mermaid-render-failed');
+            if(!el.hasAttribute("data-original-code")) {
+                // store original code
+                // console.log(`Storing original code for first run: `, el.innerHTML);
+                el.setAttribute('data-original-code', el.innerHTML);
+            }
+            if(el.getAttribute("data-processed") === "true") {
+                // remove and restore original
+                el.removeAttribute("data-processed");
+                // console.log(`Restoring original code for re-run: `, el.getAttribute('data-original-code'));
+                el.innerHTML = el.getAttribute('data-original-code');
+            } else {
+                // store original code
+                // console.log(`Storing original code for re-run: `, el.innerHTML);
+                el.setAttribute('data-original-code', el.innerHTML);
+            }
+        });
+
+        // Separate visible and hidden elements. Mermaid's layout engine measures
+        // text dimensions via the DOM, which fails for elements hidden by a parent
+        // (e.g., Reveal.js non-active slides, sphinx-design unopened tabs),
+        // producing broken SVGs. Render visible elements now, defer hidden ones.
+        const visible = [];
+        const hidden = [];
+        all_mermaids.forEach((el) => {
+            // offsetParent is null for display:none ancestors.
+            // getClientRects().length > 0 catches position:fixed elements
+            // (which also have null offsetParent but are still visible).
+            if (el.offsetParent !== null || el.getClientRects().length > 0) {
+                visible.push(el);
+            } else {
+                hidden.push(el);
+                el.setAttribute('data-mermaid-deferred', 'true');
+            }
+        });
+
+        if (visible.length > 0) {
+            try {
+                await mermaid.run({ nodes: visible });
+            } catch (e) {
+                console.error("Mermaid rendering failed:", e);
+            }
+        }
+
+        // Lazily render hidden elements when they become visible.
+        // Uses a promise chain (_renderQueue) to serialize rendering,
+        // since IntersectionObserver may report multiple entries at once
+        // and mermaid.run() is not safe to call concurrently.
+        if (hidden.length > 0) {
+            if (typeof IntersectionObserver === 'undefined') {
+                console.warn("IntersectionObserver not available; hidden mermaid diagrams will not render.");
+            } else {
+                _renderQueue = Promise.resolve();
+                _lazyObserver = new IntersectionObserver((entries) => {
+                    for (const entry of entries) {
+                        if (entry.isIntersecting && entry.target.getAttribute("data-processed") !== "true") {
+                            _lazyObserver.unobserve(entry.target);
+                            const el = entry.target;
+                            _renderQueue = _renderQueue.then(async () => {
+                                try {
+                                    await mermaid.run({ nodes: [el] });
+                                    el.removeAttribute('data-mermaid-deferred');
+                                    // Apply zoom to the now-rendered diagram, matching
+                                    // the decoration visible diagrams receive.
+                                    if (false) {
+                                        addZoomToSvgs(d3.selectAll("").select(function() {
+                                            return this.querySelector("svg");
+                                        }));
+                                    }
+                                } catch (e) {
+                                    console.error("Mermaid deferred rendering failed:", e);
+                                    el.removeAttribute('data-mermaid-deferred');
+                                    el.setAttribute('data-mermaid-render-failed', 'true');
+                                }
+                            });
+                        }
+                    }
+                });
+                hidden.forEach((el) => _lazyObserver.observe(el));
+            }
+        }
+    }
+
+    all_mermaids = document.querySelectorAll(".mermaid");
+    // Exclude deferred (hidden) and render-failed elements from completion checks
+    const mermaids_active = document.querySelectorAll(".mermaid:not([data-mermaid-deferred]):not([data-mermaid-render-failed])");
+    const mermaids_processed = document.querySelectorAll(".mermaid:not([data-mermaid-deferred]):not([data-mermaid-render-failed])[data-processed='true']");
+
+    if (false) {
+        const mermaids_to_add_zoom = 0 === -1 ? mermaids_active.length : 0;
+        if(mermaids_to_add_zoom > 0) {
+            var svgs = d3.selectAll("").select(function() {
+                return this.querySelector("svg");
+            });
+            // Wait until every active (visible) diagram has rendered. Deferred
+            // diagrams are excluded, so a fixed d3_node_count that counts a
+            // hidden diagram no longer loops forever waiting for its SVG.
+            if(mermaids_active.length !== mermaids_processed.length) {
+                setTimeout(() => runMermaid(false), 200);
+                return;
+            }
+            addZoomToSvgs(svgs);
+        }
+    } else if(mermaids_active.length !== mermaids_processed.length) {
+        // Wait for mermaid to process all diagrams
+        setTimeout(() => runMermaid(false), 200);
+        return;
+    }
+
+    // Stop here if not adding fullscreen capability
+    if (!true) return;
+
+    if (modal !== null ) {
+        // Destroy existing modal
+        modal.remove();
+        modal = null;
+        modalContent = null;
+    }
+
+    modal = document.createElement('div');
+    modal.className = 'mermaid-fullscreen-modal' + (darkTheme ? ' dark-theme' : '');
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-label', 'Fullscreen diagram viewer');
+    modal.innerHTML = `
+        <button class="mermaid-fullscreen-close${darkTheme ? ' dark-theme' : ''}" aria-label="Close fullscreen">✕</button>
+        <div class="mermaid-container-fullscreen${darkTheme ? ' dark-theme' : ''}"></div>
+    `;
+    document.body.appendChild(modal);
+
+    modalContent = modal.querySelector('.mermaid-container-fullscreen');
+    const closeBtn = modal.querySelector('.mermaid-fullscreen-close');
+
+    closeModal = () => {
+        modal.classList.remove('active');
+        modalContent.innerHTML = '';
+        document.body.style.overflow = ''
+        window.scrollTo({left: previousScrollOffset[0], top: previousScrollOffset[1], behavior: 'instant'});
+    };
+
+    closeBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+    });
+    document.querySelectorAll('.mermaid').forEach((mermaidDiv) => {
+        if (mermaidDiv.parentNode.classList.contains('mermaid-container') ||
+            mermaidDiv.closest('.mermaid-fullscreen-modal')) {
+            // Already processed, adjust button class if needed
+            const existingBtn = mermaidDiv.parentNode.querySelector('.mermaid-fullscreen-btn');
+            if (existingBtn) {
+                existingBtn.className = 'mermaid-fullscreen-btn' + (darkTheme ? ' dark-theme' : '');
+            }
+            return;
+        }
+
+        const container = document.createElement('div');
+        container.className = 'mermaid-container';
+        mermaidDiv.parentNode.insertBefore(container, mermaidDiv);
+        container.appendChild(mermaidDiv);
+
+        const fullscreenBtn = document.createElement('button');
+        fullscreenBtn.className = 'mermaid-fullscreen-btn' + (darkTheme ? ' dark-theme' : '');
+        fullscreenBtn.setAttribute('aria-label', 'View diagram in fullscreen');
+        fullscreenBtn.textContent = "\u26f6";
+        fullscreenBtn.style.opacity = "50%";
+
+        // Calculate dynamic position based on diagram's margin and padding
+        const diagramStyle = window.getComputedStyle(mermaidDiv);
+        const marginTop = parseFloat(diagramStyle.marginTop) || 0;
+        const marginRight = parseFloat(diagramStyle.marginRight) || 0;
+        const paddingTop = parseFloat(diagramStyle.paddingTop) || 0;
+        const paddingRight = parseFloat(diagramStyle.paddingRight) || 0;
+        fullscreenBtn.style.top = `${marginTop + paddingTop + 4}px`;
+        fullscreenBtn.style.right = `${marginRight + paddingRight + 4}px`;
+
+        fullscreenBtn.addEventListener('click', () => {
+            previousScrollOffset = [window.scrollX, window.scrollY];
+            const clone = mermaidDiv.cloneNode(true);
+            modalContent.innerHTML = '';
+            modalContent.appendChild(clone);
+
+            const svg = clone.querySelector('svg');
+            if (svg) {
+                svg.removeAttribute('width');
+                svg.removeAttribute('height');
+                svg.style.width = '100%';
+                svg.style.height = 'auto';
+                svg.style.maxWidth = '100%';
+                svg.style.display = 'block';
+
+                if (false) {
+                    setTimeout(() => {
+                        const g = svg.querySelector('g');
+                        if (g) {
+                            var svgD3 = d3.select(svg);
+                            svgD3.html("<g class='wrapper'>" + svgD3.html() + "</g>");
+                            var inner = svgD3.select("g");
+                            var zoom = d3.zoom().on("zoom", function(event) {
+                                inner.attr("transform", event.transform);
+                            });
+                            svgD3.call(zoom);
+                        }
+                    }, 100);
+                }
+            }
+
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        });
+        container.appendChild(fullscreenBtn);
+    });
+};
+
+
+
+const load = async () => {
+    initStyles();
+
+
+    await runMermaid(true);
+
+    const reRunIfThemeChanges = async () => {
+        const newDarkTheme = isDarkTheme();
+        if (newDarkTheme !== darkTheme) {
+            darkTheme = newDarkTheme;
+            console.log("Theme change detected, re-running mermaid with", darkTheme ? "dark" : "default", "theme");
+            await mermaid.initialize(
+                {...{"startOnLoad": false},
+                ...{ darkMode: darkTheme, theme: darkTheme ? "dark" : "default" },
+                }
+            );
+            await runMermaid(true);
+        }
+    };
+
+    // Update theme classes when theme changes
+    const themeObserver = new MutationObserver(reRunIfThemeChanges);
+    themeObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['class', 'style', 'data-theme']
+    });
+    themeObserver.observe(document.body, {
+        attributes: true,
+        attributeFilter: ['class', 'style', 'data-theme']
+    });
+};
+
+
+
+
+
+console.log("Initializing mermaid with", darkTheme ? "dark" : "default", "theme");
+mermaid.initialize(
+    {...{"startOnLoad": false},
+    ...{ darkMode: darkTheme, theme: darkTheme ? "dark" : "default" },
+    }
+);
+
+window.addEventListener("load", load);
+window.runMermaid = runMermaid;</script>
+    <script src="../../../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../../../search.html" />
+    <link href="../../../../../_static/style.css" rel="stylesheet" type="text/css">
+
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../../../index.html" class="icon icon-home">
+            Polaris
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">User's guide</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../users_guide/quick_start.html">Quick Start for Users</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../users_guide/tasks.html">Tasks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../users_guide/config_files.html">Config Files</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../users_guide/suites.html">Suites</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../users_guide/mesh/index.html">Mesh component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../users_guide/e3sm/init/index.html">E3SM Initial Condition Component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../users_guide/landice/index.html">Land-ice component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../users_guide/ocean/index.html">Ocean component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../users_guide/seaice/index.html">Sea ice component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../users_guide/machines/index.html">Machines</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Developer's guide</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/quick_start.html">Quick Start for Developers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/overview.html">Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/command_line.html">Command-line interface</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/organization/index.html">Organization of Tasks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/e3sm/init/index.html">E3SM initial condition (e3sm/init) component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/mesh/index.html">Mesh component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/landice/index.html">Land-ice component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/ocean/index.html">Ocean component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/seaice/index.html">Sea ice component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/framework/index.html">Framework</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/machines/index.html">Machines</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/benchmarking.html">Benchmarking a branch against a baseline</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/omega_pr_testing.html">Testing an Omega pull request</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/polaris_update_testing.html">Testing a Polaris version update</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/troubleshooting.html">Troubleshooting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/docs.html">Documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/building_docs.html">Building the Documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/building_docs.html#previewing-the-documentation">Previewing the Documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/conda_vs_spack.html">How Conda and Spack Work Together in Polaris</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/updating_conda.html">Updating Deployment Dependencies</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/updating_spack/index.html">Updating Shared Spack Environments</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/api.html">API reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../design_docs/index.html">Design Documents</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../tutorials/dev_mali_pr_on_perlmutter.html">Developer Tutorial: Running the <code class="docutils literal notranslate"><span class="pre">mali_pr</span></code> Suite on Perlmutter</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../tutorials/dev_add_category_of_tasks/index.html">Developer Tutorial: Adding a New Category of Tasks</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Glossary</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../glossary.html">Glossary</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../../../index.html">Polaris</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../../../index.html">Module code</a></li>
+          <li class="breadcrumb-item"><a href="../../spherical.html">polaris.mesh.spherical</a></li>
+      <li class="breadcrumb-item active">polaris.mesh.spherical.unified.edge_repair</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for polaris.mesh.spherical.unified.edge_repair</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""</span>
+<span class="sd">Repair short ocean and sea-ice edges in a unified JIGSAW triangulation.</span>
+
+<span class="sd">The shortest edge between two ocean cells (``dcEdge``) sets the ocean time</span>
+<span class="sd">step, and the shortest cell side in the sea-ice domain (``dvEdge``) sets</span>
+<span class="sd">the sea-ice time step.  JIGSAW occasionally leaves both too short, and its</span>
+<span class="sd">optimizer never revisits them: a node is only activated when it moved</span>
+<span class="sd">recently or an adjacent triangle is badly shaped by its cost function, and</span>
+<span class="sd">the triangles around these edges are not.</span>
+
+<span class="sd">A short ``dcEdge`` sits in a small compressed patch, usually two adjacent</span>
+<span class="sd">pentagons.  It is repaired by collapsing it to its midpoint, as JIGSAW's</span>
+<span class="sd">own edge collapse ("zip") would have done had it visited the patch.  A</span>
+<span class="sd">short ``dvEdge`` comes from two triangles whose opposite angles are close</span>
+<span class="sd">to 180 degrees.  It is repaired by re-optimizing the triangles around it</span>
+<span class="sd">with JIGSAW's ``skew-cos`` cost, which penalizes those angles, and a</span>
+<span class="sd">``qlim`` high enough to activate them.</span>
+
+<span class="sd">A river constraint edge can also be left non-Delaunay, because JIGSAW</span>
+<span class="sd">cannot flip it, and the MPAS cells on either side of it then fold.  It is</span>
+<span class="sd">repaired by flipping it to the other diagonal of its two triangles, which</span>
+<span class="sd">is no longer a constraint, and re-optimizing around it.</span>
+
+<span class="sd">Every time, every node more than a few rings from a repair, and every node</span>
+<span class="sd">on a remaining river constraint, is pinned, and JIGSAW is run again with</span>
+<span class="sd">mesh generation off.  The rest of the mesh is unchanged.</span>
+<span class="sd">"""</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">copy</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">shutil</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">xarray</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">xr</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">mpas_tools.logging</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_call</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">polaris.mesh.spherical.jigsaw</span><span class="w"> </span><span class="kn">import</span> <span class="n">import_jigsawpy</span><span class="p">,</span> <span class="n">write_jigsaw_config</span>
+
+
+<div class="viewcode-block" id="EdgeRepairSettings">
+<a class="viewcode-back" href="../../../../../developers_guide/generated/polaris.mesh.spherical.unified.edge_repair.EdgeRepairSettings.html#polaris.mesh.spherical.unified.edge_repair.EdgeRepairSettings">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">EdgeRepairSettings</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Floors and repair settings for short ocean and sea-ice edges</span>
+
+<span class="sd">    Attributes</span>
+<span class="sd">    ----------</span>
+<span class="sd">    min_dc_edge_abs_ratio : float</span>
+<span class="sd">        The floor on the shortest ocean ``dcEdge`` over the finest ocean</span>
+<span class="sd">        background</span>
+
+<span class="sd">    dc_edge_repair_ratio : float</span>
+<span class="sd">        Ocean edges with a ``dcEdge`` ratio below this are collapsed</span>
+
+<span class="sd">    dc_edge_repair_rings : int</span>
+<span class="sd">        Nodes more than this many rings from a collapse are pinned</span>
+
+<span class="sd">    min_dv_edge_abs_ratio : float</span>
+<span class="sd">        The floor on the shortest sea-ice ``dvEdge`` over the side of a</span>
+<span class="sd">        regular hexagon at the finest ocean background</span>
+
+<span class="sd">    dv_edge_repair_ratio : float</span>
+<span class="sd">        Sea-ice edges with a ``dvEdge`` ratio below this are re-optimized</span>
+
+<span class="sd">    dv_edge_repair_rings : int</span>
+<span class="sd">        Nodes more than this many rings from a short ``dvEdge`` are pinned</span>
+
+<span class="sd">    dv_edge_repair_optm_cost : str</span>
+<span class="sd">        The JIGSAW cost function for re-optimizing short ``dvEdge``</span>
+
+<span class="sd">    dv_edge_repair_optm_qlim : float</span>
+<span class="sd">        The JIGSAW ``optm_qlim`` for re-optimizing short ``dvEdge``</span>
+
+<span class="sd">    max_rounds : int</span>
+<span class="sd">        The maximum number of repair rounds</span>
+
+<span class="sd">    ocean_rings : int</span>
+<span class="sd">        The number of rings of nodes around the sizing field's ocean that</span>
+<span class="sd">        also count as ocean, so the checked edges include every edge the</span>
+<span class="sd">        cull keeps</span>
+<span class="sd">    """</span>
+
+<div class="viewcode-block" id="EdgeRepairSettings.__init__">
+<a class="viewcode-back" href="../../../../../developers_guide/generated/polaris.mesh.spherical.unified.edge_repair.EdgeRepairSettings.html#polaris.mesh.spherical.unified.edge_repair.EdgeRepairSettings.__init__">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">min_dc_edge_abs_ratio</span><span class="p">,</span>
+        <span class="n">dc_edge_repair_ratio</span><span class="p">,</span>
+        <span class="n">dc_edge_repair_rings</span><span class="p">,</span>
+        <span class="n">min_dv_edge_abs_ratio</span><span class="p">,</span>
+        <span class="n">dv_edge_repair_ratio</span><span class="p">,</span>
+        <span class="n">dv_edge_repair_rings</span><span class="p">,</span>
+        <span class="n">dv_edge_repair_optm_cost</span><span class="p">,</span>
+        <span class="n">dv_edge_repair_optm_qlim</span><span class="p">,</span>
+        <span class="n">max_rounds</span><span class="p">,</span>
+        <span class="n">ocean_rings</span><span class="p">,</span>
+    <span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">min_dc_edge_abs_ratio</span> <span class="o">=</span> <span class="n">min_dc_edge_abs_ratio</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dc_edge_repair_ratio</span> <span class="o">=</span> <span class="n">dc_edge_repair_ratio</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dc_edge_repair_rings</span> <span class="o">=</span> <span class="n">dc_edge_repair_rings</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">min_dv_edge_abs_ratio</span> <span class="o">=</span> <span class="n">min_dv_edge_abs_ratio</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dv_edge_repair_ratio</span> <span class="o">=</span> <span class="n">dv_edge_repair_ratio</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dv_edge_repair_rings</span> <span class="o">=</span> <span class="n">dv_edge_repair_rings</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dv_edge_repair_optm_cost</span> <span class="o">=</span> <span class="n">dv_edge_repair_optm_cost</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dv_edge_repair_optm_qlim</span> <span class="o">=</span> <span class="n">dv_edge_repair_optm_qlim</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">max_rounds</span> <span class="o">=</span> <span class="n">max_rounds</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">ocean_rings</span> <span class="o">=</span> <span class="n">ocean_rings</span></div>
+
+
+<div class="viewcode-block" id="EdgeRepairSettings.from_config">
+<a class="viewcode-back" href="../../../../../developers_guide/generated/polaris.mesh.spherical.unified.edge_repair.EdgeRepairSettings.from_config.html#polaris.mesh.spherical.unified.edge_repair.EdgeRepairSettings.from_config">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">from_config</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">config</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Read the settings from the ``[unified_base_mesh]`` config section</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        config : polaris.config.PolarisConfigParser</span>
+<span class="sd">            The config for one unified mesh</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        settings : EdgeRepairSettings</span>
+<span class="sd">            The settings</span>
+<span class="sd">        """</span>
+        <span class="n">section</span> <span class="o">=</span> <span class="n">config</span><span class="p">[</span><span class="s1">'unified_base_mesh'</span><span class="p">]</span>
+        <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span>
+            <span class="n">min_dc_edge_abs_ratio</span><span class="o">=</span><span class="n">section</span><span class="o">.</span><span class="n">getfloat</span><span class="p">(</span><span class="s1">'min_dc_edge_abs_ratio'</span><span class="p">),</span>
+            <span class="n">dc_edge_repair_ratio</span><span class="o">=</span><span class="n">section</span><span class="o">.</span><span class="n">getfloat</span><span class="p">(</span><span class="s1">'dc_edge_repair_ratio'</span><span class="p">),</span>
+            <span class="n">dc_edge_repair_rings</span><span class="o">=</span><span class="n">section</span><span class="o">.</span><span class="n">getint</span><span class="p">(</span><span class="s1">'dc_edge_repair_rings'</span><span class="p">),</span>
+            <span class="n">min_dv_edge_abs_ratio</span><span class="o">=</span><span class="n">section</span><span class="o">.</span><span class="n">getfloat</span><span class="p">(</span><span class="s1">'min_dv_edge_abs_ratio'</span><span class="p">),</span>
+            <span class="n">dv_edge_repair_ratio</span><span class="o">=</span><span class="n">section</span><span class="o">.</span><span class="n">getfloat</span><span class="p">(</span><span class="s1">'dv_edge_repair_ratio'</span><span class="p">),</span>
+            <span class="n">dv_edge_repair_rings</span><span class="o">=</span><span class="n">section</span><span class="o">.</span><span class="n">getint</span><span class="p">(</span><span class="s1">'dv_edge_repair_rings'</span><span class="p">),</span>
+            <span class="n">dv_edge_repair_optm_cost</span><span class="o">=</span><span class="n">section</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'dv_edge_repair_optm_cost'</span><span class="p">),</span>
+            <span class="n">dv_edge_repair_optm_qlim</span><span class="o">=</span><span class="n">section</span><span class="o">.</span><span class="n">getfloat</span><span class="p">(</span>
+                <span class="s1">'dv_edge_repair_optm_qlim'</span>
+            <span class="p">),</span>
+            <span class="n">max_rounds</span><span class="o">=</span><span class="n">section</span><span class="o">.</span><span class="n">getint</span><span class="p">(</span><span class="s1">'edge_repair_max_rounds'</span><span class="p">),</span>
+            <span class="n">ocean_rings</span><span class="o">=</span><span class="n">section</span><span class="o">.</span><span class="n">getint</span><span class="p">(</span><span class="s1">'edge_repair_ocean_rings'</span><span class="p">),</span>
+        <span class="p">)</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="repair_short_edges">
+<a class="viewcode-back" href="../../../../../developers_guide/generated/polaris.mesh.spherical.unified.edge_repair.repair_short_edges.html#polaris.mesh.spherical.unified.edge_repair.repair_short_edges">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">repair_short_edges</span><span class="p">(</span><span class="n">opts</span><span class="p">,</span> <span class="n">sizing_filename</span><span class="p">,</span> <span class="n">settings</span><span class="p">,</span> <span class="n">logger</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Check the shortest ocean and sea-ice edges of a JIGSAW mesh and repair</span>
+<span class="sd">    short ones.</span>
+
+<span class="sd">    An ocean node is in the sizing field's ``effective_ocean_mask`` or</span>
+<span class="sd">    within ``settings.ocean_rings`` rings of a node that is.  An ocean edge</span>
+<span class="sd">    has both nodes in the ocean, and its ``dcEdge`` ratio is its length</span>
+<span class="sd">    over the finest ``ocean_background_cell_width`` at the midpoints of all</span>
+<span class="sd">    ocean edges.  A sea-ice edge has at least one ocean node, as a</span>
+<span class="sd">    coastline cell side does.  Its ``dvEdge`` ratio is the length of the</span>
+<span class="sd">    cell side, between the circumcenters of its two triangles, over the</span>
+<span class="sd">    side of a regular hexagon at the finest ocean background of sea-ice</span>
+<span class="sd">    edges.  These are the quantities the cull's ``min_dc_edge_abs_ratio``</span>
+<span class="sd">    and ``min_dv_edge_abs_ratio`` checks measure.</span>
+
+<span class="sd">    Each round collapses ocean edges with a ``dcEdge`` ratio below</span>
+<span class="sd">    ``settings.dc_edge_repair_ratio``, then re-optimizes the triangles</span>
+<span class="sd">    around sea-ice edges with a ``dvEdge`` ratio below</span>
+<span class="sd">    ``settings.dv_edge_repair_ratio``.  Rounds stop when no edge needs</span>
+<span class="sd">    repair, or after ``settings.max_rounds``.  If no edge needs repair, the</span>
+<span class="sd">    mesh file is left as JIGSAW wrote it.  Otherwise the original is kept as</span>
+<span class="sd">    ``&lt;mesh&gt;_unrepaired`` beside it, and the repaired mesh takes its name.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    opts : polaris.mesh.spherical.jigsaw.JigsawOptions</span>
+<span class="sd">        The JIGSAW options that generated the mesh.  ``opts.mesh_file``</span>
+<span class="sd">        is read, and replaced by the repaired mesh if a repair is needed.</span>
+<span class="sd">        Each pass reuses the geometry, sizing function, optimization</span>
+<span class="sd">        settings and thread count, except as described above.</span>
+
+<span class="sd">    sizing_filename : str</span>
+<span class="sd">        The unified sizing field, with ``effective_ocean_mask`` and</span>
+<span class="sd">        ``ocean_background_cell_width`` (km) on ``lat``/``lon`` (degrees)</span>
+
+<span class="sd">    settings : EdgeRepairSettings</span>
+<span class="sd">        The floors and repair settings</span>
+
+<span class="sd">    logger : logging.Logger</span>
+<span class="sd">        The logger for output</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If the shortest ocean ``dcEdge`` or sea-ice ``dvEdge`` is below its</span>
+<span class="sd">        floor after the last round</span>
+<span class="sd">    """</span>
+    <span class="n">jigsawpy</span> <span class="o">=</span> <span class="n">import_jigsawpy</span><span class="p">()</span>
+    <span class="k">with</span> <span class="n">xr</span><span class="o">.</span><span class="n">open_dataset</span><span class="p">(</span><span class="n">sizing_filename</span><span class="p">)</span> <span class="k">as</span> <span class="n">ds</span><span class="p">:</span>
+        <span class="n">sizing</span> <span class="o">=</span> <span class="n">OceanSizing</span><span class="p">(</span>
+            <span class="n">ocean_mask</span><span class="o">=</span><span class="n">ds</span><span class="o">.</span><span class="n">effective_ocean_mask</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">bool</span><span class="p">),</span>
+            <span class="n">ocean_background</span><span class="o">=</span><span class="n">ds</span><span class="o">.</span><span class="n">ocean_background_cell_width</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span>
+                <span class="n">np</span><span class="o">.</span><span class="n">float64</span>
+            <span class="p">),</span>
+            <span class="n">lat</span><span class="o">=</span><span class="n">ds</span><span class="o">.</span><span class="n">lat</span><span class="o">.</span><span class="n">values</span><span class="p">,</span>
+            <span class="n">lon</span><span class="o">=</span><span class="n">ds</span><span class="o">.</span><span class="n">lon</span><span class="o">.</span><span class="n">values</span><span class="p">,</span>
+        <span class="p">)</span>
+
+    <span class="n">mesh_file</span> <span class="o">=</span> <span class="n">opts</span><span class="o">.</span><span class="n">mesh_file</span>
+    <span class="n">current_file</span> <span class="o">=</span> <span class="n">mesh_file</span>
+    <span class="k">for</span> <span class="n">round_index</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">max_rounds</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
+        <span class="n">mesh</span> <span class="o">=</span> <span class="n">_load_mesh</span><span class="p">(</span><span class="n">jigsawpy</span><span class="p">,</span> <span class="n">current_file</span><span class="p">)</span>
+        <span class="n">n_non_delaunay</span> <span class="o">=</span> <span class="n">_count_non_delaunay</span><span class="p">(</span><span class="n">mesh</span><span class="p">)</span>
+        <span class="n">edges</span> <span class="o">=</span> <span class="n">measure_edges</span><span class="p">(</span>
+            <span class="n">mesh</span><span class="p">[</span><span class="s1">'points'</span><span class="p">],</span> <span class="n">mesh</span><span class="p">[</span><span class="s1">'tria'</span><span class="p">],</span> <span class="n">sizing</span><span class="p">,</span> <span class="n">settings</span><span class="o">.</span><span class="n">ocean_rings</span>
+        <span class="p">)</span>
+        <span class="n">short_dc</span><span class="p">,</span> <span class="n">short_dv</span> <span class="o">=</span> <span class="n">_short_edges</span><span class="p">(</span><span class="n">edges</span><span class="p">,</span> <span class="n">settings</span><span class="p">)</span>
+        <span class="n">_log_edges</span><span class="p">(</span><span class="n">edges</span><span class="p">,</span> <span class="n">settings</span><span class="p">,</span> <span class="n">short_dc</span><span class="p">,</span> <span class="n">short_dv</span><span class="p">,</span> <span class="n">logger</span><span class="p">)</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Non-Delaunay river constraint edges: </span><span class="si">{</span><span class="n">n_non_delaunay</span><span class="si">}</span><span class="s1">.'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">round_index</span> <span class="o">==</span> <span class="n">settings</span><span class="o">.</span><span class="n">max_rounds</span><span class="p">:</span>
+            <span class="k">break</span>
+        <span class="k">if</span> <span class="p">(</span>
+            <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">short_dc</span><span class="p">)</span>
+            <span class="ow">and</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">short_dv</span><span class="p">)</span>
+            <span class="ow">and</span> <span class="n">n_non_delaunay</span> <span class="o">==</span> <span class="mi">0</span>
+        <span class="p">):</span>
+            <span class="k">break</span>
+
+        <span class="n">repaired</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">if</span> <span class="n">n_non_delaunay</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">new_file</span> <span class="o">=</span> <span class="n">_repair_non_delaunay</span><span class="p">(</span>
+                <span class="n">jigsawpy</span><span class="p">,</span> <span class="n">opts</span><span class="p">,</span> <span class="n">mesh</span><span class="p">,</span> <span class="n">settings</span><span class="p">,</span> <span class="n">round_index</span><span class="p">,</span> <span class="n">logger</span>
+            <span class="p">)</span>
+            <span class="k">if</span> <span class="n">new_file</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">repaired</span> <span class="o">=</span> <span class="kc">True</span>
+                <span class="n">current_file</span> <span class="o">=</span> <span class="n">new_file</span>
+                <span class="n">mesh</span> <span class="o">=</span> <span class="n">_load_mesh</span><span class="p">(</span><span class="n">jigsawpy</span><span class="p">,</span> <span class="n">current_file</span><span class="p">)</span>
+                <span class="n">edges</span> <span class="o">=</span> <span class="n">measure_edges</span><span class="p">(</span>
+                    <span class="n">mesh</span><span class="p">[</span><span class="s1">'points'</span><span class="p">],</span> <span class="n">mesh</span><span class="p">[</span><span class="s1">'tria'</span><span class="p">],</span> <span class="n">sizing</span><span class="p">,</span> <span class="n">settings</span><span class="o">.</span><span class="n">ocean_rings</span>
+                <span class="p">)</span>
+                <span class="n">short_dc</span><span class="p">,</span> <span class="n">short_dv</span> <span class="o">=</span> <span class="n">_short_edges</span><span class="p">(</span><span class="n">edges</span><span class="p">,</span> <span class="n">settings</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">short_dc</span><span class="p">):</span>
+            <span class="n">new_file</span> <span class="o">=</span> <span class="n">_repair_dc_edges</span><span class="p">(</span>
+                <span class="n">jigsawpy</span><span class="p">,</span> <span class="n">opts</span><span class="p">,</span> <span class="n">mesh</span><span class="p">,</span> <span class="n">edges</span><span class="p">,</span> <span class="n">short_dc</span><span class="p">,</span> <span class="n">settings</span><span class="p">,</span>
+                <span class="n">round_index</span><span class="p">,</span> <span class="n">logger</span><span class="p">,</span>
+            <span class="p">)</span>  <span class="c1"># fmt: skip</span>
+            <span class="k">if</span> <span class="n">new_file</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">repaired</span> <span class="o">=</span> <span class="kc">True</span>
+                <span class="n">current_file</span> <span class="o">=</span> <span class="n">new_file</span>
+                <span class="n">mesh</span> <span class="o">=</span> <span class="n">_load_mesh</span><span class="p">(</span><span class="n">jigsawpy</span><span class="p">,</span> <span class="n">current_file</span><span class="p">)</span>
+                <span class="n">edges</span> <span class="o">=</span> <span class="n">measure_edges</span><span class="p">(</span>
+                    <span class="n">mesh</span><span class="p">[</span><span class="s1">'points'</span><span class="p">],</span> <span class="n">mesh</span><span class="p">[</span><span class="s1">'tria'</span><span class="p">],</span> <span class="n">sizing</span><span class="p">,</span> <span class="n">settings</span><span class="o">.</span><span class="n">ocean_rings</span>
+                <span class="p">)</span>
+                <span class="n">_</span><span class="p">,</span> <span class="n">short_dv</span> <span class="o">=</span> <span class="n">_short_edges</span><span class="p">(</span><span class="n">edges</span><span class="p">,</span> <span class="n">settings</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">short_dv</span><span class="p">):</span>
+            <span class="n">current_file</span> <span class="o">=</span> <span class="n">_repair_dv_edges</span><span class="p">(</span>
+                <span class="n">jigsawpy</span><span class="p">,</span> <span class="n">opts</span><span class="p">,</span> <span class="n">mesh</span><span class="p">,</span> <span class="n">edges</span><span class="p">,</span> <span class="n">short_dv</span><span class="p">,</span> <span class="n">settings</span><span class="p">,</span>
+                <span class="n">round_index</span><span class="p">,</span> <span class="n">logger</span><span class="p">,</span>
+            <span class="p">)</span>  <span class="c1"># fmt: skip</span>
+            <span class="n">repaired</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">repaired</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s1">'  None of the short edges can be repaired.'</span><span class="p">)</span>
+            <span class="k">break</span>
+
+    <span class="k">if</span> <span class="n">current_file</span> <span class="o">!=</span> <span class="n">mesh_file</span><span class="p">:</span>
+        <span class="n">base</span><span class="p">,</span> <span class="n">ext</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">splitext</span><span class="p">(</span><span class="n">mesh_file</span><span class="p">)</span>
+        <span class="n">shutil</span><span class="o">.</span><span class="n">move</span><span class="p">(</span><span class="n">mesh_file</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">base</span><span class="si">}</span><span class="s1">_unrepaired</span><span class="si">{</span><span class="n">ext</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+        <span class="n">shutil</span><span class="o">.</span><span class="n">copyfile</span><span class="p">(</span><span class="n">current_file</span><span class="p">,</span> <span class="n">mesh_file</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s1">'  No repair needed; the mesh is as JIGSAW wrote it.'</span><span class="p">)</span>
+
+    <span class="n">_check_floors</span><span class="p">(</span><span class="n">edges</span><span class="p">,</span> <span class="n">settings</span><span class="p">,</span> <span class="n">n_non_delaunay</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="OceanSizing">
+<a class="viewcode-back" href="../../../../../developers_guide/generated/polaris.mesh.spherical.unified.edge_repair.OceanSizing.html#polaris.mesh.spherical.unified.edge_repair.OceanSizing">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">OceanSizing</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Nearest-neighbor lookups of the ocean mask and background on a regular,</span>
+<span class="sd">    periodic lat/lon grid</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    ocean_mask : numpy.ndarray</span>
+<span class="sd">        Whether each grid cell is ocean, with dimensions ``(lat, lon)``</span>
+
+<span class="sd">    ocean_background : numpy.ndarray</span>
+<span class="sd">        The ocean background cell width (km), with dimensions</span>
+<span class="sd">        ``(lat, lon)``</span>
+
+<span class="sd">    lat, lon : numpy.ndarray</span>
+<span class="sd">        Grid-cell centers in degrees, evenly spaced</span>
+<span class="sd">    """</span>
+
+<div class="viewcode-block" id="OceanSizing.__init__">
+<a class="viewcode-back" href="../../../../../developers_guide/generated/polaris.mesh.spherical.unified.edge_repair.OceanSizing.html#polaris.mesh.spherical.unified.edge_repair.OceanSizing.__init__">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ocean_mask</span><span class="p">,</span> <span class="n">ocean_background</span><span class="p">,</span> <span class="n">lat</span><span class="p">,</span> <span class="n">lon</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">ocean_mask</span> <span class="o">=</span> <span class="n">ocean_mask</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">ocean_background</span> <span class="o">=</span> <span class="n">ocean_background</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">lat0</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">lat</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dlat</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">lat</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">lat</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">nlat</span> <span class="o">=</span> <span class="n">lat</span><span class="o">.</span><span class="n">size</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">lon0</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">lon</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dlon</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">lon</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">lon</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">nlon</span> <span class="o">=</span> <span class="n">lon</span><span class="o">.</span><span class="n">size</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">ocean</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">lat</span><span class="p">,</span> <span class="n">lon</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Whether points (degrees) are ocean"""</span>
+        <span class="n">lat_index</span><span class="p">,</span> <span class="n">lon_index</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_index</span><span class="p">(</span><span class="n">lat</span><span class="p">,</span> <span class="n">lon</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">ocean_mask</span><span class="p">[</span><span class="n">lat_index</span><span class="p">,</span> <span class="n">lon_index</span><span class="p">]</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">background</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">lat</span><span class="p">,</span> <span class="n">lon</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""The ocean background cell width (km) at points (degrees)"""</span>
+        <span class="n">lat_index</span><span class="p">,</span> <span class="n">lon_index</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_index</span><span class="p">(</span><span class="n">lat</span><span class="p">,</span> <span class="n">lon</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">ocean_background</span><span class="p">[</span><span class="n">lat_index</span><span class="p">,</span> <span class="n">lon_index</span><span class="p">]</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_index</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">lat</span><span class="p">,</span> <span class="n">lon</span><span class="p">):</span>
+        <span class="n">lat_index</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">((</span><span class="n">lat</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">lat0</span><span class="p">)</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">dlat</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">),</span>
+            <span class="mi">0</span><span class="p">,</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">nlat</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">lon_index</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mod</span><span class="p">(</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">((</span><span class="n">lon</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">lon0</span><span class="p">)</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">dlon</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">),</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">nlon</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="n">lat_index</span><span class="p">,</span> <span class="n">lon_index</span></div>
+
+
+
+<div class="viewcode-block" id="MeshEdges">
+<a class="viewcode-back" href="../../../../../developers_guide/generated/polaris.mesh.spherical.unified.edge_repair.MeshEdges.html#polaris.mesh.spherical.unified.edge_repair.MeshEdges">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">MeshEdges</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    The edges of a spherical triangulation, measured for the repair</span>
+
+<span class="sd">    Attributes</span>
+<span class="sd">    ----------</span>
+<span class="sd">    nodes : numpy.ndarray</span>
+<span class="sd">        The two nodes (cell centers) of each edge, shape (n_edges, 2)</span>
+
+<span class="sd">    apexes : numpy.ndarray</span>
+<span class="sd">        The node opposite each edge in each of its two triangles, shape</span>
+<span class="sd">        (n_edges, 2)</span>
+
+<span class="sd">    ocean : numpy.ndarray</span>
+<span class="sd">        Whether both nodes of each edge are ocean</span>
+
+<span class="sd">    sea_ice : numpy.ndarray</span>
+<span class="sd">        Whether at least one node of each edge is ocean</span>
+
+<span class="sd">    dc_length, dv_length : numpy.ndarray</span>
+<span class="sd">        Arc lengths of each edge (``dcEdge``) and of its dual cell side</span>
+<span class="sd">        (``dvEdge``), in the units of the mesh</span>
+
+<span class="sd">    dc_ratio : numpy.ndarray</span>
+<span class="sd">        ``dc_length`` over ``dc_finest``</span>
+
+<span class="sd">    dv_ratio : numpy.ndarray</span>
+<span class="sd">        ``dv_length`` over the side of a regular hexagon at ``dv_finest``</span>
+
+<span class="sd">    lat, lon : numpy.ndarray</span>
+<span class="sd">        Edge midpoints in degrees</span>
+
+<span class="sd">    dc_finest, dv_finest : float</span>
+<span class="sd">        The finest ocean background at the midpoints of the ocean and the</span>
+<span class="sd">        sea-ice edges</span>
+<span class="sd">    """</span>
+
+<div class="viewcode-block" id="MeshEdges.__init__">
+<a class="viewcode-back" href="../../../../../developers_guide/generated/polaris.mesh.spherical.unified.edge_repair.MeshEdges.html#polaris.mesh.spherical.unified.edge_repair.MeshEdges.__init__">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">nodes</span><span class="p">,</span>
+        <span class="n">apexes</span><span class="p">,</span>
+        <span class="n">ocean</span><span class="p">,</span>
+        <span class="n">sea_ice</span><span class="p">,</span>
+        <span class="n">dc_length</span><span class="p">,</span>
+        <span class="n">dv_length</span><span class="p">,</span>
+        <span class="n">lat</span><span class="p">,</span>
+        <span class="n">lon</span><span class="p">,</span>
+        <span class="n">dc_finest</span><span class="p">,</span>
+        <span class="n">dv_finest</span><span class="p">,</span>
+    <span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">nodes</span> <span class="o">=</span> <span class="n">nodes</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">apexes</span> <span class="o">=</span> <span class="n">apexes</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">ocean</span> <span class="o">=</span> <span class="n">ocean</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">sea_ice</span> <span class="o">=</span> <span class="n">sea_ice</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dc_length</span> <span class="o">=</span> <span class="n">dc_length</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dv_length</span> <span class="o">=</span> <span class="n">dv_length</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">lat</span> <span class="o">=</span> <span class="n">lat</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">lon</span> <span class="o">=</span> <span class="n">lon</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dc_finest</span> <span class="o">=</span> <span class="n">dc_finest</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dv_finest</span> <span class="o">=</span> <span class="n">dv_finest</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dc_ratio</span> <span class="o">=</span> <span class="n">dc_length</span> <span class="o">/</span> <span class="n">dc_finest</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dv_ratio</span> <span class="o">=</span> <span class="n">dv_length</span> <span class="o">/</span> <span class="p">(</span><span class="n">dv_finest</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mf">3.0</span><span class="p">))</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="CollapsedMesh">
+<a class="viewcode-back" href="../../../../../developers_guide/generated/polaris.mesh.spherical.unified.edge_repair.CollapsedMesh.html#polaris.mesh.spherical.unified.edge_repair.CollapsedMesh">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">CollapsedMesh</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    A triangulation after collapsing short edges</span>
+
+<span class="sd">    Attributes</span>
+<span class="sd">    ----------</span>
+<span class="sd">    points : numpy.ndarray</span>
+<span class="sd">        Node coordinates, shape (n_nodes, 3)</span>
+
+<span class="sd">    tria : numpy.ndarray</span>
+<span class="sd">        Triangle node indices, shape (n_tria, 3)</span>
+
+<span class="sd">    edge2 : numpy.ndarray</span>
+<span class="sd">        Constraint edge node indices, shape (n_edge2, 2)</span>
+
+<span class="sd">    centers : numpy.ndarray</span>
+<span class="sd">        The surviving node of each collapse</span>
+
+<span class="sd">    n_collapsed : int</span>
+<span class="sd">        The number of edges collapsed</span>
+
+<span class="sd">    n_skipped : int</span>
+<span class="sd">        The number of edges not collapsed</span>
+<span class="sd">    """</span>
+
+<div class="viewcode-block" id="CollapsedMesh.__init__">
+<a class="viewcode-back" href="../../../../../developers_guide/generated/polaris.mesh.spherical.unified.edge_repair.CollapsedMesh.html#polaris.mesh.spherical.unified.edge_repair.CollapsedMesh.__init__">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">points</span><span class="p">,</span> <span class="n">tria</span><span class="p">,</span> <span class="n">edge2</span><span class="p">,</span> <span class="n">centers</span><span class="p">,</span> <span class="n">n_collapsed</span><span class="p">,</span> <span class="n">n_skipped</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">points</span> <span class="o">=</span> <span class="n">points</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">tria</span> <span class="o">=</span> <span class="n">tria</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">edge2</span> <span class="o">=</span> <span class="n">edge2</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">centers</span> <span class="o">=</span> <span class="n">centers</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">n_collapsed</span> <span class="o">=</span> <span class="n">n_collapsed</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">n_skipped</span> <span class="o">=</span> <span class="n">n_skipped</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="measure_edges">
+<a class="viewcode-back" href="../../../../../developers_guide/generated/polaris.mesh.spherical.unified.edge_repair.measure_edges.html#polaris.mesh.spherical.unified.edge_repair.measure_edges">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">measure_edges</span><span class="p">(</span><span class="n">points</span><span class="p">,</span> <span class="n">tria</span><span class="p">,</span> <span class="n">sizing</span><span class="p">,</span> <span class="n">ocean_rings</span><span class="o">=</span><span class="mi">0</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Measure the edges of a closed spherical triangulation and their duals.</span>
+
+<span class="sd">    A node is ocean if it is in the sizing field's ocean mask, or within</span>
+<span class="sd">    ``ocean_rings`` rings of a node that is.  The cull decides which cells</span>
+<span class="sd">    are ocean from the topography on the mesh, and keeps some coastline</span>
+<span class="sd">    cells whose centers the sizing field puts on land.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    points : numpy.ndarray</span>
+<span class="sd">        Node coordinates on a sphere centered at the origin, shape (n, 3)</span>
+
+<span class="sd">    tria : numpy.ndarray</span>
+<span class="sd">        Triangle node indices, shape (n_tria, 3)</span>
+
+<span class="sd">    sizing : OceanSizing</span>
+<span class="sd">        The ocean mask and background on the sizing grid</span>
+
+<span class="sd">    ocean_rings : int, optional</span>
+<span class="sd">        The number of rings of nodes around the sizing field's ocean that</span>
+<span class="sd">        also count as ocean</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    edges : MeshEdges</span>
+<span class="sd">        Every edge, with its lengths, ratios and domain masks</span>
+<span class="sd">    """</span>
+    <span class="n">radius</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">points</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">unit</span> <span class="o">=</span> <span class="n">points</span> <span class="o">/</span> <span class="n">radius</span><span class="p">[:,</span> <span class="n">np</span><span class="o">.</span><span class="n">newaxis</span><span class="p">]</span>
+    <span class="n">node_lat</span><span class="p">,</span> <span class="n">node_lon</span> <span class="o">=</span> <span class="n">_lat_lon</span><span class="p">(</span><span class="n">unit</span><span class="p">)</span>
+    <span class="n">ocean_node</span> <span class="o">=</span> <span class="n">sizing</span><span class="o">.</span><span class="n">ocean</span><span class="p">(</span><span class="n">node_lat</span><span class="p">,</span> <span class="n">node_lon</span><span class="p">)</span>
+
+    <span class="n">nodes</span><span class="p">,</span> <span class="n">tria_a</span><span class="p">,</span> <span class="n">tria_b</span> <span class="o">=</span> <span class="n">_edge_triangles</span><span class="p">(</span><span class="n">tria</span><span class="p">,</span> <span class="n">points</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">ocean_rings</span><span class="p">):</span>
+        <span class="n">ocean_node</span> <span class="o">=</span> <span class="n">_grow_mask</span><span class="p">(</span><span class="n">ocean_node</span><span class="p">,</span> <span class="n">nodes</span><span class="p">)</span>
+    <span class="n">apexes</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span>
+        <span class="p">[</span>
+            <span class="n">tria</span><span class="p">[</span><span class="n">tria_a</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">-</span> <span class="n">nodes</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span>
+            <span class="n">tria</span><span class="p">[</span><span class="n">tria_b</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">-</span> <span class="n">nodes</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span>
+        <span class="p">],</span>
+        <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">edge_radius</span> <span class="o">=</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="p">(</span><span class="n">radius</span><span class="p">[</span><span class="n">nodes</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]]</span> <span class="o">+</span> <span class="n">radius</span><span class="p">[</span><span class="n">nodes</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]])</span>
+    <span class="n">dc_length</span> <span class="o">=</span> <span class="n">_arc</span><span class="p">(</span><span class="n">unit</span><span class="p">[</span><span class="n">nodes</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]],</span> <span class="n">unit</span><span class="p">[</span><span class="n">nodes</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]])</span> <span class="o">*</span> <span class="n">edge_radius</span>
+    <span class="n">centers</span> <span class="o">=</span> <span class="n">_circumcenters</span><span class="p">(</span><span class="n">unit</span><span class="p">,</span> <span class="n">tria</span><span class="p">)</span>
+    <span class="n">dv_length</span> <span class="o">=</span> <span class="n">_arc</span><span class="p">(</span><span class="n">centers</span><span class="p">[</span><span class="n">tria_a</span><span class="p">],</span> <span class="n">centers</span><span class="p">[</span><span class="n">tria_b</span><span class="p">])</span> <span class="o">*</span> <span class="n">edge_radius</span>
+
+    <span class="n">mid</span> <span class="o">=</span> <span class="n">unit</span><span class="p">[</span><span class="n">nodes</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]]</span> <span class="o">+</span> <span class="n">unit</span><span class="p">[</span><span class="n">nodes</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]]</span>
+    <span class="n">mid</span> <span class="o">/=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">mid</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)[:,</span> <span class="n">np</span><span class="o">.</span><span class="n">newaxis</span><span class="p">]</span>
+    <span class="n">lat</span><span class="p">,</span> <span class="n">lon</span> <span class="o">=</span> <span class="n">_lat_lon</span><span class="p">(</span><span class="n">mid</span><span class="p">)</span>
+    <span class="n">background</span> <span class="o">=</span> <span class="n">sizing</span><span class="o">.</span><span class="n">background</span><span class="p">(</span><span class="n">lat</span><span class="p">,</span> <span class="n">lon</span><span class="p">)</span>
+    <span class="n">ocean</span> <span class="o">=</span> <span class="n">ocean_node</span><span class="p">[</span><span class="n">nodes</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]]</span> <span class="o">&amp;</span> <span class="n">ocean_node</span><span class="p">[</span><span class="n">nodes</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]]</span>
+    <span class="n">sea_ice</span> <span class="o">=</span> <span class="n">ocean_node</span><span class="p">[</span><span class="n">nodes</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]]</span> <span class="o">|</span> <span class="n">ocean_node</span><span class="p">[</span><span class="n">nodes</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]]</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">ocean</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'The mesh has no ocean edges.'</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">MeshEdges</span><span class="p">(</span>
+        <span class="n">nodes</span><span class="o">=</span><span class="n">nodes</span><span class="p">,</span>
+        <span class="n">apexes</span><span class="o">=</span><span class="n">apexes</span><span class="p">,</span>
+        <span class="n">ocean</span><span class="o">=</span><span class="n">ocean</span><span class="p">,</span>
+        <span class="n">sea_ice</span><span class="o">=</span><span class="n">sea_ice</span><span class="p">,</span>
+        <span class="n">dc_length</span><span class="o">=</span><span class="n">dc_length</span><span class="p">,</span>
+        <span class="n">dv_length</span><span class="o">=</span><span class="n">dv_length</span><span class="p">,</span>
+        <span class="n">lat</span><span class="o">=</span><span class="n">lat</span><span class="p">,</span>
+        <span class="n">lon</span><span class="o">=</span><span class="n">lon</span><span class="p">,</span>
+        <span class="n">dc_finest</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">background</span><span class="p">[</span><span class="n">ocean</span><span class="p">]</span><span class="o">.</span><span class="n">min</span><span class="p">()),</span>
+        <span class="n">dv_finest</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">background</span><span class="p">[</span><span class="n">sea_ice</span><span class="p">]</span><span class="o">.</span><span class="n">min</span><span class="p">()),</span>
+    <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="collapse_edges">
+<a class="viewcode-back" href="../../../../../developers_guide/generated/polaris.mesh.spherical.unified.edge_repair.collapse_edges.html#polaris.mesh.spherical.unified.edge_repair.collapse_edges">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">collapse_edges</span><span class="p">(</span><span class="n">points</span><span class="p">,</span> <span class="n">tria</span><span class="p">,</span> <span class="n">edge2</span><span class="p">,</span> <span class="n">edges</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Collapse edges of a triangulation, each to its midpoint.</span>
+
+<span class="sd">    Edges are taken in order.  An edge is skipped if it touches the one-ring</span>
+<span class="sd">    of an earlier collapse, if both of its nodes are on constraint edges,</span>
+<span class="sd">    or if its nodes share more than two neighbors (the collapse would fold</span>
+<span class="sd">    the triangulation).  If one node is on a constraint edge, the edge</span>
+<span class="sd">    collapses onto that node, which does not move.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    points : numpy.ndarray</span>
+<span class="sd">        Node coordinates on a sphere centered at the origin, shape (n, 3)</span>
+
+<span class="sd">    tria : numpy.ndarray</span>
+<span class="sd">        Triangle node indices, shape (n_tria, 3)</span>
+
+<span class="sd">    edge2 : numpy.ndarray</span>
+<span class="sd">        Constraint edge node indices, shape (n_edge2, 2)</span>
+
+<span class="sd">    edges : numpy.ndarray</span>
+<span class="sd">        Node indices of the edges to collapse, shape (n_edges, 2)</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    collapsed : CollapsedMesh</span>
+<span class="sd">        The triangulation after the collapses, with nodes renumbered</span>
+<span class="sd">    """</span>
+    <span class="n">n_nodes</span> <span class="o">=</span> <span class="n">points</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">points</span> <span class="o">=</span> <span class="n">points</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="n">offsets</span><span class="p">,</span> <span class="n">neighbors</span> <span class="o">=</span> <span class="n">_node_neighbors</span><span class="p">(</span><span class="n">tria</span><span class="p">,</span> <span class="n">n_nodes</span><span class="p">)</span>
+    <span class="n">feature</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n_nodes</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
+    <span class="n">feature</span><span class="p">[</span><span class="n">edge2</span><span class="o">.</span><span class="n">ravel</span><span class="p">()]</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="n">touched</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n_nodes</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
+    <span class="n">target</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">n_nodes</span><span class="p">)</span>
+    <span class="n">centers</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">n_skipped</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">j</span> <span class="ow">in</span> <span class="n">edges</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">touched</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="ow">or</span> <span class="n">touched</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="ow">or</span> <span class="p">(</span><span class="n">feature</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="ow">and</span> <span class="n">feature</span><span class="p">[</span><span class="n">j</span><span class="p">]):</span>
+            <span class="n">n_skipped</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="k">continue</span>
+        <span class="n">nbr_i</span> <span class="o">=</span> <span class="n">neighbors</span><span class="p">[</span><span class="n">offsets</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="p">:</span> <span class="n">offsets</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]]</span>
+        <span class="n">nbr_j</span> <span class="o">=</span> <span class="n">neighbors</span><span class="p">[</span><span class="n">offsets</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="p">:</span> <span class="n">offsets</span><span class="p">[</span><span class="n">j</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]]</span>
+        <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">intersect1d</span><span class="p">(</span><span class="n">nbr_i</span><span class="p">,</span> <span class="n">nbr_j</span><span class="p">)</span><span class="o">.</span><span class="n">size</span> <span class="o">!=</span> <span class="mi">2</span><span class="p">:</span>
+            <span class="n">n_skipped</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="k">continue</span>
+        <span class="k">if</span> <span class="n">feature</span><span class="p">[</span><span class="n">j</span><span class="p">]:</span>
+            <span class="n">i</span><span class="p">,</span> <span class="n">j</span> <span class="o">=</span> <span class="n">j</span><span class="p">,</span> <span class="n">i</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">feature</span><span class="p">[</span><span class="n">i</span><span class="p">]:</span>
+            <span class="n">mid</span> <span class="o">=</span> <span class="n">points</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+</span> <span class="n">points</span><span class="p">[</span><span class="n">j</span><span class="p">]</span>
+            <span class="n">radius</span> <span class="o">=</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="p">(</span>
+                <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">points</span><span class="p">[</span><span class="n">i</span><span class="p">])</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">points</span><span class="p">[</span><span class="n">j</span><span class="p">])</span>
+            <span class="p">)</span>
+            <span class="n">points</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">mid</span> <span class="o">*</span> <span class="n">radius</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">mid</span><span class="p">)</span>
+        <span class="n">target</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="o">=</span> <span class="n">i</span>
+        <span class="n">touched</span><span class="p">[</span><span class="n">nbr_i</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="n">touched</span><span class="p">[</span><span class="n">nbr_j</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="n">touched</span><span class="p">[[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="n">centers</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
+
+    <span class="n">tria</span> <span class="o">=</span> <span class="n">target</span><span class="p">[</span><span class="n">tria</span><span class="p">]</span>
+    <span class="n">degenerate</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="p">(</span><span class="n">tria</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="n">tria</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">])</span>
+        <span class="o">|</span> <span class="p">(</span><span class="n">tria</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="n">tria</span><span class="p">[:,</span> <span class="mi">2</span><span class="p">])</span>
+        <span class="o">|</span> <span class="p">(</span><span class="n">tria</span><span class="p">[:,</span> <span class="mi">2</span><span class="p">]</span> <span class="o">==</span> <span class="n">tria</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">])</span>
+    <span class="p">)</span>
+    <span class="n">tria</span> <span class="o">=</span> <span class="n">tria</span><span class="p">[</span><span class="o">~</span><span class="n">degenerate</span><span class="p">]</span>
+    <span class="n">keep</span> <span class="o">=</span> <span class="n">target</span> <span class="o">==</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">n_nodes</span><span class="p">)</span>
+    <span class="n">new_index</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cumsum</span><span class="p">(</span><span class="n">keep</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>
+    <span class="k">return</span> <span class="n">CollapsedMesh</span><span class="p">(</span>
+        <span class="n">points</span><span class="o">=</span><span class="n">points</span><span class="p">[</span><span class="n">keep</span><span class="p">],</span>
+        <span class="n">tria</span><span class="o">=</span><span class="n">new_index</span><span class="p">[</span><span class="n">tria</span><span class="p">],</span>
+        <span class="n">edge2</span><span class="o">=</span><span class="n">new_index</span><span class="p">[</span><span class="n">target</span><span class="p">[</span><span class="n">edge2</span><span class="p">]],</span>
+        <span class="n">centers</span><span class="o">=</span><span class="n">new_index</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">centers</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)],</span>
+        <span class="n">n_collapsed</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">centers</span><span class="p">),</span>
+        <span class="n">n_skipped</span><span class="o">=</span><span class="n">n_skipped</span><span class="p">,</span>
+    <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="FlippedMesh">
+<a class="viewcode-back" href="../../../../../developers_guide/generated/polaris.mesh.spherical.unified.edge_repair.FlippedMesh.html#polaris.mesh.spherical.unified.edge_repair.FlippedMesh">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">FlippedMesh</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    A triangulation after flipping non-Delaunay constraint edges</span>
+
+<span class="sd">    Attributes</span>
+<span class="sd">    ----------</span>
+<span class="sd">    tria : numpy.ndarray</span>
+<span class="sd">        Triangle node indices, shape (n_tria, 3)</span>
+
+<span class="sd">    keep_edge2 : numpy.ndarray</span>
+<span class="sd">        Which of the original constraint edges remain constraints</span>
+
+<span class="sd">    centers : numpy.ndarray</span>
+<span class="sd">        The nodes of each flipped edge's two triangles, around which the</span>
+<span class="sd">        mesh is re-optimized</span>
+
+<span class="sd">    n_flipped : int</span>
+<span class="sd">        The number of edges flipped</span>
+
+<span class="sd">    n_skipped : int</span>
+<span class="sd">        The number of non-Delaunay constraint edges not flipped, because</span>
+<span class="sd">        their two triangles do not form a convex quadrilateral or touch an</span>
+<span class="sd">        earlier flip</span>
+<span class="sd">    """</span>
+
+<div class="viewcode-block" id="FlippedMesh.__init__">
+<a class="viewcode-back" href="../../../../../developers_guide/generated/polaris.mesh.spherical.unified.edge_repair.FlippedMesh.html#polaris.mesh.spherical.unified.edge_repair.FlippedMesh.__init__">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">tria</span><span class="p">,</span> <span class="n">keep_edge2</span><span class="p">,</span> <span class="n">centers</span><span class="p">,</span> <span class="n">n_flipped</span><span class="p">,</span> <span class="n">n_skipped</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">tria</span> <span class="o">=</span> <span class="n">tria</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">keep_edge2</span> <span class="o">=</span> <span class="n">keep_edge2</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">centers</span> <span class="o">=</span> <span class="n">centers</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">n_flipped</span> <span class="o">=</span> <span class="n">n_flipped</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">n_skipped</span> <span class="o">=</span> <span class="n">n_skipped</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="non_delaunay_constraints">
+<a class="viewcode-back" href="../../../../../developers_guide/generated/polaris.mesh.spherical.unified.edge_repair.non_delaunay_constraints.html#polaris.mesh.spherical.unified.edge_repair.non_delaunay_constraints">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">non_delaunay_constraints</span><span class="p">(</span><span class="n">points</span><span class="p">,</span> <span class="n">tria</span><span class="p">,</span> <span class="n">edge2</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Find constraint edges that are not Delaunay.</span>
+
+<span class="sd">    A constraint edge is not Delaunay if the node opposite it in one</span>
+<span class="sd">    triangle is inside the circumcircle of the other triangle, so the</span>
+<span class="sd">    opposite angles sum to more than 180 degrees.  The circumcenters of the</span>
+<span class="sd">    two triangles are then on the wrong sides of each other, and the MPAS</span>
+<span class="sd">    cell polygons on either side of the edge fold over.  JIGSAW cannot flip</span>
+<span class="sd">    a constraint edge, so it leaves these as they are.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    points : numpy.ndarray</span>
+<span class="sd">        Node coordinates on a sphere centered at the origin, shape (n, 3)</span>
+
+<span class="sd">    tria : numpy.ndarray</span>
+<span class="sd">        Triangle node indices, shape (n_tria, 3)</span>
+
+<span class="sd">    edge2 : numpy.ndarray</span>
+<span class="sd">        Constraint edge node indices, shape (n_edge2, 2)</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    bad : numpy.ndarray</span>
+<span class="sd">        Which constraint edges are not Delaunay, shape (n_edge2,)</span>
+
+<span class="sd">    tria_a : numpy.ndarray</span>
+<span class="sd">        The first triangle on each constraint edge</span>
+
+<span class="sd">    tria_b : numpy.ndarray</span>
+<span class="sd">        The second triangle on each constraint edge</span>
+<span class="sd">    """</span>
+    <span class="n">n_nodes</span> <span class="o">=</span> <span class="n">points</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">unit</span> <span class="o">=</span> <span class="n">points</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">points</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)[:,</span> <span class="n">np</span><span class="o">.</span><span class="n">newaxis</span><span class="p">]</span>
+    <span class="n">nodes</span><span class="p">,</span> <span class="n">all_tria_a</span><span class="p">,</span> <span class="n">all_tria_b</span> <span class="o">=</span> <span class="n">_edge_triangles</span><span class="p">(</span><span class="n">tria</span><span class="p">,</span> <span class="n">n_nodes</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">edge2</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">empty</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">),</span> <span class="n">empty</span><span class="p">,</span> <span class="n">empty</span>
+
+    <span class="n">edge_key</span> <span class="o">=</span> <span class="n">nodes</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">n_nodes</span> <span class="o">+</span> <span class="n">nodes</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span>
+    <span class="n">low</span> <span class="o">=</span> <span class="n">edge2</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
+    <span class="n">high</span> <span class="o">=</span> <span class="n">edge2</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
+    <span class="n">order</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">edge_key</span><span class="p">)</span>
+    <span class="n">key</span> <span class="o">=</span> <span class="n">low</span> <span class="o">*</span> <span class="n">n_nodes</span> <span class="o">+</span> <span class="n">high</span>
+    <span class="n">position</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">searchsorted</span><span class="p">(</span><span class="n">edge_key</span><span class="p">[</span><span class="n">order</span><span class="p">],</span> <span class="n">key</span><span class="p">),</span> <span class="mi">0</span><span class="p">,</span> <span class="n">edge_key</span><span class="o">.</span><span class="n">size</span> <span class="o">-</span> <span class="mi">1</span>
+    <span class="p">)</span>
+    <span class="n">index</span> <span class="o">=</span> <span class="n">order</span><span class="p">[</span><span class="n">position</span><span class="p">]</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">edge_key</span><span class="p">[</span><span class="n">index</span><span class="p">]</span> <span class="o">==</span> <span class="n">key</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="s1">'Some constraint edges are not edges of the triangulation.'</span>
+        <span class="p">)</span>
+    <span class="n">tria_a</span> <span class="o">=</span> <span class="n">all_tria_a</span><span class="p">[</span><span class="n">index</span><span class="p">]</span>
+    <span class="n">tria_b</span> <span class="o">=</span> <span class="n">all_tria_b</span><span class="p">[</span><span class="n">index</span><span class="p">]</span>
+
+    <span class="n">apex_b</span> <span class="o">=</span> <span class="n">tria</span><span class="p">[</span><span class="n">tria_b</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">-</span> <span class="n">low</span> <span class="o">-</span> <span class="n">high</span>
+    <span class="n">centers</span> <span class="o">=</span> <span class="n">_circumcenters</span><span class="p">(</span><span class="n">unit</span><span class="p">,</span> <span class="n">tria</span><span class="p">[</span><span class="n">tria_a</span><span class="p">])</span>
+    <span class="n">inside</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s1">'ij,ij-&gt;i'</span><span class="p">,</span> <span class="n">centers</span><span class="p">,</span> <span class="n">unit</span><span class="p">[</span><span class="n">apex_b</span><span class="p">])</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span>
+        <span class="s1">'ij,ij-&gt;i'</span><span class="p">,</span> <span class="n">centers</span><span class="p">,</span> <span class="n">unit</span><span class="p">[</span><span class="n">low</span><span class="p">]</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">inside</span> <span class="o">&gt;</span> <span class="mf">0.0</span><span class="p">,</span> <span class="n">tria_a</span><span class="p">,</span> <span class="n">tria_b</span></div>
+
+
+
+<div class="viewcode-block" id="flip_non_delaunay_constraints">
+<a class="viewcode-back" href="../../../../../developers_guide/generated/polaris.mesh.spherical.unified.edge_repair.flip_non_delaunay_constraints.html#polaris.mesh.spherical.unified.edge_repair.flip_non_delaunay_constraints">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">flip_non_delaunay_constraints</span><span class="p">(</span><span class="n">points</span><span class="p">,</span> <span class="n">tria</span><span class="p">,</span> <span class="n">edge2</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Flip constraint edges that are not Delaunay to the other diagonal of</span>
+<span class="sd">    their two triangles, which is no longer a constraint.</span>
+
+<span class="sd">    Edges are skipped if their two triangles do not form a convex</span>
+<span class="sd">    quadrilateral, so the flip would fold the triangulation, or if they</span>
+<span class="sd">    touch a triangle an earlier flip changed.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    points : numpy.ndarray</span>
+<span class="sd">        Node coordinates on a sphere centered at the origin, shape (n, 3)</span>
+
+<span class="sd">    tria : numpy.ndarray</span>
+<span class="sd">        Triangle node indices, shape (n_tria, 3)</span>
+
+<span class="sd">    edge2 : numpy.ndarray</span>
+<span class="sd">        Constraint edge node indices, shape (n_edge2, 2)</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    flipped : FlippedMesh</span>
+<span class="sd">        The triangulation after the flips</span>
+<span class="sd">    """</span>
+    <span class="n">bad</span><span class="p">,</span> <span class="n">tria_a</span><span class="p">,</span> <span class="n">tria_b</span> <span class="o">=</span> <span class="n">non_delaunay_constraints</span><span class="p">(</span><span class="n">points</span><span class="p">,</span> <span class="n">tria</span><span class="p">,</span> <span class="n">edge2</span><span class="p">)</span>
+    <span class="n">tria</span> <span class="o">=</span> <span class="n">tria</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="n">keep_edge2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">edge2</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
+    <span class="n">touched</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">tria</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
+    <span class="n">centers</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">n_skipped</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">for</span> <span class="n">edge_index</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">bad</span><span class="p">):</span>
+        <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="n">tria_a</span><span class="p">[</span><span class="n">edge_index</span><span class="p">],</span> <span class="n">tria_b</span><span class="p">[</span><span class="n">edge_index</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">touched</span><span class="p">[</span><span class="n">a</span><span class="p">]</span> <span class="ow">or</span> <span class="n">touched</span><span class="p">[</span><span class="n">b</span><span class="p">]:</span>
+            <span class="n">n_skipped</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="k">continue</span>
+        <span class="n">i</span><span class="p">,</span> <span class="n">j</span> <span class="o">=</span> <span class="n">edge2</span><span class="p">[</span><span class="n">edge_index</span><span class="p">]</span>
+        <span class="c1"># rotate triangle a to (x, y, p), with (x, y) the edge in a's</span>
+        <span class="c1"># orientation; triangle b is then (y, x, q)</span>
+        <span class="n">tri_a</span> <span class="o">=</span> <span class="n">tria</span><span class="p">[</span><span class="n">a</span><span class="p">]</span>
+        <span class="n">shift</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">tri_a</span> <span class="o">==</span> <span class="n">i</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>
+        <span class="n">tri_a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">roll</span><span class="p">(</span><span class="n">tri_a</span><span class="p">,</span> <span class="o">-</span><span class="n">shift</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">tri_a</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="n">j</span><span class="p">:</span>
+            <span class="n">shift</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">tria</span><span class="p">[</span><span class="n">a</span><span class="p">]</span> <span class="o">==</span> <span class="n">j</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>
+            <span class="n">tri_a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">roll</span><span class="p">(</span><span class="n">tria</span><span class="p">[</span><span class="n">a</span><span class="p">],</span> <span class="o">-</span><span class="n">shift</span><span class="p">)</span>
+        <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">p</span> <span class="o">=</span> <span class="n">tri_a</span>
+        <span class="n">q</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">tria</span><span class="p">[</span><span class="n">b</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">-</span> <span class="n">x</span> <span class="o">-</span> <span class="n">y</span><span class="p">)</span>
+        <span class="n">new_a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">x</span><span class="p">,</span> <span class="n">q</span><span class="p">,</span> <span class="n">p</span><span class="p">])</span>
+        <span class="n">new_b</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">q</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">p</span><span class="p">])</span>
+        <span class="n">sign</span> <span class="o">=</span> <span class="n">_orientation</span><span class="p">(</span><span class="n">points</span><span class="p">,</span> <span class="n">tri_a</span><span class="p">)</span>
+        <span class="k">if</span> <span class="p">(</span>
+            <span class="n">_orientation</span><span class="p">(</span><span class="n">points</span><span class="p">,</span> <span class="n">new_a</span><span class="p">)</span> <span class="o">*</span> <span class="n">sign</span> <span class="o">&lt;=</span> <span class="mf">0.0</span>
+            <span class="ow">or</span> <span class="n">_orientation</span><span class="p">(</span><span class="n">points</span><span class="p">,</span> <span class="n">new_b</span><span class="p">)</span> <span class="o">*</span> <span class="n">sign</span> <span class="o">&lt;=</span> <span class="mf">0.0</span>
+        <span class="p">):</span>
+            <span class="n">n_skipped</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="k">continue</span>
+        <span class="n">tria</span><span class="p">[</span><span class="n">a</span><span class="p">]</span> <span class="o">=</span> <span class="n">new_a</span>
+        <span class="n">tria</span><span class="p">[</span><span class="n">b</span><span class="p">]</span> <span class="o">=</span> <span class="n">new_b</span>
+        <span class="n">touched</span><span class="p">[[</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="n">keep_edge2</span><span class="p">[</span><span class="n">edge_index</span><span class="p">]</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="n">centers</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">p</span><span class="p">,</span> <span class="n">q</span><span class="p">])</span>
+
+    <span class="k">return</span> <span class="n">FlippedMesh</span><span class="p">(</span>
+        <span class="n">tria</span><span class="o">=</span><span class="n">tria</span><span class="p">,</span>
+        <span class="n">keep_edge2</span><span class="o">=</span><span class="n">keep_edge2</span><span class="p">,</span>
+        <span class="n">centers</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">centers</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">),</span>
+        <span class="n">n_flipped</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="o">~</span><span class="n">keep_edge2</span><span class="p">)),</span>
+        <span class="n">n_skipped</span><span class="o">=</span><span class="n">n_skipped</span><span class="p">,</span>
+    <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="pinned_id_tags">
+<a class="viewcode-back" href="../../../../../developers_guide/generated/polaris.mesh.spherical.unified.edge_repair.pinned_id_tags.html#polaris.mesh.spherical.unified.edge_repair.pinned_id_tags">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">pinned_id_tags</span><span class="p">(</span><span class="n">tria</span><span class="p">,</span> <span class="n">n_nodes</span><span class="p">,</span> <span class="n">centers</span><span class="p">,</span> <span class="n">rings</span><span class="p">,</span> <span class="n">feature_nodes</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    JIGSAW node ``IDtag`` values that leave only nodes near repairs free.</span>
+
+<span class="sd">    JIGSAW pins a node of an initial mesh whose ``IDtag`` is negative.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    tria : numpy.ndarray</span>
+<span class="sd">        Triangle node indices, shape (n_tria, 3)</span>
+
+<span class="sd">    n_nodes : int</span>
+<span class="sd">        The number of nodes</span>
+
+<span class="sd">    centers : numpy.ndarray</span>
+<span class="sd">        The nodes around which nodes are free</span>
+
+<span class="sd">    rings : int</span>
+<span class="sd">        Nodes within this many rings of a center are free</span>
+
+<span class="sd">    feature_nodes : numpy.ndarray</span>
+<span class="sd">        Nodes on constraint edges, which are always pinned</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    id_tag : numpy.ndarray</span>
+<span class="sd">        0 for free nodes and -1 for pinned ones</span>
+<span class="sd">    """</span>
+    <span class="n">offsets</span><span class="p">,</span> <span class="n">neighbors</span> <span class="o">=</span> <span class="n">_node_neighbors</span><span class="p">(</span><span class="n">tria</span><span class="p">,</span> <span class="n">n_nodes</span><span class="p">)</span>
+    <span class="n">free</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n_nodes</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
+    <span class="n">front</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">centers</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">))</span>
+    <span class="n">free</span><span class="p">[</span><span class="n">front</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">rings</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">front</span><span class="o">.</span><span class="n">size</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">break</span>
+        <span class="n">rings_out</span> <span class="o">=</span> <span class="p">[</span><span class="n">neighbors</span><span class="p">[</span><span class="n">offsets</span><span class="p">[</span><span class="n">n</span><span class="p">]</span> <span class="p">:</span> <span class="n">offsets</span><span class="p">[</span><span class="n">n</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]]</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">front</span><span class="p">]</span>
+        <span class="n">front</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span><span class="n">rings_out</span><span class="p">))</span>
+        <span class="n">front</span> <span class="o">=</span> <span class="n">front</span><span class="p">[</span><span class="o">~</span><span class="n">free</span><span class="p">[</span><span class="n">front</span><span class="p">]]</span>
+        <span class="n">free</span><span class="p">[</span><span class="n">front</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="n">free</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">feature_nodes</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)]</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">free</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int32</span><span class="p">)</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_short_edges</span><span class="p">(</span><span class="n">edges</span><span class="p">,</span> <span class="n">settings</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Masks of the ocean edges with short ``dcEdge`` and the sea-ice edges</span>
+<span class="sd">    with short ``dvEdge``</span>
+<span class="sd">    """</span>
+    <span class="n">short_dc</span> <span class="o">=</span> <span class="n">edges</span><span class="o">.</span><span class="n">ocean</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">edges</span><span class="o">.</span><span class="n">dc_ratio</span> <span class="o">&lt;</span> <span class="n">settings</span><span class="o">.</span><span class="n">dc_edge_repair_ratio</span><span class="p">)</span>
+    <span class="n">short_dv</span> <span class="o">=</span> <span class="n">edges</span><span class="o">.</span><span class="n">sea_ice</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">edges</span><span class="o">.</span><span class="n">dv_ratio</span> <span class="o">&lt;</span> <span class="n">settings</span><span class="o">.</span><span class="n">dv_edge_repair_ratio</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">short_dc</span><span class="p">,</span> <span class="n">short_dv</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_repair_dc_edges</span><span class="p">(</span>
+    <span class="n">jigsawpy</span><span class="p">,</span> <span class="n">opts</span><span class="p">,</span> <span class="n">mesh</span><span class="p">,</span> <span class="n">edges</span><span class="p">,</span> <span class="n">short</span><span class="p">,</span> <span class="n">settings</span><span class="p">,</span> <span class="n">round_index</span><span class="p">,</span> <span class="n">logger</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Collapse short ocean edges and re-optimize around them.  Returns the</span>
+<span class="sd">    repaired mesh file, or None if no edge could be collapsed.</span>
+<span class="sd">    """</span>
+    <span class="n">order</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">edges</span><span class="o">.</span><span class="n">dc_ratio</span><span class="p">[</span><span class="n">short</span><span class="p">])</span>
+    <span class="n">collapsed</span> <span class="o">=</span> <span class="n">collapse_edges</span><span class="p">(</span>
+        <span class="n">points</span><span class="o">=</span><span class="n">mesh</span><span class="p">[</span><span class="s1">'points'</span><span class="p">],</span>
+        <span class="n">tria</span><span class="o">=</span><span class="n">mesh</span><span class="p">[</span><span class="s1">'tria'</span><span class="p">],</span>
+        <span class="n">edge2</span><span class="o">=</span><span class="n">mesh</span><span class="p">[</span><span class="s1">'edge2'</span><span class="p">][</span><span class="s1">'index'</span><span class="p">],</span>
+        <span class="n">edges</span><span class="o">=</span><span class="n">edges</span><span class="o">.</span><span class="n">nodes</span><span class="p">[</span><span class="n">short</span><span class="p">][</span><span class="n">order</span><span class="p">],</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">collapsed</span><span class="o">.</span><span class="n">n_collapsed</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">id_tag</span> <span class="o">=</span> <span class="n">pinned_id_tags</span><span class="p">(</span>
+        <span class="n">tria</span><span class="o">=</span><span class="n">collapsed</span><span class="o">.</span><span class="n">tria</span><span class="p">,</span>
+        <span class="n">n_nodes</span><span class="o">=</span><span class="n">collapsed</span><span class="o">.</span><span class="n">points</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span>
+        <span class="n">centers</span><span class="o">=</span><span class="n">collapsed</span><span class="o">.</span><span class="n">centers</span><span class="p">,</span>
+        <span class="n">rings</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">dc_edge_repair_rings</span><span class="p">,</span>
+        <span class="n">feature_nodes</span><span class="o">=</span><span class="n">collapsed</span><span class="o">.</span><span class="n">edge2</span><span class="o">.</span><span class="n">ravel</span><span class="p">(),</span>
+    <span class="p">)</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s1">'  Round </span><span class="si">{</span><span class="n">round_index</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s1">, dcEdge: collapsed '</span>
+        <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">collapsed</span><span class="o">.</span><span class="n">n_collapsed</span><span class="si">}</span><span class="s1"> edges (</span><span class="si">{</span><span class="n">collapsed</span><span class="o">.</span><span class="n">n_skipped</span><span class="si">}</span><span class="s1"> skipped next '</span>
+        <span class="sa">f</span><span class="s1">'to another collapse, on river constraints or failing the link '</span>
+        <span class="sa">f</span><span class="s1">'condition); </span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">id_tag</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">))</span><span class="si">}</span><span class="s1"> nodes free to move.'</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">_optimize_only</span><span class="p">(</span>
+        <span class="n">jigsawpy</span><span class="o">=</span><span class="n">jigsawpy</span><span class="p">,</span>
+        <span class="n">opts</span><span class="o">=</span><span class="n">opts</span><span class="p">,</span>
+        <span class="n">points</span><span class="o">=</span><span class="n">collapsed</span><span class="o">.</span><span class="n">points</span><span class="p">,</span>
+        <span class="n">tria</span><span class="o">=</span><span class="n">collapsed</span><span class="o">.</span><span class="n">tria</span><span class="p">,</span>
+        <span class="n">edge2</span><span class="o">=</span><span class="n">collapsed</span><span class="o">.</span><span class="n">edge2</span><span class="p">,</span>
+        <span class="n">edge2_tag</span><span class="o">=</span><span class="n">mesh</span><span class="p">[</span><span class="s1">'edge2'</span><span class="p">][</span><span class="s1">'IDtag'</span><span class="p">],</span>
+        <span class="n">id_tag</span><span class="o">=</span><span class="n">id_tag</span><span class="p">,</span>
+        <span class="n">suffix</span><span class="o">=</span><span class="sa">f</span><span class="s1">'repair_</span><span class="si">{</span><span class="n">round_index</span><span class="si">}</span><span class="s1">_dc'</span><span class="p">,</span>
+        <span class="n">overrides</span><span class="o">=</span><span class="p">{},</span>
+        <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">,</span>
+    <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_repair_non_delaunay</span><span class="p">(</span><span class="n">jigsawpy</span><span class="p">,</span> <span class="n">opts</span><span class="p">,</span> <span class="n">mesh</span><span class="p">,</span> <span class="n">settings</span><span class="p">,</span> <span class="n">round_index</span><span class="p">,</span> <span class="n">logger</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Flip non-Delaunay constraint edges and re-optimize around them.  Returns</span>
+<span class="sd">    the repaired mesh file, or None if no edge could be flipped.</span>
+<span class="sd">    """</span>
+    <span class="n">edge2</span> <span class="o">=</span> <span class="n">mesh</span><span class="p">[</span><span class="s1">'edge2'</span><span class="p">]</span>
+    <span class="n">flipped</span> <span class="o">=</span> <span class="n">flip_non_delaunay_constraints</span><span class="p">(</span>
+        <span class="n">points</span><span class="o">=</span><span class="n">mesh</span><span class="p">[</span><span class="s1">'points'</span><span class="p">],</span> <span class="n">tria</span><span class="o">=</span><span class="n">mesh</span><span class="p">[</span><span class="s1">'tria'</span><span class="p">],</span> <span class="n">edge2</span><span class="o">=</span><span class="n">edge2</span><span class="p">[</span><span class="s1">'index'</span><span class="p">]</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">flipped</span><span class="o">.</span><span class="n">n_flipped</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">kept</span> <span class="o">=</span> <span class="n">edge2</span><span class="p">[</span><span class="n">flipped</span><span class="o">.</span><span class="n">keep_edge2</span><span class="p">]</span>
+    <span class="n">id_tag</span> <span class="o">=</span> <span class="n">pinned_id_tags</span><span class="p">(</span>
+        <span class="n">tria</span><span class="o">=</span><span class="n">flipped</span><span class="o">.</span><span class="n">tria</span><span class="p">,</span>
+        <span class="n">n_nodes</span><span class="o">=</span><span class="n">mesh</span><span class="p">[</span><span class="s1">'points'</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span>
+        <span class="n">centers</span><span class="o">=</span><span class="n">flipped</span><span class="o">.</span><span class="n">centers</span><span class="p">,</span>
+        <span class="n">rings</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">dv_edge_repair_rings</span><span class="p">,</span>
+        <span class="n">feature_nodes</span><span class="o">=</span><span class="n">kept</span><span class="p">[</span><span class="s1">'index'</span><span class="p">]</span><span class="o">.</span><span class="n">ravel</span><span class="p">(),</span>
+    <span class="p">)</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s1">'  Round </span><span class="si">{</span><span class="n">round_index</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s1">, constraints: flipped '</span>
+        <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">flipped</span><span class="o">.</span><span class="n">n_flipped</span><span class="si">}</span><span class="s1"> non-Delaunay river constraint edges '</span>
+        <span class="sa">f</span><span class="s1">'(</span><span class="si">{</span><span class="n">flipped</span><span class="o">.</span><span class="n">n_skipped</span><span class="si">}</span><span class="s1"> skipped); </span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">id_tag</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">))</span><span class="si">}</span><span class="s1"> nodes '</span>
+        <span class="sa">f</span><span class="s1">'free to move.'</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">_optimize_only</span><span class="p">(</span>
+        <span class="n">jigsawpy</span><span class="o">=</span><span class="n">jigsawpy</span><span class="p">,</span>
+        <span class="n">opts</span><span class="o">=</span><span class="n">opts</span><span class="p">,</span>
+        <span class="n">points</span><span class="o">=</span><span class="n">mesh</span><span class="p">[</span><span class="s1">'points'</span><span class="p">],</span>
+        <span class="n">tria</span><span class="o">=</span><span class="n">flipped</span><span class="o">.</span><span class="n">tria</span><span class="p">,</span>
+        <span class="n">edge2</span><span class="o">=</span><span class="n">kept</span><span class="p">[</span><span class="s1">'index'</span><span class="p">],</span>
+        <span class="n">edge2_tag</span><span class="o">=</span><span class="n">kept</span><span class="p">[</span><span class="s1">'IDtag'</span><span class="p">],</span>
+        <span class="n">id_tag</span><span class="o">=</span><span class="n">id_tag</span><span class="p">,</span>
+        <span class="n">suffix</span><span class="o">=</span><span class="sa">f</span><span class="s1">'repair_</span><span class="si">{</span><span class="n">round_index</span><span class="si">}</span><span class="s1">_flip'</span><span class="p">,</span>
+        <span class="n">overrides</span><span class="o">=</span><span class="p">{},</span>
+        <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">,</span>
+    <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_count_non_delaunay</span><span class="p">(</span><span class="n">mesh</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    The number of non-Delaunay constraint edges in a mesh</span>
+<span class="sd">    """</span>
+    <span class="n">bad</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">non_delaunay_constraints</span><span class="p">(</span>
+        <span class="n">mesh</span><span class="p">[</span><span class="s1">'points'</span><span class="p">],</span> <span class="n">mesh</span><span class="p">[</span><span class="s1">'tria'</span><span class="p">],</span> <span class="n">mesh</span><span class="p">[</span><span class="s1">'edge2'</span><span class="p">][</span><span class="s1">'index'</span><span class="p">]</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">bad</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_repair_dv_edges</span><span class="p">(</span>
+    <span class="n">jigsawpy</span><span class="p">,</span> <span class="n">opts</span><span class="p">,</span> <span class="n">mesh</span><span class="p">,</span> <span class="n">edges</span><span class="p">,</span> <span class="n">short</span><span class="p">,</span> <span class="n">settings</span><span class="p">,</span> <span class="n">round_index</span><span class="p">,</span> <span class="n">logger</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Re-optimize around short sea-ice ``dvEdge`` with the ``dvEdge`` cost and</span>
+<span class="sd">    ``qlim``.  Returns the repaired mesh file.</span>
+<span class="sd">    """</span>
+    <span class="n">centers</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span>
+        <span class="p">[</span><span class="n">edges</span><span class="o">.</span><span class="n">nodes</span><span class="p">[</span><span class="n">short</span><span class="p">]</span><span class="o">.</span><span class="n">ravel</span><span class="p">(),</span> <span class="n">edges</span><span class="o">.</span><span class="n">apexes</span><span class="p">[</span><span class="n">short</span><span class="p">]</span><span class="o">.</span><span class="n">ravel</span><span class="p">()]</span>
+    <span class="p">)</span>
+    <span class="n">id_tag</span> <span class="o">=</span> <span class="n">pinned_id_tags</span><span class="p">(</span>
+        <span class="n">tria</span><span class="o">=</span><span class="n">mesh</span><span class="p">[</span><span class="s1">'tria'</span><span class="p">],</span>
+        <span class="n">n_nodes</span><span class="o">=</span><span class="n">mesh</span><span class="p">[</span><span class="s1">'points'</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span>
+        <span class="n">centers</span><span class="o">=</span><span class="n">centers</span><span class="p">,</span>
+        <span class="n">rings</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">dv_edge_repair_rings</span><span class="p">,</span>
+        <span class="n">feature_nodes</span><span class="o">=</span><span class="n">mesh</span><span class="p">[</span><span class="s1">'edge2'</span><span class="p">][</span><span class="s1">'index'</span><span class="p">]</span><span class="o">.</span><span class="n">ravel</span><span class="p">(),</span>
+    <span class="p">)</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s1">'  Round </span><span class="si">{</span><span class="n">round_index</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s1">, dvEdge: re-optimizing around '</span>
+        <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">short</span><span class="p">))</span><span class="si">}</span><span class="s1"> short cell sides with '</span>
+        <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">settings</span><span class="o">.</span><span class="n">dv_edge_repair_optm_cost</span><span class="si">}</span><span class="s1"> and qlim '</span>
+        <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">settings</span><span class="o">.</span><span class="n">dv_edge_repair_optm_qlim</span><span class="si">}</span><span class="s1">; '</span>
+        <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">id_tag</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">))</span><span class="si">}</span><span class="s1"> nodes free to move.'</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">_optimize_only</span><span class="p">(</span>
+        <span class="n">jigsawpy</span><span class="o">=</span><span class="n">jigsawpy</span><span class="p">,</span>
+        <span class="n">opts</span><span class="o">=</span><span class="n">opts</span><span class="p">,</span>
+        <span class="n">points</span><span class="o">=</span><span class="n">mesh</span><span class="p">[</span><span class="s1">'points'</span><span class="p">],</span>
+        <span class="n">tria</span><span class="o">=</span><span class="n">mesh</span><span class="p">[</span><span class="s1">'tria'</span><span class="p">],</span>
+        <span class="n">edge2</span><span class="o">=</span><span class="n">mesh</span><span class="p">[</span><span class="s1">'edge2'</span><span class="p">][</span><span class="s1">'index'</span><span class="p">],</span>
+        <span class="n">edge2_tag</span><span class="o">=</span><span class="n">mesh</span><span class="p">[</span><span class="s1">'edge2'</span><span class="p">][</span><span class="s1">'IDtag'</span><span class="p">],</span>
+        <span class="n">id_tag</span><span class="o">=</span><span class="n">id_tag</span><span class="p">,</span>
+        <span class="n">suffix</span><span class="o">=</span><span class="sa">f</span><span class="s1">'repair_</span><span class="si">{</span><span class="n">round_index</span><span class="si">}</span><span class="s1">_dv'</span><span class="p">,</span>
+        <span class="n">overrides</span><span class="o">=</span><span class="p">{</span>
+            <span class="s1">'optm_cost'</span><span class="p">:</span> <span class="n">settings</span><span class="o">.</span><span class="n">dv_edge_repair_optm_cost</span><span class="p">,</span>
+            <span class="s1">'optm_qlim'</span><span class="p">:</span> <span class="n">settings</span><span class="o">.</span><span class="n">dv_edge_repair_optm_qlim</span><span class="p">,</span>
+        <span class="p">},</span>
+        <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">,</span>
+    <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_optimize_only</span><span class="p">(</span>
+    <span class="n">jigsawpy</span><span class="p">,</span>
+    <span class="n">opts</span><span class="p">,</span>
+    <span class="n">points</span><span class="p">,</span>
+    <span class="n">tria</span><span class="p">,</span>
+    <span class="n">edge2</span><span class="p">,</span>
+    <span class="n">edge2_tag</span><span class="p">,</span>
+    <span class="n">id_tag</span><span class="p">,</span>
+    <span class="n">suffix</span><span class="p">,</span>
+    <span class="n">overrides</span><span class="p">,</span>
+    <span class="n">logger</span><span class="p">,</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Run JIGSAW's optimizer alone from a given triangulation, with nodes</span>
+<span class="sd">    whose ``IDtag`` is negative pinned.  Returns the output mesh file.</span>
+<span class="sd">    """</span>
+    <span class="n">init</span> <span class="o">=</span> <span class="n">jigsawpy</span><span class="o">.</span><span class="n">jigsaw_msh_t</span><span class="p">()</span>
+    <span class="n">init</span><span class="o">.</span><span class="n">mshID</span> <span class="o">=</span> <span class="s1">'EUCLIDEAN-MESH'</span>
+    <span class="n">init</span><span class="o">.</span><span class="n">ndims</span> <span class="o">=</span> <span class="mi">3</span>
+    <span class="n">init</span><span class="o">.</span><span class="n">vert3</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">points</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">init</span><span class="o">.</span><span class="n">VERT3_t</span><span class="p">)</span>
+    <span class="n">init</span><span class="o">.</span><span class="n">vert3</span><span class="p">[</span><span class="s1">'coord'</span><span class="p">]</span> <span class="o">=</span> <span class="n">points</span>
+    <span class="n">init</span><span class="o">.</span><span class="n">vert3</span><span class="p">[</span><span class="s1">'IDtag'</span><span class="p">]</span> <span class="o">=</span> <span class="n">id_tag</span>
+    <span class="n">init</span><span class="o">.</span><span class="n">tria3</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">tria</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">init</span><span class="o">.</span><span class="n">TRIA3_t</span><span class="p">)</span>
+    <span class="n">init</span><span class="o">.</span><span class="n">tria3</span><span class="p">[</span><span class="s1">'index'</span><span class="p">]</span> <span class="o">=</span> <span class="n">tria</span>
+    <span class="n">init</span><span class="o">.</span><span class="n">edge2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">edge2</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">init</span><span class="o">.</span><span class="n">EDGE2_t</span><span class="p">)</span>
+    <span class="n">init</span><span class="o">.</span><span class="n">edge2</span><span class="p">[</span><span class="s1">'index'</span><span class="p">]</span> <span class="o">=</span> <span class="n">edge2</span>
+    <span class="n">init</span><span class="o">.</span><span class="n">edge2</span><span class="p">[</span><span class="s1">'IDtag'</span><span class="p">]</span> <span class="o">=</span> <span class="n">edge2_tag</span>
+
+    <span class="n">base</span><span class="p">,</span> <span class="n">ext</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">splitext</span><span class="p">(</span><span class="n">opts</span><span class="o">.</span><span class="n">mesh_file</span><span class="p">)</span>
+    <span class="n">jcfg_base</span><span class="p">,</span> <span class="n">jcfg_ext</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">splitext</span><span class="p">(</span><span class="n">opts</span><span class="o">.</span><span class="n">jcfg_file</span><span class="p">)</span>
+    <span class="n">pass_opts</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">opts</span><span class="p">)</span>
+    <span class="n">pass_opts</span><span class="o">.</span><span class="n">init_file</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">base</span><span class="si">}</span><span class="s1">_</span><span class="si">{</span><span class="n">suffix</span><span class="si">}</span><span class="s1">_init</span><span class="si">{</span><span class="n">ext</span><span class="si">}</span><span class="s1">'</span>
+    <span class="n">pass_opts</span><span class="o">.</span><span class="n">mesh_file</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">base</span><span class="si">}</span><span class="s1">_</span><span class="si">{</span><span class="n">suffix</span><span class="si">}{</span><span class="n">ext</span><span class="si">}</span><span class="s1">'</span>
+    <span class="n">pass_opts</span><span class="o">.</span><span class="n">jcfg_file</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">jcfg_base</span><span class="si">}</span><span class="s1">_</span><span class="si">{</span><span class="n">suffix</span><span class="si">}{</span><span class="n">jcfg_ext</span><span class="si">}</span><span class="s1">'</span>
+    <span class="n">pass_opts</span><span class="o">.</span><span class="n">mesh_iter</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">overrides</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="nb">setattr</span><span class="p">(</span><span class="n">pass_opts</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+    <span class="n">jigsawpy</span><span class="o">.</span><span class="n">savemsh</span><span class="p">(</span><span class="n">pass_opts</span><span class="o">.</span><span class="n">init_file</span><span class="p">,</span> <span class="n">init</span><span class="p">)</span>
+    <span class="n">write_jigsaw_config</span><span class="p">(</span><span class="n">pass_opts</span><span class="p">)</span>
+
+    <span class="n">start</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+    <span class="n">check_call</span><span class="p">([</span><span class="s1">'jigsaw'</span><span class="p">,</span> <span class="n">pass_opts</span><span class="o">.</span><span class="n">jcfg_file</span><span class="p">],</span> <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">)</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s1">'  JIGSAW optimize-only pass: </span><span class="si">{</span><span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">start</span><span class="si">:</span><span class="s1">.1f</span><span class="si">}</span><span class="s1"> s.'</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">pass_opts</span><span class="o">.</span><span class="n">mesh_file</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_load_mesh</span><span class="p">(</span><span class="n">jigsawpy</span><span class="p">,</span> <span class="n">filename</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    The points, triangles and constraint edges of a JIGSAW mesh file</span>
+<span class="sd">    """</span>
+    <span class="n">mesh</span> <span class="o">=</span> <span class="n">jigsawpy</span><span class="o">.</span><span class="n">jigsaw_msh_t</span><span class="p">()</span>
+    <span class="n">jigsawpy</span><span class="o">.</span><span class="n">loadmsh</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="n">mesh</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">mesh</span><span class="o">.</span><span class="n">edge2</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">mesh</span><span class="o">.</span><span class="n">edge2</span><span class="o">.</span><span class="n">size</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">edge2</span> <span class="o">=</span> <span class="n">mesh</span><span class="o">.</span><span class="n">edge2</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">edge2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">mesh</span><span class="o">.</span><span class="n">EDGE2_t</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s1">'points'</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">vert3</span><span class="p">[</span><span class="s1">'coord'</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">),</span>
+        <span class="s1">'tria'</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">tria3</span><span class="p">[</span><span class="s1">'index'</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">),</span>
+        <span class="s1">'edge2'</span><span class="p">:</span> <span class="n">edge2</span><span class="p">,</span>
+    <span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_check_floors</span><span class="p">(</span><span class="n">edges</span><span class="p">,</span> <span class="n">settings</span><span class="p">,</span> <span class="n">n_non_delaunay</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Raise an error if the shortest ocean ``dcEdge`` or sea-ice ``dvEdge``</span>
+<span class="sd">    is below its floor, or if any constraint edge is not Delaunay</span>
+<span class="sd">    """</span>
+    <span class="n">messages</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">if</span> <span class="n">n_non_delaunay</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">n_non_delaunay</span><span class="si">}</span><span class="s1"> river constraint edges are not Delaunay, so '</span>
+            <span class="sa">f</span><span class="s1">'the MPAS cells beside them would fold.'</span>
+        <span class="p">)</span>
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">mask</span><span class="p">,</span> <span class="n">ratio</span><span class="p">,</span> <span class="n">length</span><span class="p">,</span> <span class="n">floor</span><span class="p">,</span> <span class="n">option</span><span class="p">,</span> <span class="n">reference</span> <span class="ow">in</span> <span class="p">[</span>
+        <span class="p">(</span>
+            <span class="s1">'ocean dcEdge'</span><span class="p">,</span>
+            <span class="n">edges</span><span class="o">.</span><span class="n">ocean</span><span class="p">,</span>
+            <span class="n">edges</span><span class="o">.</span><span class="n">dc_ratio</span><span class="p">,</span>
+            <span class="n">edges</span><span class="o">.</span><span class="n">dc_length</span><span class="p">,</span>
+            <span class="n">settings</span><span class="o">.</span><span class="n">min_dc_edge_abs_ratio</span><span class="p">,</span>
+            <span class="s1">'min_dc_edge_abs_ratio'</span><span class="p">,</span>
+            <span class="sa">f</span><span class="s1">'the finest ocean background (</span><span class="si">{</span><span class="n">edges</span><span class="o">.</span><span class="n">dc_finest</span><span class="si">:</span><span class="s1">.3f</span><span class="si">}</span><span class="s1"> km)'</span><span class="p">,</span>
+        <span class="p">),</span>
+        <span class="p">(</span>
+            <span class="s1">'sea-ice dvEdge'</span><span class="p">,</span>
+            <span class="n">edges</span><span class="o">.</span><span class="n">sea_ice</span><span class="p">,</span>
+            <span class="n">edges</span><span class="o">.</span><span class="n">dv_ratio</span><span class="p">,</span>
+            <span class="n">edges</span><span class="o">.</span><span class="n">dv_length</span><span class="p">,</span>
+            <span class="n">settings</span><span class="o">.</span><span class="n">min_dv_edge_abs_ratio</span><span class="p">,</span>
+            <span class="s1">'min_dv_edge_abs_ratio'</span><span class="p">,</span>
+            <span class="sa">f</span><span class="s1">'the regular-hexagon side at the finest ocean background '</span>
+            <span class="sa">f</span><span class="s1">'(</span><span class="si">{</span><span class="n">edges</span><span class="o">.</span><span class="n">dv_finest</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mf">3.0</span><span class="p">)</span><span class="si">:</span><span class="s1">.3f</span><span class="si">}</span><span class="s1"> km)'</span><span class="p">,</span>
+        <span class="p">),</span>
+    <span class="p">]:</span>
+        <span class="n">index</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">mask</span><span class="p">)[</span><span class="n">np</span><span class="o">.</span><span class="n">argmin</span><span class="p">(</span><span class="n">ratio</span><span class="p">[</span><span class="n">mask</span><span class="p">])]</span>
+        <span class="k">if</span> <span class="n">ratio</span><span class="p">[</span><span class="n">index</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">floor</span><span class="p">:</span>
+            <span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s1">'The shortest </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s1">, </span><span class="si">{</span><span class="n">length</span><span class="p">[</span><span class="n">index</span><span class="p">]</span><span class="si">:</span><span class="s1">.3f</span><span class="si">}</span><span class="s1"> km at '</span>
+                <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">edges</span><span class="o">.</span><span class="n">lat</span><span class="p">[</span><span class="n">index</span><span class="p">]</span><span class="si">:</span><span class="s1">.2f</span><span class="si">}</span><span class="s1"> N, </span><span class="si">{</span><span class="n">edges</span><span class="o">.</span><span class="n">lon</span><span class="p">[</span><span class="n">index</span><span class="p">]</span><span class="si">:</span><span class="s1">.2f</span><span class="si">}</span><span class="s1"> E, is '</span>
+                <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">ratio</span><span class="p">[</span><span class="n">index</span><span class="p">]</span><span class="si">:</span><span class="s1">.3f</span><span class="si">}</span><span class="s1"> of </span><span class="si">{</span><span class="n">reference</span><span class="si">}</span><span class="s1">, below </span><span class="si">{</span><span class="n">option</span><span class="si">}</span><span class="s1"> = '</span>
+                <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">floor</span><span class="si">}</span><span class="s1">.'</span>
+            <span class="p">)</span>
+    <span class="k">if</span> <span class="n">messages</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="s1">' '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">messages</span><span class="p">)</span>
+            <span class="o">+</span> <span class="sa">f</span><span class="s1">'  That is after </span><span class="si">{</span><span class="n">settings</span><span class="o">.</span><span class="n">max_rounds</span><span class="si">}</span><span class="s1"> repair rounds; the '</span>
+            <span class="sa">f</span><span class="s1">'cull would reject this mesh.'</span>
+        <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_log_edges</span><span class="p">(</span><span class="n">edges</span><span class="p">,</span> <span class="n">settings</span><span class="p">,</span> <span class="n">short_dc</span><span class="p">,</span> <span class="n">short_dv</span><span class="p">,</span> <span class="n">logger</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Log the shortest ocean ``dcEdge`` and sea-ice ``dvEdge`` and how many</span>
+<span class="sd">    edges need repair</span>
+<span class="sd">    """</span>
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">mask</span><span class="p">,</span> <span class="n">ratio</span><span class="p">,</span> <span class="n">length</span><span class="p">,</span> <span class="n">short</span><span class="p">,</span> <span class="n">repair_ratio</span> <span class="ow">in</span> <span class="p">[</span>
+        <span class="p">(</span>
+            <span class="s1">'ocean dcEdge'</span><span class="p">,</span>
+            <span class="n">edges</span><span class="o">.</span><span class="n">ocean</span><span class="p">,</span>
+            <span class="n">edges</span><span class="o">.</span><span class="n">dc_ratio</span><span class="p">,</span>
+            <span class="n">edges</span><span class="o">.</span><span class="n">dc_length</span><span class="p">,</span>
+            <span class="n">short_dc</span><span class="p">,</span>
+            <span class="n">settings</span><span class="o">.</span><span class="n">dc_edge_repair_ratio</span><span class="p">,</span>
+        <span class="p">),</span>
+        <span class="p">(</span>
+            <span class="s1">'sea-ice dvEdge'</span><span class="p">,</span>
+            <span class="n">edges</span><span class="o">.</span><span class="n">sea_ice</span><span class="p">,</span>
+            <span class="n">edges</span><span class="o">.</span><span class="n">dv_ratio</span><span class="p">,</span>
+            <span class="n">edges</span><span class="o">.</span><span class="n">dv_length</span><span class="p">,</span>
+            <span class="n">short_dv</span><span class="p">,</span>
+            <span class="n">settings</span><span class="o">.</span><span class="n">dv_edge_repair_ratio</span><span class="p">,</span>
+        <span class="p">),</span>
+    <span class="p">]:</span>
+        <span class="n">index</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">mask</span><span class="p">)[</span><span class="n">np</span><span class="o">.</span><span class="n">argmin</span><span class="p">(</span><span class="n">ratio</span><span class="p">[</span><span class="n">mask</span><span class="p">])]</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s1">'Shortest </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s1">: </span><span class="si">{</span><span class="n">length</span><span class="p">[</span><span class="n">index</span><span class="p">]</span><span class="si">:</span><span class="s1">.3f</span><span class="si">}</span><span class="s1"> km at '</span>
+            <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">edges</span><span class="o">.</span><span class="n">lat</span><span class="p">[</span><span class="n">index</span><span class="p">]</span><span class="si">:</span><span class="s1">.2f</span><span class="si">}</span><span class="s1"> N, </span><span class="si">{</span><span class="n">edges</span><span class="o">.</span><span class="n">lon</span><span class="p">[</span><span class="n">index</span><span class="p">]</span><span class="si">:</span><span class="s1">.2f</span><span class="si">}</span><span class="s1"> E, ratio '</span>
+            <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">ratio</span><span class="p">[</span><span class="n">index</span><span class="p">]</span><span class="si">:</span><span class="s1">.3f</span><span class="si">}</span><span class="s1">; </span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">short</span><span class="p">))</span><span class="si">}</span><span class="s1"> below the repair '</span>
+            <span class="sa">f</span><span class="s1">'ratio </span><span class="si">{</span><span class="n">repair_ratio</span><span class="si">}</span><span class="s1">.'</span>
+        <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_edge_triangles</span><span class="p">(</span><span class="n">tria</span><span class="p">,</span> <span class="n">n_nodes</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    The edges of a closed triangulation, as (low, high) node indices, and</span>
+<span class="sd">    the two triangles that share each one</span>
+<span class="sd">    """</span>
+    <span class="n">n_tria</span> <span class="o">=</span> <span class="n">tria</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">ends</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">tria</span><span class="p">[:,</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">]],</span> <span class="n">tria</span><span class="p">[:,</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">]],</span> <span class="n">tria</span><span class="p">[:,</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">]]])</span>
+    <span class="n">low</span> <span class="o">=</span> <span class="n">ends</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
+    <span class="n">high</span> <span class="o">=</span> <span class="n">ends</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
+    <span class="n">key</span> <span class="o">=</span> <span class="n">low</span> <span class="o">*</span> <span class="n">n_nodes</span> <span class="o">+</span> <span class="n">high</span>
+    <span class="n">order</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s1">'stable'</span><span class="p">)</span>
+    <span class="n">sorted_key</span> <span class="o">=</span> <span class="n">key</span><span class="p">[</span><span class="n">order</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">sorted_key</span><span class="o">.</span><span class="n">size</span> <span class="o">%</span> <span class="mi">2</span> <span class="o">!=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span>
+        <span class="n">sorted_key</span><span class="p">[</span><span class="mi">0</span><span class="p">::</span><span class="mi">2</span><span class="p">]</span> <span class="o">==</span> <span class="n">sorted_key</span><span class="p">[</span><span class="mi">1</span><span class="p">::</span><span class="mi">2</span><span class="p">]</span>
+    <span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="s1">'The triangulation is not closed: every edge must be in '</span>
+            <span class="s1">'exactly two triangles.'</span>
+        <span class="p">)</span>
+    <span class="n">first</span> <span class="o">=</span> <span class="n">order</span><span class="p">[</span><span class="mi">0</span><span class="p">::</span><span class="mi">2</span><span class="p">]</span>
+    <span class="n">second</span> <span class="o">=</span> <span class="n">order</span><span class="p">[</span><span class="mi">1</span><span class="p">::</span><span class="mi">2</span><span class="p">]</span>
+    <span class="n">nodes</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">low</span><span class="p">[</span><span class="n">first</span><span class="p">],</span> <span class="n">high</span><span class="p">[</span><span class="n">first</span><span class="p">]],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">nodes</span><span class="p">,</span> <span class="n">first</span> <span class="o">%</span> <span class="n">n_tria</span><span class="p">,</span> <span class="n">second</span> <span class="o">%</span> <span class="n">n_tria</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_unique_edges</span><span class="p">(</span><span class="n">tria</span><span class="p">,</span> <span class="n">n_nodes</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    The unique edges of a triangulation, each as (low, high) node indices</span>
+<span class="sd">    """</span>
+    <span class="n">ends</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">tria</span><span class="p">[:,</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">]],</span> <span class="n">tria</span><span class="p">[:,</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">]],</span> <span class="n">tria</span><span class="p">[:,</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">]]])</span>
+    <span class="n">low</span> <span class="o">=</span> <span class="n">ends</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
+    <span class="n">high</span> <span class="o">=</span> <span class="n">ends</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
+    <span class="n">keys</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">low</span> <span class="o">*</span> <span class="n">n_nodes</span> <span class="o">+</span> <span class="n">high</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">keys</span> <span class="o">//</span> <span class="n">n_nodes</span><span class="p">,</span> <span class="n">keys</span> <span class="o">%</span> <span class="n">n_nodes</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_grow_mask</span><span class="p">(</span><span class="n">node_mask</span><span class="p">,</span> <span class="n">nodes</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Add the neighbors of masked nodes to the mask</span>
+<span class="sd">    """</span>
+    <span class="n">grown</span> <span class="o">=</span> <span class="n">node_mask</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="n">grown</span><span class="p">[</span><span class="n">nodes</span><span class="p">[</span><span class="n">node_mask</span><span class="p">[</span><span class="n">nodes</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]],</span> <span class="mi">0</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="n">grown</span><span class="p">[</span><span class="n">nodes</span><span class="p">[</span><span class="n">node_mask</span><span class="p">[</span><span class="n">nodes</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]],</span> <span class="mi">1</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="k">return</span> <span class="n">grown</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_node_neighbors</span><span class="p">(</span><span class="n">tria</span><span class="p">,</span> <span class="n">n_nodes</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    The neighbors of every node in compressed-row form</span>
+<span class="sd">    """</span>
+    <span class="n">edges</span> <span class="o">=</span> <span class="n">_unique_edges</span><span class="p">(</span><span class="n">tria</span><span class="p">,</span> <span class="n">n_nodes</span><span class="p">)</span>
+    <span class="n">pairs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">edges</span><span class="p">,</span> <span class="n">edges</span><span class="p">[:,</span> <span class="p">::</span><span class="o">-</span><span class="mi">1</span><span class="p">]])</span>
+    <span class="n">pairs</span> <span class="o">=</span> <span class="n">pairs</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">pairs</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">],</span> <span class="n">kind</span><span class="o">=</span><span class="s1">'stable'</span><span class="p">)]</span>
+    <span class="n">counts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">bincount</span><span class="p">(</span><span class="n">pairs</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">],</span> <span class="n">minlength</span><span class="o">=</span><span class="n">n_nodes</span><span class="p">)</span>
+    <span class="n">offsets</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([[</span><span class="mi">0</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">cumsum</span><span class="p">(</span><span class="n">counts</span><span class="p">)])</span>
+    <span class="k">return</span> <span class="n">offsets</span><span class="p">,</span> <span class="n">pairs</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_circumcenters</span><span class="p">(</span><span class="n">unit</span><span class="p">,</span> <span class="n">tria</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Spherical circumcenters (unit vectors) of triangles on the unit sphere</span>
+<span class="sd">    """</span>
+    <span class="n">p0</span> <span class="o">=</span> <span class="n">unit</span><span class="p">[</span><span class="n">tria</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]]</span>
+    <span class="n">p1</span> <span class="o">=</span> <span class="n">unit</span><span class="p">[</span><span class="n">tria</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]]</span>
+    <span class="n">p2</span> <span class="o">=</span> <span class="n">unit</span><span class="p">[</span><span class="n">tria</span><span class="p">[:,</span> <span class="mi">2</span><span class="p">]]</span>
+    <span class="n">centers</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cross</span><span class="p">(</span><span class="n">p1</span> <span class="o">-</span> <span class="n">p0</span><span class="p">,</span> <span class="n">p2</span> <span class="o">-</span> <span class="n">p0</span><span class="p">)</span>
+    <span class="n">centers</span> <span class="o">/=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">centers</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)[:,</span> <span class="n">np</span><span class="o">.</span><span class="n">newaxis</span><span class="p">]</span>
+    <span class="n">flip</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s1">'ij,ij-&gt;i'</span><span class="p">,</span> <span class="n">centers</span><span class="p">,</span> <span class="n">p0</span> <span class="o">+</span> <span class="n">p1</span> <span class="o">+</span> <span class="n">p2</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">0.0</span>
+    <span class="n">centers</span><span class="p">[</span><span class="n">flip</span><span class="p">]</span> <span class="o">*=</span> <span class="o">-</span><span class="mf">1.0</span>
+    <span class="k">return</span> <span class="n">centers</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_orientation</span><span class="p">(</span><span class="n">points</span><span class="p">,</span> <span class="n">tri</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    The sign of a triangle's orientation seen from outside the sphere</span>
+<span class="sd">    """</span>
+    <span class="n">p0</span><span class="p">,</span> <span class="n">p1</span><span class="p">,</span> <span class="n">p2</span> <span class="o">=</span> <span class="n">points</span><span class="p">[</span><span class="n">tri</span><span class="p">[</span><span class="mi">0</span><span class="p">]],</span> <span class="n">points</span><span class="p">[</span><span class="n">tri</span><span class="p">[</span><span class="mi">1</span><span class="p">]],</span> <span class="n">points</span><span class="p">[</span><span class="n">tri</span><span class="p">[</span><span class="mi">2</span><span class="p">]]</span>
+    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">p0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">cross</span><span class="p">(</span><span class="n">p1</span><span class="p">,</span> <span class="n">p2</span><span class="p">)))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_arc</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Angles in radians between unit vectors</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">arctan2</span><span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">cross</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s1">'ij,ij-&gt;i'</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span>
+    <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_lat_lon</span><span class="p">(</span><span class="n">unit</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Latitude and longitude in degrees of unit vectors</span>
+<span class="sd">    """</span>
+    <span class="n">lat</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">degrees</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arcsin</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">unit</span><span class="p">[:,</span> <span class="mi">2</span><span class="p">],</span> <span class="o">-</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)))</span>
+    <span class="n">lon</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">degrees</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arctan2</span><span class="p">(</span><span class="n">unit</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">unit</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]))</span>
+    <span class="k">return</span> <span class="n">lat</span><span class="p">,</span> <span class="n">lon</span>
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Energy Exascale Earth System Model Project.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+   
+
+  <!-- Meta tags for JS to use -->
+  <meta name="doc-version" content="main">
+  <meta name="doc-site-root" content="../../../../../">
+
+  <!-- Create version switcher container -->
+  <script>
+    const sidebar = document.querySelector('.wy-side-nav-search');
+    if (sidebar) {
+      const versionDiv = document.createElement('div');
+      versionDiv.id = 'version-switcher';
+      versionDiv.style.marginTop = '1em';
+      sidebar.appendChild(versionDiv);
+    }
+  </script>
+
+  <!-- Load version-switcher.js using the correct relative path -->
+  <script src="../../../../../../shared/version-switcher.js"></script>
+
+
+</body>
+</html>

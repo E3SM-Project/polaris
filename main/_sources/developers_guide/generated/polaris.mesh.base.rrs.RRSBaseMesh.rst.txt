@@ -24,6 +24,7 @@
       ~RRSBaseMesh.check_properties
       ~RRSBaseMesh.constrain_resources
       ~RRSBaseMesh.make_jigsaw_mesh
+      ~RRSBaseMesh.postprocess_jigsaw_mesh
       ~RRSBaseMesh.process_inputs_and_outputs
       ~RRSBaseMesh.run
       ~RRSBaseMesh.runtime_setup

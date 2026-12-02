@@ -1,0 +1,22 @@
+﻿polaris.mesh.spherical.unified.edge\_repair.CollapsedMesh
+=========================================================
+
+.. currentmodule:: polaris.mesh.spherical.unified.edge_repair
+
+.. autoclass:: CollapsedMesh
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~CollapsedMesh.__init__
+   
+   
+
+   
+   
+   

@@ -1,0 +1,22 @@
+﻿polaris.mesh.spherical.unified.edge\_repair.FlippedMesh
+=======================================================
+
+.. currentmodule:: polaris.mesh.spherical.unified.edge_repair
+
+.. autoclass:: FlippedMesh
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~FlippedMesh.__init__
+   
+   
+
+   
+   
+   

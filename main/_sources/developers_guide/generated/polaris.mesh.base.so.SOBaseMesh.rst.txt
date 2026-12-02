@@ -24,6 +24,7 @@
       ~SOBaseMesh.check_properties
       ~SOBaseMesh.constrain_resources
       ~SOBaseMesh.make_jigsaw_mesh
+      ~SOBaseMesh.postprocess_jigsaw_mesh
       ~SOBaseMesh.process_inputs_and_outputs
       ~SOBaseMesh.run
       ~SOBaseMesh.runtime_setup

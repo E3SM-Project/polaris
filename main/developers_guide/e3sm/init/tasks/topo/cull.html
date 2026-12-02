@@ -187,8 +187,10 @@ land-ice mask.</p></li>
 culled ocean/sea-ice domain to the finest ocean background cell width
 anywhere in it (unified meshes only).  This is the CFL guard.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">min_dc_edge_ratio</span></code> and <code class="docutils literal notranslate"><span class="pre">max_dc_edge_ratio</span></code>: The allowed range of <code class="docutils literal notranslate"><span class="pre">dcEdge</span></code>
-relative to the <em>local</em> ocean background cell width (unified meshes only).
-This is the leak guard.</p></li>
+relative to the <em>local</em> cell width (unified meshes only).  The minimum is
+relative to the ocean background cell width and is the leak guard.  The
+maximum is relative to the coarser of the ocean background and the final
+cell width, since the cull can keep cells the sizing field put on land.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">min_dv_edge_abs_ratio</span></code>: The minimum ratio of the shortest <code class="docutils literal notranslate"><span class="pre">dvEdge</span></code> in the
 culled sea-ice domain (the ocean without cavities) to the side of a regular
 hexagon at the finest ocean background anywhere in it (unified meshes
@@ -204,10 +206,12 @@ resolution than the CFL-limited ocean/sea-ice regions, so resolution
 forward runs. After all masks are written, <code class="docutils literal notranslate"><span class="pre">CullMaskStep</span></code> calls
 <a class="reference internal" href="../../generated/polaris.tasks.e3sm.init.topo.cull.dc_edge_diagnostics.check_ocean_dc_edge.html#polaris.tasks.e3sm.init.topo.cull.dc_edge_diagnostics.check_ocean_dc_edge" title="polaris.tasks.e3sm.init.topo.cull.dc_edge_diagnostics.check_ocean_dc_edge"><code class="xref py py-func docutils literal notranslate"><span class="pre">polaris.tasks.e3sm.init.topo.cull.dc_edge_diagnostics.check_ocean_dc_edge()</span></code></a>,
 which compares <code class="docutils literal notranslate"><span class="pre">dcEdge</span></code> on base-mesh edges interior to the ocean cull mask
-against the ocean background cell width sampled from the mesh’s sizing
-field, writes <code class="docutils literal notranslate"><span class="pre">ocean_dc_edge_diagnostics.nc</span></code>, and raises an error listing
-the worst violation clusters if any ratio falls outside
-<code class="docutils literal notranslate"><span class="pre">[min_dc_edge_ratio,</span> <span class="pre">max_dc_edge_ratio]</span></code>. For simple base meshes there is
+against cell widths sampled from the mesh’s sizing field, writes
+<code class="docutils literal notranslate"><span class="pre">ocean_dc_edge_diagnostics.nc</span></code>, and raises an error listing the worst
+violation clusters if any ratio falls outside
+<code class="docutils literal notranslate"><span class="pre">[min_dc_edge_ratio,</span> <span class="pre">max_dc_edge_ratio]</span></code>.  The lower bound uses the ocean
+background cell width; the upper bound uses the coarser of the ocean
+background and the final <code class="docutils literal notranslate"><span class="pre">cellWidth</span></code>. For simple base meshes there is
 no sizing field and the check is skipped.</p>
 <p>There are two guards, and they answer different questions.
 <code class="docutils literal notranslate"><span class="pre">min_dc_edge_abs_ratio</span></code> compares the <em>shortest</em> edge in the domain against
@@ -234,7 +238,9 @@ concentrate where the sizing field is steep, which is why the land-side
 coastline transition is shaped to leave the ocean flat (see
 <code class="docutils literal notranslate"><span class="pre">coastline_transition_exponent</span></code> in <a class="reference internal" href="../../../../../users_guide/mesh/tasks/unified/sizing_field.html#users-mesh-unified-sizing-field"><span class="std std-ref">Sizing-field tasks</span></a>).
 JIGSAW’s centroidal-Voronoi kernel was also tried and is not used (see
-<a class="reference internal" href="../../../../mesh/framework/spherical.html#dev-spherical-jigsaw-optimization"><span class="std std-ref">JIGSAW mesh optimization</span></a>).</p>
+<a class="reference internal" href="../../../../mesh/framework/spherical.html#dev-spherical-jigsaw-optimization"><span class="std std-ref">JIGSAW mesh optimization</span></a>).  The unified base-mesh step now
+repairs these seams before the cull (see <a class="reference internal" href="../../../../../users_guide/mesh/tasks/unified/base_mesh.html#users-mesh-unified-base-mesh"><span class="std std-ref">Unified base-mesh tasks</span></a>),
+so a failure here means that repair and this check disagree.</p>
 </section>
 <section id="dvedge-diagnostic-for-unified-meshes">
 <h2>dvEdge Diagnostic for Unified Meshes<a class="headerlink" href="#dvedge-diagnostic-for-unified-meshes" title="Link to this heading"></a></h2>
@@ -256,7 +262,9 @@ background.</p>
 <p>There is no local-ratio guard for <code class="docutils literal notranslate"><span class="pre">dvEdge</span></code>, since a leak already shows up
 in <code class="docutils literal notranslate"><span class="pre">dcEdge</span></code>.  The shortest sides sit on the same pentagon-heptagon seams as
 the shortest <code class="docutils literal notranslate"><span class="pre">dcEdge</span></code>, but unlike <code class="docutils literal notranslate"><span class="pre">dcEdge</span></code>, their minimum hardly falls as
-the edge count rises: every unified mesh comes out at 0.41 to 0.48.</p>
+the edge count rises: JIGSAW leaves every unified mesh at about 0.37 to
+0.48.  The unified base-mesh step repairs sides below 0.50 before the cull
+(see <a class="reference internal" href="../../../../../users_guide/mesh/tasks/unified/base_mesh.html#users-mesh-unified-base-mesh"><span class="std std-ref">Unified base-mesh tasks</span></a>).</p>
 <p>The Antarctic land-ice ownership mask also includes southern cells that have
 already been removed from the open-ocean cull mask, so the cull workflow
 remains consistent with the remapped topography masks.</p>

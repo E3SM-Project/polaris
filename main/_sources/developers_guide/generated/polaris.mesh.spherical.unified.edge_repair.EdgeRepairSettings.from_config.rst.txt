@@ -1,0 +1,6 @@
+﻿polaris.mesh.spherical.unified.edge\_repair.EdgeRepairSettings.from\_config
+===========================================================================
+
+.. currentmodule:: polaris.mesh.spherical.unified.edge_repair
+
+.. automethod:: EdgeRepairSettings.from_config

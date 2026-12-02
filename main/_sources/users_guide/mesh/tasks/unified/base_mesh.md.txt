@@ -74,6 +74,10 @@ options are:
 - `base_mesh_river_constraints`: whether to pass the river network to JIGSAW
   at all.  The default is `true`.  With `false`, the river products are still
   built, but mesh edges do not follow the rivers.
+- `base_mesh_clip_distance_km`: rivers are clipped this far inland from the
+  coastline.  The base-mesh step also drops any constraint within this
+  distance of the sizing field's effective ocean, which can reach farther
+  inland than the coastline.
 - `base_mesh_simplify_tolerance_km`: used both to simplify individual river
   polylines (see {ref}`users-mesh-unified-river`) and as the snap tolerance
   for merging nearby constraint vertices from different river features.
@@ -84,6 +88,44 @@ options are:
 
 Refinement options are controlled through the `[sizing_field]` section (see
 {ref}`users-mesh-unified-sizing-field`).
+
+## Short-edge repair
+
+JIGSAW occasionally leaves an ocean edge (`dcEdge`) or a sea-ice cell side
+(`dvEdge`) much shorter than the sizing field asks for, and the shortest of
+each sets the ocean or sea-ice time step.  After JIGSAW runs, the
+`base_mesh` step finds them and repairs them locally: short ocean edges are
+collapsed, and the triangles around short cell sides are re-optimized.
+Every node away from a repair keeps its place, so a mesh that needs no
+repair is exactly what JIGSAW wrote.  The log reports the shortest of each
+before and after every round.  If either is still below its floor after
+the last round, the step fails.
+
+The same rounds fix river constraint edges that JIGSAW left non-Delaunay,
+which would fold the MPAS cells on either side.  Each is flipped to the
+other diagonal of its two triangles, which no longer follows the river, and
+the mesh is re-optimized around it like a short cell side.  If one remains
+after the last round, the step fails.
+
+The `[unified_base_mesh]` section controls this:
+
+- `min_dc_edge_abs_ratio` and `min_dv_edge_abs_ratio`: the floors, which
+  must match the options of the same names that the `topo/cull` step checks
+  (see {ref}`e3sm-init-topo-tasks`).
+- `dc_edge_repair_ratio` and `dv_edge_repair_ratio`: edges below these are
+  repaired.  They sit above the floors so the cull's checks keep a margin.
+- `dc_edge_repair_rings` and `dv_edge_repair_rings`: how many rings of
+  nodes around each repair may move.
+- `dv_edge_repair_optm_cost` and `dv_edge_repair_optm_qlim`: JIGSAW's cost
+  function and `qlim` for re-optimizing around short cell sides.
+- `edge_repair_max_rounds`: the maximum number of repair rounds.
+- `edge_repair_ocean_rings`: how many rings of cells beyond the sizing
+  field's ocean also count as ocean.  The cull keeps some coastline cells
+  whose centers the sizing field puts on land.
+
+When a repair is needed, the mesh JIGSAW wrote is kept as
+`mesh_unrepaired.nc`, and each pass leaves its initial mesh, JIGSAW config
+and output beside it.
 
 ## Running a task
 

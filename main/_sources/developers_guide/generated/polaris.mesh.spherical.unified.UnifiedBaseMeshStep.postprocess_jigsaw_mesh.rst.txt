@@ -1,0 +1,6 @@
+﻿polaris.mesh.spherical.unified.UnifiedBaseMeshStep.postprocess\_jigsaw\_mesh
+============================================================================
+
+.. currentmodule:: polaris.mesh.spherical.unified
+
+.. automethod:: UnifiedBaseMeshStep.postprocess_jigsaw_mesh

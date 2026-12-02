@@ -140,14 +140,16 @@
 <dt class="sig sig-object py" id="polaris.tasks.e3sm.init.topo.cull.dc_edge_diagnostics.check_ocean_dc_edge">
 <span class="sig-prename descclassname"><span class="pre">polaris.tasks.e3sm.init.topo.cull.dc_edge_diagnostics.</span></span><span class="sig-name descname"><span class="pre">check_ocean_dc_edge</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ds_base_mesh</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ocean_cull_mask</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ds_sizing</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_ratio</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_ratio</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_abs_ratio</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">logger</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">out_filename</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'ocean_dc_edge_diagnostics.nc'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_clusters</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../../_modules/polaris/tasks/e3sm/init/topo/cull/dc_edge_diagnostics.html#check_ocean_dc_edge"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polaris.tasks.e3sm.init.topo.cull.dc_edge_diagnostics.check_ocean_dc_edge" title="Link to this definition"></a></dt>
 <dd><p>Check that <code class="docutils literal notranslate"><span class="pre">dcEdge</span></code> in the ocean/sea-ice domain stays within
-bounds relative to the local ocean background cell width.</p>
+bounds relative to the local cell width.</p>
 <p>Edges whose two adjacent cells are both kept by the ocean cull mask
 (the interior edges of the future culled ocean mesh) are compared
-against the ocean background cell width sampled from the unified
-sizing field at the edge location.  A diagnostics file with the
-per-edge ratio and violation masks is written, and a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>
-is raised if any ratio falls below <code class="docutils literal notranslate"><span class="pre">min_ratio</span></code> or above
-<code class="docutils literal notranslate"><span class="pre">max_ratio</span></code>.</p>
+against cell widths sampled from the unified sizing field at the edge
+location.  The lower bound is relative to the ocean background cell
+width.  The upper bound is relative to the coarser of the ocean
+background and the final cell width, since the cull may keep cells
+that the sizing field put on land at land resolution.  A diagnostics
+file with the per-edge ratios and violation masks is written, and a
+<code class="docutils literal notranslate"><span class="pre">ValueError</span></code> is raised if any ratio falls out of bounds.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -156,13 +158,13 @@ and <code class="docutils literal notranslate"><span class="pre">cellsOnEdge</sp
 <li><p><strong>ocean_cull_mask</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.DataArray.html#xarray.DataArray" title="(in xarray v2026.9.0)"><em>xarray.DataArray</em></a><em> or </em><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><em>numpy.ndarray</em></a>) – The ocean cull mask on base-mesh cells (1 where cells are
 culled, 0 where they are kept as ocean/sea-ice)</p></li>
 <li><p><strong>ds_sizing</strong> (<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.Dataset.html#xarray.Dataset" title="(in xarray v2026.9.0)"><em>xarray.Dataset</em></a>) – The unified sizing field, with <code class="docutils literal notranslate"><span class="pre">ocean_background_cell_width</span></code>
-(km) on <code class="docutils literal notranslate"><span class="pre">lat</span></code>/<code class="docutils literal notranslate"><span class="pre">lon</span></code> coordinates (degrees)</p></li>
+and <code class="docutils literal notranslate"><span class="pre">cellWidth</span></code> (km) on <code class="docutils literal notranslate"><span class="pre">lat</span></code>/<code class="docutils literal notranslate"><span class="pre">lon</span></code> coordinates (degrees)</p></li>
 <li><p><strong>min_ratio</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – The minimum allowed ratio of <code class="docutils literal notranslate"><span class="pre">dcEdge</span></code> to the <em>local</em> ocean
 background cell width.  This guards against land/river resolution
 leaking into the ocean, which shows up as a locally anomalous
 ratio.</p></li>
-<li><p><strong>max_ratio</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – The maximum allowed ratio of <code class="docutils literal notranslate"><span class="pre">dcEdge</span></code> to the local ocean
-background cell width</p></li>
+<li><p><strong>max_ratio</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – The maximum allowed ratio of <code class="docutils literal notranslate"><span class="pre">dcEdge</span></code> to the coarser of the
+local ocean background and final cell widths</p></li>
 <li><p><strong>min_abs_ratio</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – The minimum allowed ratio of the <em>shortest</em> <code class="docutils literal notranslate"><span class="pre">dcEdge</span></code> anywhere in
 the domain to the <em>finest</em> ocean background cell width anywhere in
 it.  This is the CFL guard: the time step is set by the shortest

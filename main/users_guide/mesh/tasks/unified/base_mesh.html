@@ -205,6 +205,10 @@ options are:</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">base_mesh_river_constraints</span></code>: whether to pass the river network to JIGSAW
 at all.  The default is <code class="docutils literal notranslate"><span class="pre">true</span></code>.  With <code class="docutils literal notranslate"><span class="pre">false</span></code>, the river products are still
 built, but mesh edges do not follow the rivers.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">base_mesh_clip_distance_km</span></code>: rivers are clipped this far inland from the
+coastline.  The base-mesh step also drops any constraint within this
+distance of the sizing field’s effective ocean, which can reach farther
+inland than the coastline.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">base_mesh_simplify_tolerance_km</span></code>: used both to simplify individual river
 polylines (see <a class="reference internal" href="river.html#users-mesh-unified-river"><span class="std std-ref">River-network tasks</span></a>) and as the snap tolerance
 for merging nearby constraint vertices from different river features.
@@ -215,6 +219,42 @@ configs may override it (e.g. 6.25 km for <code class="docutils literal notransl
 </ul>
 <p>Refinement options are controlled through the <code class="docutils literal notranslate"><span class="pre">[sizing_field]</span></code> section (see
 <a class="reference internal" href="sizing_field.html#users-mesh-unified-sizing-field"><span class="std std-ref">Sizing-field tasks</span></a>).</p>
+</section>
+<section id="short-edge-repair">
+<h2>Short-edge repair<a class="headerlink" href="#short-edge-repair" title="Link to this heading"></a></h2>
+<p>JIGSAW occasionally leaves an ocean edge (<code class="docutils literal notranslate"><span class="pre">dcEdge</span></code>) or a sea-ice cell side
+(<code class="docutils literal notranslate"><span class="pre">dvEdge</span></code>) much shorter than the sizing field asks for, and the shortest of
+each sets the ocean or sea-ice time step.  After JIGSAW runs, the
+<code class="docutils literal notranslate"><span class="pre">base_mesh</span></code> step finds them and repairs them locally: short ocean edges are
+collapsed, and the triangles around short cell sides are re-optimized.
+Every node away from a repair keeps its place, so a mesh that needs no
+repair is exactly what JIGSAW wrote.  The log reports the shortest of each
+before and after every round.  If either is still below its floor after
+the last round, the step fails.</p>
+<p>The same rounds fix river constraint edges that JIGSAW left non-Delaunay,
+which would fold the MPAS cells on either side.  Each is flipped to the
+other diagonal of its two triangles, which no longer follows the river, and
+the mesh is re-optimized around it like a short cell side.  If one remains
+after the last round, the step fails.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">[unified_base_mesh]</span></code> section controls this:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">min_dc_edge_abs_ratio</span></code> and <code class="docutils literal notranslate"><span class="pre">min_dv_edge_abs_ratio</span></code>: the floors, which
+must match the options of the same names that the <code class="docutils literal notranslate"><span class="pre">topo/cull</span></code> step checks
+(see <a class="reference internal" href="../../../e3sm/init/tasks/topo.html#e3sm-init-topo-tasks"><span class="std std-ref">Topography Tasks</span></a>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">dc_edge_repair_ratio</span></code> and <code class="docutils literal notranslate"><span class="pre">dv_edge_repair_ratio</span></code>: edges below these are
+repaired.  They sit above the floors so the cull’s checks keep a margin.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">dc_edge_repair_rings</span></code> and <code class="docutils literal notranslate"><span class="pre">dv_edge_repair_rings</span></code>: how many rings of
+nodes around each repair may move.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">dv_edge_repair_optm_cost</span></code> and <code class="docutils literal notranslate"><span class="pre">dv_edge_repair_optm_qlim</span></code>: JIGSAW’s cost
+function and <code class="docutils literal notranslate"><span class="pre">qlim</span></code> for re-optimizing around short cell sides.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">edge_repair_max_rounds</span></code>: the maximum number of repair rounds.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">edge_repair_ocean_rings</span></code>: how many rings of cells beyond the sizing
+field’s ocean also count as ocean.  The cull keeps some coastline cells
+whose centers the sizing field puts on land.</p></li>
+</ul>
+<p>When a repair is needed, the mesh JIGSAW wrote is kept as
+<code class="docutils literal notranslate"><span class="pre">mesh_unrepaired.nc</span></code>, and each pass leaves its initial mesh, JIGSAW config
+and output beside it.</p>
 </section>
 <section id="running-a-task">
 <h2>Running a task<a class="headerlink" href="#running-a-task" title="Link to this heading"></a></h2>

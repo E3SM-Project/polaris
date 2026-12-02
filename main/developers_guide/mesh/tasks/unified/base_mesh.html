@@ -181,15 +181,25 @@ value, so the full variable-resolution field drives the mesh generation.</p>
 <p><code class="docutils literal notranslate"><span class="pre">UnifiedBaseMeshStep.make_jigsaw_mesh()</span></code> overrides the parent class to
 additionally pass <code class="docutils literal notranslate"><span class="pre">clipped_river_network.geojson</span></code> to JIGSAW as polyline
 geometric constraints, ensuring that mesh edges align with retained river
-centerlines.  If <code class="docutils literal notranslate"><span class="pre">base_mesh_river_constraints</span></code> in <code class="docutils literal notranslate"><span class="pre">[river_network]</span></code> is
-false, it passes JIGSAW the same unconstrained ellipsoid geometry as the
-parent class instead.</p>
+centerlines.  It leaves out constraint edges with a node in or within
+<code class="docutils literal notranslate"><span class="pre">base_mesh_clip_distance_km</span></code> of the sizing field’s <code class="docutils literal notranslate"><span class="pre">effective_ocean_mask</span></code>
+(<code class="docutils literal notranslate"><span class="pre">_drop_constraints_near_ocean</span></code>), since JIGSAW cannot move constraint nodes
+to fix short edges next to the ocean.  If <code class="docutils literal notranslate"><span class="pre">base_mesh_river_constraints</span></code> in
+<code class="docutils literal notranslate"><span class="pre">[river_network]</span></code> is false, it passes JIGSAW the same unconstrained
+ellipsoid geometry as the parent class instead.</p>
 <p>The snap tolerance used to pre-process these constraints is read directly from
 the <code class="docutils literal notranslate"><span class="pre">base_mesh_simplify_tolerance_km</span></code> option in the <code class="docutils literal notranslate"><span class="pre">[river_network]</span></code> config
 section (no fallback).  Using the full simplify tolerance (rather than a
 fraction of it) ensures that constraint vertices closer than the mesh’s
 spatial resolution are merged before reaching JIGSAW, preventing thin-sliver
 Delaunay triangles that would otherwise produce degenerate MPAS cell polygons.</p>
+<p><code class="docutils literal notranslate"><span class="pre">UnifiedBaseMeshStep.postprocess_jigsaw_mesh()</span></code> runs after JIGSAW and before
+the triangulation becomes an MPAS mesh.  It calls
+<a class="reference internal" href="../../../generated/polaris.mesh.spherical.unified.edge_repair.repair_short_edges.html#polaris.mesh.spherical.unified.edge_repair.repair_short_edges" title="polaris.mesh.spherical.unified.edge_repair.repair_short_edges"><code class="xref py py-func docutils literal notranslate"><span class="pre">polaris.mesh.spherical.unified.edge_repair.repair_short_edges()</span></code></a>,
+which checks the shortest ocean <code class="docutils literal notranslate"><span class="pre">dcEdge</span></code> and sea-ice <code class="docutils literal notranslate"><span class="pre">dvEdge</span></code> against the
+floors the cull uses and repairs short ones locally, re-running JIGSAW’s
+optimizer with every node away from a repair pinned.  The design is in the
+<a class="reference internal" href="../../../../design_docs/unified_mesh_edge_repair.html"><span class="std std-doc">edge repair design document</span></a>.</p>
 </section>
 <section id="steps-py-and-viz-py-task-layer">
 <h3><code class="docutils literal notranslate"><span class="pre">steps.py</span></code> and <code class="docutils literal notranslate"><span class="pre">viz.py</span></code> (task layer)<a class="headerlink" href="#steps-py-and-viz-py-task-layer" title="Link to this heading"></a></h3>

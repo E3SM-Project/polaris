@@ -1,0 +1,668 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unified Mesh: Repairing Short Ocean and Sea-Ice Edges After JIGSAW</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=a8da1a53"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Vector Reconstruction at MPAS Cell Centers" href="vector_reconstruction.html" />
+    <link rel="prev" title="Unified Mesh: Raising the dcEdge Floor in the Ocean/Sea-Ice Domain" href="unified_mesh_dc_edge_noise.html" />
+    <link href="../_static/style.css" rel="stylesheet" type="text/css">
+
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            Polaris
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">User's guide</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../users_guide/quick_start.html">Quick Start for Users</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../users_guide/tasks.html">Tasks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../users_guide/config_files.html">Config Files</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../users_guide/suites.html">Suites</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../users_guide/mesh/index.html">Mesh component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../users_guide/e3sm/init/index.html">E3SM Initial Condition Component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../users_guide/landice/index.html">Land-ice component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../users_guide/ocean/index.html">Ocean component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../users_guide/seaice/index.html">Sea ice component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../users_guide/machines/index.html">Machines</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Developer's guide</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/quick_start.html">Quick Start for Developers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/overview.html">Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/command_line.html">Command-line interface</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/organization/index.html">Organization of Tasks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/e3sm/init/index.html">E3SM initial condition (e3sm/init) component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/mesh/index.html">Mesh component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/landice/index.html">Land-ice component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/ocean/index.html">Ocean component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/seaice/index.html">Sea ice component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/framework/index.html">Framework</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/machines/index.html">Machines</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/benchmarking.html">Benchmarking a branch against a baseline</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/omega_pr_testing.html">Testing an Omega pull request</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/polaris_update_testing.html">Testing a Polaris version update</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/troubleshooting.html">Troubleshooting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/docs.html">Documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/building_docs.html">Building the Documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/building_docs.html#previewing-the-documentation">Previewing the Documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/conda_vs_spack.html">How Conda and Spack Work Together in Polaris</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/updating_conda.html">Updating Deployment Dependencies</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/updating_spack/index.html">Updating Shared Spack Environments</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/api.html">API reference</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">Design Documents</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="e3sm_init_component_inputs.html">E3SM Init Component Inputs</a></li>
+<li class="toctree-l2"><a class="reference internal" href="global_ocean_dynamic_adjustment.html">Global Ocean Dynamic Adjustment</a></li>
+<li class="toctree-l2"><a class="reference internal" href="global_ocean_forward.html">Global Ocean Forward Runs</a></li>
+<li class="toctree-l2"><a class="reference internal" href="global_ocean_init.html">Realistic Ocean Initial Conditions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="horiz_press_grad_hydrostatic_consistency.html">Discrete Hydrostatic Consistency in <code class="docutils literal notranslate"><span class="pre">horiz_press_grad</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="horiz_press_grad_reference.html">Reworked HPG Reference Solution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="land_locked_cells.html">Land-Locked Cells in the Ocean and Sea-Ice Domains</a></li>
+<li class="toctree-l2"><a class="reference internal" href="landice_component.html">Landice Component</a></li>
+<li class="toctree-l2"><a class="reference internal" href="mixed_layer_eddies.html">Mixed-Layer Eddies Task</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ocean_analysis.html">Ocean Analysis in Polaris</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ocean_analysis_initial.html">Initial Omega Analysis Capabilities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ocean_analysis_regional_moc.html">Regional Overturning Circulation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="omega_pr_testing.html">Omega Pull Request Testing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="overflow_nonlinear_eos.html">EOS and Vertical-Coordinate Variants of the Overflow Tasks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="polaris_update_testing.html">Polaris Version Update Testing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pstar_init.html">P-Star Coordinate and Tracer Initialization</a></li>
+<li class="toctree-l2"><a class="reference internal" href="shared_steps.html">Shared steps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="suite_results_file.html">Machine-Readable Suite Results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="task_parallel_analysis_steps.html">Task-Parallel-Safe Analysis Steps in Polaris</a></li>
+<li class="toctree-l2"><a class="reference internal" href="task_parallelism.html">Task Parallelism in Polaris</a></li>
+<li class="toctree-l2"><a class="reference internal" href="task_parallelism_phase_a.html">Task Parallelism Phase A: Placement</a></li>
+<li class="toctree-l2"><a class="reference internal" href="task_parallelism_phase_b.html">Task Parallelism Phase B: Concurrency</a></li>
+<li class="toctree-l2"><a class="reference internal" href="task_parallelism_phase_c.html">Task Parallelism Phase C: Python Worker Pool</a></li>
+<li class="toctree-l2"><a class="reference internal" href="task_parallelism_phase_d.html">Task Parallelism Phase D: Coexistence and Elasticity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="unified_base_mesh.html">Unified Mesh: Global Base Mesh Workflow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="unified_mesh_prepare_coastline.html">Unified Mesh: Coastline Preparation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="unified_mesh_prepare_river_network.html">Unified Mesh: River Network Preparation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="unified_mesh_build_sizing_field.html">Unified Mesh: Sizing-Field Construction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="unified_mesh_create_base_mesh.html">Unified Mesh: Base-Mesh Creation and Downstream Integration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="unified_mesh_cull_leak.html">Unified Mesh: Fixing Resolution Leakage into the Ocean/Sea-Ice Domain</a></li>
+<li class="toctree-l2"><a class="reference internal" href="unified_mesh_dc_edge_noise.html">Unified Mesh: Raising the dcEdge Floor in the Ocean/Sea-Ice Domain</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Unified Mesh: Repairing Short Ocean and Sea-Ice Edges After JIGSAW</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#summary">Summary</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#diagnosis">Diagnosis</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#requirements">Requirements</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#requirement-every-unified-base-mesh-meets-the-ocean-and-sea-ice-floors">Requirement: Every unified base mesh meets the ocean and sea-ice floors</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#requirement-a-mesh-that-cannot-meet-a-floor-fails-at-the-base-mesh-stage">Requirement: A mesh that cannot meet a floor fails at the base-mesh stage</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#requirement-repairs-are-local">Requirement: Repairs are local</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#requirement-the-cost-is-small">Requirement: The cost is small</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#algorithm-design">Algorithm Design</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#algorithm-design-every-unified-base-mesh-meets-the-ocean-and-sea-ice-floors">Algorithm Design: Every unified base mesh meets the ocean and sea-ice floors</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#algorithm-design-a-mesh-that-cannot-meet-a-floor-fails-at-the-base-mesh-stage">Algorithm Design: A mesh that cannot meet a floor fails at the base-mesh stage</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#algorithm-design-repairs-are-local">Algorithm Design: Repairs are local</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#algorithm-design-river-constraints-stay-clear-of-the-effective-ocean">Algorithm Design: River constraints stay clear of the effective ocean</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#algorithm-design-non-delaunay-river-constraints-are-flipped">Algorithm Design: Non-Delaunay river constraints are flipped</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#algorithm-design-the-cost-is-small">Algorithm Design: The cost is small</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#implementation">Implementation</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#implementation-every-unified-base-mesh-meets-the-ocean-and-sea-ice-floors">Implementation: Every unified base mesh meets the ocean and sea-ice floors</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#implementation-a-mesh-that-cannot-meet-a-floor-fails-at-the-base-mesh-stage">Implementation: A mesh that cannot meet a floor fails at the base-mesh stage</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#implementation-repairs-are-local">Implementation: Repairs are local</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#implementation-the-cost-is-small">Implementation: The cost is small</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#testing">Testing</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#testing-and-validation-every-unified-base-mesh-meets-the-ocean-and-sea-ice-floors">Testing and Validation: Every unified base mesh meets the ocean and sea-ice floors</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#testing-and-validation-a-mesh-that-cannot-meet-a-floor-fails-at-the-base-mesh-stage">Testing and Validation: A mesh that cannot meet a floor fails at the base-mesh stage</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#testing-and-validation-repairs-are-local">Testing and Validation: Repairs are local</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#testing-and-validation-the-cost-is-small">Testing and Validation: The cost is small</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#decisions">Decisions</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="vector_reconstruction.html">Vector Reconstruction at MPAS Cell Centers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="woa23_start_month.html">WOA23 Hydrography for Any Start Month</a></li>
+<li class="toctree-l2"><a class="reference internal" href="template.html">Template</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/dev_mali_pr_on_perlmutter.html">Developer Tutorial: Running the <code class="docutils literal notranslate"><span class="pre">mali_pr</span></code> Suite on Perlmutter</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/dev_add_category_of_tasks/index.html">Developer Tutorial: Adding a New Category of Tasks</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Glossary</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../glossary.html">Glossary</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">Polaris</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Design Documents</a></li>
+      <li class="breadcrumb-item active">Unified Mesh: Repairing Short Ocean and Sea-Ice Edges After JIGSAW</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/design_docs/unified_mesh_edge_repair.md.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section class="tex2jax_ignore mathjax_ignore" id="unified-mesh-repairing-short-ocean-and-sea-ice-edges-after-jigsaw">
+<h1>Unified Mesh: Repairing Short Ocean and Sea-Ice Edges After JIGSAW<a class="headerlink" href="#unified-mesh-repairing-short-ocean-and-sea-ice-edges-after-jigsaw" title="Link to this heading"></a></h1>
+<p>date: 2026/11/30</p>
+<p>Contributors:</p>
+<ul class="simple">
+<li><p>Xylar Asay-Davis</p></li>
+<li><p>Claude</p></li>
+</ul>
+<section id="summary">
+<h2>Summary<a class="headerlink" href="#summary" title="Link to this heading"></a></h2>
+<p>Two lengths set the forward-run time steps on a unified mesh: the shortest
+edge between two ocean cells (<code class="docutils literal notranslate"><span class="pre">dcEdge</span></code>) for the ocean, and the shortest cell
+side in the sea-ice domain (<code class="docutils literal notranslate"><span class="pre">dvEdge</span></code>) for sea ice on its B-grid. The
+<code class="docutils literal notranslate"><span class="pre">topo/cull</span></code> step guards both against floors relative to the finest ocean
+background (<a class="reference internal" href="unified_mesh_dc_edge_noise.html"><span class="std std-doc">dcEdge noise design</span></a>). About a
+quarter of <code class="docutils literal notranslate"><span class="pre">u-oi30-lr10</span></code> base meshes fail the <code class="docutils literal notranslate"><span class="pre">dcEdge</span></code> floor, and which
+ones depends only on the mesh JIGSAW happens to produce on a given machine
+and thread count
+(<a class="reference external" href="https://github.com/E3SM-Project/polaris/issues/918">#918</a>). The <code class="docutils literal notranslate"><span class="pre">dvEdge</span></code>
+floor, 0.35, passes, but only because it sits below the 0.37 to 0.48 that
+JIGSAW leaves.</p>
+<p>This design adds a check and a local repair to the unified base-mesh step,
+right after JIGSAW. Short ocean edges are collapsed, and the triangles
+around short sea-ice cell sides are re-optimized with a cost that sees
+them. Every node away from a repair is pinned, so JIGSAW re-optimizes only
+the few cells around each one. A mesh that still fails a floor stops the
+workflow with an error that locates the defect.</p>
+<p>Success means every unified base mesh passes the cull’s floors on every
+machine, without lowering the <code class="docutils literal notranslate"><span class="pre">dcEdge</span></code> floor, removing the river
+constraints or changing JIGSAW. The <code class="docutils literal notranslate"><span class="pre">dvEdge</span></code> floor rises from 0.35 to 0.45,
+and the shortest sea-ice cell side from about 0.40 to 0.50. A mesh that
+needs no repair is unchanged.</p>
+</section>
+<section id="diagnosis">
+<h2>Diagnosis<a class="headerlink" href="#diagnosis" title="Link to this heading"></a></h2>
+<p>Short <code class="docutils literal notranslate"><span class="pre">dcEdge</span></code> sit in small compressed patches, usually two adjacent
+pentagons. In the worst mesh screened, the patch is 2,066 km from the
+nearest river constraint, and every edge at both endpoints of the short
+edge is 0.64 to 0.85 of h. Short <code class="docutils literal notranslate"><span class="pre">dvEdge</span></code> come from two triangles whose
+opposite angles add up to nearly 180 degrees, which puts their
+circumcenters, the ends of the cell side, close together. Almost all of
+them touch a pentagon or heptagon.</p>
+<blockquote>
+<div><p><strong>Rationale.</strong> JIGSAW’s optimizer activates a node only when it moved
+recently or an adjacent triangle scores at or below <code class="docutils literal notranslate"><span class="pre">optm_qlim</span></code> on its
+cost function. Every triangle around the failing <code class="docutils literal notranslate"><span class="pre">dcEdge</span></code> scores 0.938 or
+more against a <code class="docutils literal notranslate"><span class="pre">qlim</span></code> of 0.9375 on the default, shape-only <code class="docutils literal notranslate"><span class="pre">area-len</span></code>
+cost, so the patch is never activated. The optimizer’s edge collapse
+(“zip”) does compare edge length with h, but it only visits triangles
+with a recently moved node, so it never sees the patch either. The two
+triangles around a short <code class="docutils literal notranslate"><span class="pre">dvEdge</span></code> also score above <code class="docutils literal notranslate"><span class="pre">qlim</span></code> on <code class="docutils literal notranslate"><span class="pre">area-len</span></code>,
+which does not penalize the large angle pair.</p>
+<p>River constraints make short <code class="docutils literal notranslate"><span class="pre">dcEdge</span></code> more common without being near
+them. With constraints, about 6 of 26 <code class="docutils literal notranslate"><span class="pre">u-oi30-lr10</span></code> meshes fail the
+floor; without, none of 15. A mesh without constraints also has about a
+quarter fewer pentagons and heptagons in the ocean. Removing the
+constraints is a separate question about what they buy the river model.</p>
+</div></blockquote>
+</section>
+<section id="requirements">
+<h2>Requirements<a class="headerlink" href="#requirements" title="Link to this heading"></a></h2>
+<section id="requirement-every-unified-base-mesh-meets-the-ocean-and-sea-ice-floors">
+<h3>Requirement: Every unified base mesh meets the ocean and sea-ice floors<a class="headerlink" href="#requirement-every-unified-base-mesh-meets-the-ocean-and-sea-ice-floors" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/30</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>The shortest edge between two ocean cells of a unified base mesh shall be
+at least the cull’s <code class="docutils literal notranslate"><span class="pre">dcEdge</span></code> floor, 0.70 of the finest ocean background
+resolution. The shortest cell side in the sea-ice domain shall be at least
+the cull’s <code class="docutils literal notranslate"><span class="pre">dvEdge</span></code> floor, 0.45 of the side of a regular hexagon at the
+finest ocean background. Both shall hold on every supported machine and
+thread count, without lowering the <code class="docutils literal notranslate"><span class="pre">dcEdge</span></code> floor.</p>
+</section>
+<section id="requirement-a-mesh-that-cannot-meet-a-floor-fails-at-the-base-mesh-stage">
+<h3>Requirement: A mesh that cannot meet a floor fails at the base-mesh stage<a class="headerlink" href="#requirement-a-mesh-that-cannot-meet-a-floor-fails-at-the-base-mesh-stage" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/30</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>If the base-mesh step cannot bring the shortest ocean edge or sea-ice cell
+side up to its floor, it shall stop with an error naming the length, its
+location and the floor. It shall not try a different mesh in its place.</p>
+</section>
+<section id="requirement-repairs-are-local">
+<h3>Requirement: Repairs are local<a class="headerlink" href="#requirement-repairs-are-local" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/30</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>Cells away from a repaired defect shall be unchanged, and so shall the
+mesh’s alignment with the river network. A mesh with no edge below either
+repair threshold shall be identical to the mesh the workflow produced
+before this design.</p>
+</section>
+<section id="requirement-the-cost-is-small">
+<h3>Requirement: The cost is small<a class="headerlink" href="#requirement-the-cost-is-small" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/30</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>A repair shall cost much less than generating the mesh again.</p>
+</section>
+</section>
+<section id="algorithm-design">
+<h2>Algorithm Design<a class="headerlink" href="#algorithm-design" title="Link to this heading"></a></h2>
+<section id="algorithm-design-every-unified-base-mesh-meets-the-ocean-and-sea-ice-floors">
+<h3>Algorithm Design: Every unified base mesh meets the ocean and sea-ice floors<a class="headerlink" href="#algorithm-design-every-unified-base-mesh-meets-the-ocean-and-sea-ice-floors" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/30</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>The check runs on JIGSAW’s triangulation. Its edges are the MPAS <code class="docutils literal notranslate"><span class="pre">dcEdge</span></code>,
+and the arcs between the spherical circumcenters of each edge’s two
+triangles are the MPAS <code class="docutils literal notranslate"><span class="pre">dvEdge</span></code>. An ocean node is in the sizing field’s
+<code class="docutils literal notranslate"><span class="pre">effective_ocean_mask</span></code> or a neighbor of a node that is. An ocean edge has
+both nodes in the ocean. A sea-ice edge has at least one, as a coastline
+cell side does. The <code class="docutils literal notranslate"><span class="pre">dcEdge</span></code> ratio is the edge length over the
+finest <code class="docutils literal notranslate"><span class="pre">ocean_background_cell_width</span></code> at the midpoints of ocean edges. The
+<code class="docutils literal notranslate"><span class="pre">dvEdge</span></code> ratio is the cell side over the side of a regular hexagon,
+<code class="docutils literal notranslate"><span class="pre">background</span> <span class="pre">/</span> <span class="pre">sqrt(3)</span></code>, at the finest background of sea-ice edges. These
+are the quantities the cull checks.</p>
+<p>Each round repairs <code class="docutils literal notranslate"><span class="pre">dcEdge</span></code>, then <code class="docutils literal notranslate"><span class="pre">dvEdge</span></code>:</p>
+<ol class="arabic simple">
+<li><p>Collapse ocean edges with a <code class="docutils literal notranslate"><span class="pre">dcEdge</span></code> ratio below 0.75 to their
+midpoints, shortest first. Skip an edge that touches the one-ring of an
+earlier collapse in the same round, or whose collapse would not leave a
+valid triangulation. Leave free the nodes within 3 rings of a collapse.
+Run JIGSAW’s optimizer with the original settings.</p></li>
+<li><p>Leave free the nodes within 2 rings of the four nodes around each
+sea-ice edge with a <code class="docutils literal notranslate"><span class="pre">dvEdge</span></code> ratio below 0.50. Run JIGSAW’s optimizer
+with the <code class="docutils literal notranslate"><span class="pre">skew-cos</span></code> cost and a <code class="docutils literal notranslate"><span class="pre">qlim</span></code> of 0.97.</p></li>
+</ol>
+<p>Both passes pin every other node and every node on a river constraint, and
+run JIGSAW with mesh generation off (<code class="docutils literal notranslate"><span class="pre">MESH_ITER=0</span></code>) from the current mesh.
+Rounds repeat until no edge is below either threshold, or for at most 3
+rounds.</p>
+<blockquote>
+<div><p><strong>Rationale.</strong> The cull decides which cells are ocean from the
+topography remapped to the mesh, and keeps some coastline cells whose
+centers the sizing field puts on land. On all five unified meshes, those
+cells were neighbors of a sizing-field ocean node and no farther, and
+one of them had a sea-ice cell side of 0.437 that the sizing-field mask
+alone missed (Testing).</p>
+<p>The collapse is the zip JIGSAW would have done had it
+visited the patch. The resulting triangles are badly shaped, so JIGSAW
+activates them and its optimizer, flips, zips and splits finish the job.
+<code class="docutils literal notranslate"><span class="pre">skew-cos</span></code> penalizes the large angle pair behind a short cell side, and a
+<code class="docutils literal notranslate"><span class="pre">qlim</span></code> of 0.97 activates the triangles the original optimization left
+alone. Used on the whole mesh, that setting shortens <code class="docutils literal notranslate"><span class="pre">dcEdge</span></code> enough to
+fail the floor in 2 of 10 meshes; confined to small patches, it does not
+(Testing). Each threshold sits above its floor so that the cull’s check
+keeps a margin. JIGSAW pins any node whose <code class="docutils literal notranslate"><span class="pre">IDtag</span></code> is negative in an
+initial mesh, and pins both nodes of every constraint edge.</p>
+</div></blockquote>
+</section>
+<section id="algorithm-design-a-mesh-that-cannot-meet-a-floor-fails-at-the-base-mesh-stage">
+<h3>Algorithm Design: A mesh that cannot meet a floor fails at the base-mesh stage<a class="headerlink" href="#algorithm-design-a-mesh-that-cannot-meet-a-floor-fails-at-the-base-mesh-stage" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/30</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>After the last round, the step raises an error if the shortest ocean
+<code class="docutils literal notranslate"><span class="pre">dcEdge</span></code> is below 0.70 or the shortest sea-ice <code class="docutils literal notranslate"><span class="pre">dvEdge</span></code> below 0.45. An edge
+between a floor and its repair threshold is logged and accepted.</p>
+</section>
+<section id="algorithm-design-repairs-are-local">
+<h3>Algorithm Design: Repairs are local<a class="headerlink" href="#algorithm-design-repairs-are-local" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/30</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>Only the free nodes can move. A collapse never moves a node on a river
+constraint: if one end of the edge is on a constraint, the edge collapses
+onto that node, and an edge with both ends on constraints is not
+collapsed. When no edge is below either threshold, JIGSAW is not run again
+and the mesh file is left as it was.</p>
+</section>
+<section id="algorithm-design-river-constraints-stay-clear-of-the-effective-ocean">
+<h3>Algorithm Design: River constraints stay clear of the effective ocean<a class="headerlink" href="#algorithm-design-river-constraints-stay-clear-of-the-effective-ocean" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/12/01</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>Before JIGSAW runs, the base-mesh step drops every river constraint edge
+with a node in the sizing field’s effective ocean or within
+<code class="docutils literal notranslate"><span class="pre">base_mesh_clip_distance_km</span></code> of it.</p>
+<blockquote>
+<div><p><strong>Rationale.</strong> The river clip measures that distance from the fine-scale
+coastline, but the effective ocean can reach farther inland. With
+<code class="docutils literal notranslate"><span class="pre">drainage_area_multiplier</span> <span class="pre">=</span> <span class="pre">10</span></code> on <code class="docutils literal notranslate"><span class="pre">u-oi6to18-lr12p5</span></code>, a river came within
+about 12 km of such ocean in Mauritania, and the repair could not move its
+pinned nodes past a <code class="docutils literal notranslate"><span class="pre">dvEdge</span></code> ratio of 0.400. Dropping these edges removes
+0.4% of that mesh’s constraints. The river clip cannot use the effective
+ocean, because the sizing field is built from the clipped rivers.</p>
+</div></blockquote>
+</section>
+<section id="algorithm-design-non-delaunay-river-constraints-are-flipped">
+<h3>Algorithm Design: Non-Delaunay river constraints are flipped<a class="headerlink" href="#algorithm-design-non-delaunay-river-constraints-are-flipped" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/12/01</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>Each round first finds river constraint edges that are not Delaunay: the
+node opposite the edge in one triangle is inside the other triangle’s
+circumcircle. Each is flipped to the other diagonal of its two triangles,
+which is not a constraint, unless the two triangles do not form a convex
+quadrilateral or touch another flip. The mesh is then re-optimized around
+each flip with the same free rings as a <code class="docutils literal notranslate"><span class="pre">dvEdge</span></code> repair. The step fails if
+any remain after the last round.</p>
+<blockquote>
+<div><p><strong>Rationale.</strong> JIGSAW cannot flip a constraint edge or move its nodes.
+Across a non-Delaunay edge the two circumcenters are on the wrong sides
+of each other, so the MPAS cells on either side fold, and the MPAS mesh
+converter writes a cell that neighbors itself. With
+<code class="docutils literal notranslate"><span class="pre">drainage_area_multiplier</span> <span class="pre">=</span> <span class="pre">10</span></code> on <code class="docutils literal notranslate"><span class="pre">u-oi6to18-lr12p5</span></code>, one such edge, on
+a river in Somalia, failed the base mesh’s polygon check. A flip gives up
+river alignment along one edge.</p>
+</div></blockquote>
+</section>
+<section id="algorithm-design-the-cost-is-small">
+<h3>Algorithm Design: The cost is small<a class="headerlink" href="#algorithm-design-the-cost-is-small" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/30</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>Each optimize-only pass reads and writes the whole mesh but moves only the
+free nodes. On <code class="docutils literal notranslate"><span class="pre">u-oi30-lr10</span></code> (1.9 million nodes, 16 threads) a pass takes
+about 18 s, and on <code class="docutils literal notranslate"><span class="pre">u-oi6to18-lr25</span></code> (4.5 million nodes) about 40 s, against
+about 250 s and 500 s to generate those meshes.</p>
+</section>
+</section>
+<section id="implementation">
+<h2>Implementation<a class="headerlink" href="#implementation" title="Link to this heading"></a></h2>
+<section id="implementation-every-unified-base-mesh-meets-the-ocean-and-sea-ice-floors">
+<h3>Implementation: Every unified base mesh meets the ocean and sea-ice floors<a class="headerlink" href="#implementation-every-unified-base-mesh-meets-the-ocean-and-sea-ice-floors" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/30</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<ul class="simple">
+<li><p>A new module, <code class="docutils literal notranslate"><span class="pre">polaris/mesh/spherical/unified/edge_repair.py</span></code>, holds the
+measurement, the collapse, the pinning and the repair loop.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">QuasiUniformSphericalMeshStep.run()</span></code> gains a <code class="docutils literal notranslate"><span class="pre">postprocess_jigsaw_mesh()</span></code>
+hook between JIGSAW and the MPAS conversion, a no-op by default.
+<code class="docutils literal notranslate"><span class="pre">UnifiedBaseMeshStep</span></code> overrides it to run the repair, passing the step’s
+JIGSAW options so every pass uses the original run’s geometry, sizing
+field and thread count.</p></li>
+<li><p>A new <code class="docutils literal notranslate"><span class="pre">[unified_base_mesh]</span></code> section in <code class="docutils literal notranslate"><span class="pre">unified_mesh.cfg</span></code> holds the two
+floors, <code class="docutils literal notranslate"><span class="pre">min_dc_edge_abs_ratio</span></code> (0.70) and <code class="docutils literal notranslate"><span class="pre">min_dv_edge_abs_ratio</span></code>
+(0.45); the repair thresholds, <code class="docutils literal notranslate"><span class="pre">dc_edge_repair_ratio</span></code> (0.75) and
+<code class="docutils literal notranslate"><span class="pre">dv_edge_repair_ratio</span></code> (0.50); the rings, <code class="docutils literal notranslate"><span class="pre">dc_edge_repair_rings</span></code> (3) and
+<code class="docutils literal notranslate"><span class="pre">dv_edge_repair_rings</span></code> (2); the <code class="docutils literal notranslate"><span class="pre">dvEdge</span></code> optimizer settings,
+<code class="docutils literal notranslate"><span class="pre">dv_edge_repair_optm_cost</span></code> (<code class="docutils literal notranslate"><span class="pre">skew-cos</span></code>) and <code class="docutils literal notranslate"><span class="pre">dv_edge_repair_optm_qlim</span></code>
+(0.97); <code class="docutils literal notranslate"><span class="pre">edge_repair_max_rounds</span></code> (3); and <code class="docutils literal notranslate"><span class="pre">edge_repair_ocean_rings</span></code>
+(1), the rings of nodes beyond the sizing field’s ocean that count as
+ocean.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">[cull_mesh]</span></code> <code class="docutils literal notranslate"><span class="pre">min_dv_edge_abs_ratio</span></code> rises from 0.35 to 0.45. Both
+floors must match the cull’s options of the same names.</p></li>
+</ul>
+</section>
+<section id="implementation-a-mesh-that-cannot-meet-a-floor-fails-at-the-base-mesh-stage">
+<h3>Implementation: A mesh that cannot meet a floor fails at the base-mesh stage<a class="headerlink" href="#implementation-a-mesh-that-cannot-meet-a-floor-fails-at-the-base-mesh-stage" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/30</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>The step logs the shortest ocean <code class="docutils literal notranslate"><span class="pre">dcEdge</span></code> and sea-ice <code class="docutils literal notranslate"><span class="pre">dvEdge</span></code> before and
+after each round. The error gives each failing length, its ratio, latitude
+and longitude.</p>
+</section>
+<section id="implementation-repairs-are-local">
+<h3>Implementation: Repairs are local<a class="headerlink" href="#implementation-repairs-are-local" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/30</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>Each pass writes its initial mesh, JIGSAW config, log and output beside the
+original mesh, as <code class="docutils literal notranslate"><span class="pre">mesh_repair_&lt;round&gt;_&lt;dc|dv&gt;_init.nc</span></code>,
+<code class="docutils literal notranslate"><span class="pre">opts_repair_&lt;round&gt;_&lt;dc|dv&gt;.jig</span></code> and <code class="docutils literal notranslate"><span class="pre">mesh_repair_&lt;round&gt;_&lt;dc|dv&gt;.nc</span></code>.
+The unrepaired mesh is kept as <code class="docutils literal notranslate"><span class="pre">mesh_unrepaired.nc</span></code>, and the repaired mesh
+takes the original mesh’s name, so the MPAS conversion is unchanged.</p>
+</section>
+<section id="implementation-the-cost-is-small">
+<h3>Implementation: The cost is small<a class="headerlink" href="#implementation-the-cost-is-small" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/30</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>The step logs each pass’s JIGSAW wall time.</p>
+</section>
+</section>
+<section id="testing">
+<h2>Testing<a class="headerlink" href="#testing" title="Link to this heading"></a></h2>
+<section id="testing-and-validation-every-unified-base-mesh-meets-the-ocean-and-sea-ice-floors">
+<h3>Testing and Validation: Every unified base mesh meets the ocean and sea-ice floors<a class="headerlink" href="#testing-and-validation-every-unified-base-mesh-meets-the-ocean-and-sea-ice-floors" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/30</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>Unit tests build a small JIGSAW mesh, plant a short edge or a short cell
+side, and check that the repair lifts it above the floor. Another checks
+the measured <code class="docutils literal notranslate"><span class="pre">dvEdge</span></code> against SciPy’s spherical Voronoi diagram, and
+another that every unified mesh’s floors match the cull’s. Integration
+validation rebuilds the unified meshes on several machines and checks that
+the cull’s guards pass.</p>
+<p>A screen on existing JIGSAW meshes from Chrysalis repaired <code class="docutils literal notranslate"><span class="pre">dcEdge</span></code> with
+the settings above:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>meshes</p></th>
+<th class="head"><p>edges collapsed per mesh</p></th>
+<th class="head"><p>shortest <code class="docutils literal notranslate"><span class="pre">dcEdge</span></code> ratio, before</p></th>
+<th class="head"><p>after</p></th>
+<th class="head"><p>rounds</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>4 failing or near-miss <code class="docutils literal notranslate"><span class="pre">u-oi30-lr10</span></code></p></td>
+<td><p>1 to 8</p></td>
+<td><p>0.586 to 0.709</p></td>
+<td><p>0.750 to 0.779</p></td>
+<td><p>1</p></td>
+</tr>
+<tr class="row-odd"><td><p>10 <code class="docutils literal notranslate"><span class="pre">u-oi30-lr10</span></code>, threshold 0.80</p></td>
+<td><p>23 to 41</p></td>
+<td><p>0.643 to 0.784</p></td>
+<td><p>0.800 to 0.801</p></td>
+<td><p>1 to 2</p></td>
+</tr>
+</tbody>
+</table>
+<p>And <code class="docutils literal notranslate"><span class="pre">dvEdge</span></code>, on one <code class="docutils literal notranslate"><span class="pre">u-oi30-lr10</span></code> and one <code class="docutils literal notranslate"><span class="pre">u-oi6to18-lr25</span></code> mesh:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>optimizer</p></th>
+<th class="head"><p>threshold</p></th>
+<th class="head"><p>shortest <code class="docutils literal notranslate"><span class="pre">dvEdge</span></code> ratio after</p></th>
+<th class="head"><p>sides left below threshold</p></th>
+<th class="head"><p>rounds</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">area-len</span></code>, <code class="docutils literal notranslate"><span class="pre">qlim</span></code> 0.9375 (control)</p></td>
+<td><p>0.50</p></td>
+<td><p>0.413, 0.407</p></td>
+<td><p>57, 76</p></td>
+<td><p>3</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">area-len</span></code>, <code class="docutils literal notranslate"><span class="pre">qlim</span></code> 0.99</p></td>
+<td><p>0.50</p></td>
+<td><p>0.500, 0.466</p></td>
+<td><p>0, 2</p></td>
+<td><p>3</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">skew-cos</span></code>, <code class="docutils literal notranslate"><span class="pre">qlim</span></code> 0.97</p></td>
+<td><p>0.50</p></td>
+<td><p>0.500, 0.500</p></td>
+<td><p>0, 0</p></td>
+<td><p>1</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">skew-cos</span></code>, <code class="docutils literal notranslate"><span class="pre">qlim</span></code> 0.97</p></td>
+<td><p>0.55</p></td>
+<td><p>0.519, 0.533</p></td>
+<td><p>10, 3</p></td>
+<td><p>3</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">skew-cos</span></code>, <code class="docutils literal notranslate"><span class="pre">qlim</span></code> 0.97</p></td>
+<td><p>0.60</p></td>
+<td><p>0.520, 0.538</p></td>
+<td><p>68, 85</p></td>
+<td><p>3</p></td>
+</tr>
+</tbody>
+</table>
+<p>The meshes started at 0.400 and 0.414. Asking for more than 0.50 stalls at
+0.52 to 0.54, which is why the threshold is 0.50 and the floor 0.45.</p>
+<p>On Perlmutter, the cull of <code class="docutils literal notranslate"><span class="pre">u-oi6to18-lr25</span></code> failed the <code class="docutils literal notranslate"><span class="pre">dvEdge</span></code> floor at
+0.437 when only nodes in the sizing field’s mask counted as ocean. On all
+five unified meshes, every cell the cull kept was in that mask or next to
+a node in it, and every edge the cull checked had a node within one ring
+of it. Hence <code class="docutils literal notranslate"><span class="pre">edge_repair_ocean_rings</span></code> is 1.</p>
+</section>
+<section id="testing-and-validation-a-mesh-that-cannot-meet-a-floor-fails-at-the-base-mesh-stage">
+<h3>Testing and Validation: A mesh that cannot meet a floor fails at the base-mesh stage<a class="headerlink" href="#testing-and-validation-a-mesh-that-cannot-meet-a-floor-fails-at-the-base-mesh-stage" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/30</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>Unit tests set the repair rounds to zero and check that a planted short
+edge, or a planted short cell side, raises an error naming its floor.</p>
+</section>
+<section id="testing-and-validation-repairs-are-local">
+<h3>Testing and Validation: Repairs are local<a class="headerlink" href="#testing-and-validation-repairs-are-local" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/30</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>Unit tests check that a collapse leaves a closed triangulation with one
+node and two triangles fewer, that only nodes within the ring limit and off
+the constraints are left free, and that nodes far from a planted defect do
+not move. A mesh with no short edge is checked to be left byte-for-byte as
+JIGSAW wrote it. In the screen, no pinned node moved by as much as a meter.
+The <code class="docutils literal notranslate"><span class="pre">dcEdge</span></code> repair left <code class="docutils literal notranslate"><span class="pre">dvEdge</span></code> unchanged. The <code class="docutils literal notranslate"><span class="pre">dvEdge</span></code> repair at a
+threshold of 0.50 left the shortest <code class="docutils literal notranslate"><span class="pre">dcEdge</span></code> of the <code class="docutils literal notranslate"><span class="pre">u-oi6to18-lr25</span></code> mesh
+at 0.752. At higher thresholds, with patches of tens of thousands of nodes,
+it put up to 11 ocean edges below 0.75, which the next round’s <code class="docutils literal notranslate"><span class="pre">dcEdge</span></code>
+pass repairs.</p>
+</section>
+<section id="testing-and-validation-the-cost-is-small">
+<h3>Testing and Validation: The cost is small<a class="headerlink" href="#testing-and-validation-the-cost-is-small" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/30</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>The screen timings are under Algorithm Design. The step’s log records each
+pass’s wall time.</p>
+</section>
+</section>
+<section id="decisions">
+<h2>Decisions<a class="headerlink" href="#decisions" title="Link to this heading"></a></h2>
+<ul class="simple">
+<li><p><strong>Lower the <code class="docutils literal notranslate"><span class="pre">dcEdge</span></code> floor.</strong> Rejected. Edges this short force a lower CFL
+number in unified-mesh testing.</p></li>
+<li><p><strong>Rebuild with an independent draw until the floors pass.</strong> Rotating the
+sizing field and constraints by whole grid cells before JIGSAW, and
+rotating the mesh back, gives independent meshes. Rejected as the fix: it
+costs a full mesh generation per try, about 1.3 times on average and 3 to
+4 times when unlucky. The failure rate also grows with the number of
+ocean edges at the finest resolution, so it scales badly to larger
+meshes. It is also not kept as a fallback (requirement on failure).</p></li>
+<li><p><strong>A random seed in JIGSAW.</strong> Only a cleaner way to get a new draw, so
+rejected with the previous item.</p></li>
+<li><p><strong>JIGSAW settings on the whole mesh.</strong> A higher <code class="docutils literal notranslate"><span class="pre">optm_qlim</span></code>, with or
+without the <code class="docutils literal notranslate"><span class="pre">skew-cos</span></code> cost, lengthens the shortest <code class="docutils literal notranslate"><span class="pre">dvEdge</span></code> but shortens
+<code class="docutils literal notranslate"><span class="pre">dcEdge</span></code>: at 0.97 and 0.99, 2 of 3 and 3 of 3 meshes fail the <code class="docutils literal notranslate"><span class="pre">dcEdge</span></code>
+floor, and <code class="docutils literal notranslate"><span class="pre">skew-cos</span></code> with 0.97 fails 2 of 10. More optimizer iterations
+do nothing, since it converges by iteration 8. The <code class="docutils literal notranslate"><span class="pre">dvEdge</span></code> repair uses
+the same settings, but only on small patches.</p></li>
+<li><p><strong>jigsaw-python’s <code class="docutils literal notranslate"><span class="pre">jitter()</span></code>.</strong> It deletes nodes in triangles with large
+valence defects and re-meshes the whole sphere from the rest. Rejected:
+it targets valence rather than length, and each pass is a full mesh
+generation.</p></li>
+<li><p><strong>Activate nodes by edge length inside JIGSAW.</strong> This is the fix at the
+source for <code class="docutils literal notranslate"><span class="pre">dcEdge</span></code>. It needs a JIGSAW change and release, and is not
+pursued while whether to keep the river constraints, which cause most of
+these defects, is open.</p></li>
+<li><p><strong>A higher <code class="docutils literal notranslate"><span class="pre">dvEdge</span></code> floor.</strong> Rejected for now: the repair reaches 0.50 in
+one round, but stalls at 0.52 to 0.54 when asked for more, which leaves
+no margin for a floor of 0.50.</p></li>
+<li><p><strong>Remove or thin the river constraints.</strong> This would also remove most
+<code class="docutils literal notranslate"><span class="pre">dcEdge</span></code> failures. Whether the constraints are worth their cost to mesh
+quality is a separate question about the river model.</p></li>
+<li><p><strong>Cache vetted meshes for downstream testing.</strong> This would keep testing
+off mesh generation entirely. Deferred until the unified base-mesh
+workflow settles.</p></li>
+</ul>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="unified_mesh_dc_edge_noise.html" class="btn btn-neutral float-left" title="Unified Mesh: Raising the dcEdge Floor in the Ocean/Sea-Ice Domain" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="vector_reconstruction.html" class="btn btn-neutral float-right" title="Vector Reconstruction at MPAS Cell Centers" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Energy Exascale Earth System Model Project.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+   
+
+  <!-- Meta tags for JS to use -->
+  <meta name="doc-version" content="main">
+  <meta name="doc-site-root" content="../">
+
+  <!-- Create version switcher container -->
+  <script>
+    const sidebar = document.querySelector('.wy-side-nav-search');
+    if (sidebar) {
+      const versionDiv = document.createElement('div');
+      versionDiv.id = 'version-switcher';
+      versionDiv.style.marginTop = '1em';
+      sidebar.appendChild(versionDiv);
+    }
+  </script>
+
+  <!-- Load version-switcher.js using the correct relative path -->
+  <script src="../../shared/version-switcher.js"></script>
+
+
+</body>
+</html>

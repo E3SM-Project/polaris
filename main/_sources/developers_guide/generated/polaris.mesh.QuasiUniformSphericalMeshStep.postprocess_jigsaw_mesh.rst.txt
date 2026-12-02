@@ -1,0 +1,6 @@
+﻿polaris.mesh.QuasiUniformSphericalMeshStep.postprocess\_jigsaw\_mesh
+====================================================================
+
+.. currentmodule:: polaris.mesh
+
+.. automethod:: QuasiUniformSphericalMeshStep.postprocess_jigsaw_mesh

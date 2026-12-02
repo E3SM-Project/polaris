@@ -960,6 +960,7 @@ window.runMermaid = runMermaid;</script>
         <span class="bp">self</span><span class="o">.</span><span class="n">save_and_plot_cell_width</span><span class="p">(</span><span class="n">lon</span><span class="p">,</span> <span class="n">lat</span><span class="p">,</span> <span class="n">cell_width</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">make_jigsaw_mesh</span><span class="p">(</span><span class="n">lon</span><span class="p">,</span> <span class="n">lat</span><span class="p">,</span> <span class="n">cell_width</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">postprocess_jigsaw_mesh</span><span class="p">()</span>
 
         <span class="c1"># do the rest of the step (converting to the MPAS base mesh)</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">run</span><span class="p">()</span></div>
@@ -1042,6 +1043,16 @@ window.runMermaid = runMermaid;</script>
 
         <span class="n">write_jigsaw_config</span><span class="p">(</span><span class="n">opts</span><span class="p">)</span>
         <span class="n">check_call</span><span class="p">([</span><span class="s1">'jigsaw'</span><span class="p">,</span> <span class="n">opts</span><span class="o">.</span><span class="n">jcfg_file</span><span class="p">],</span> <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="QuasiUniformSphericalMeshStep.postprocess_jigsaw_mesh">
+<a class="viewcode-back" href="../../../developers_guide/generated/polaris.mesh.QuasiUniformSphericalMeshStep.postprocess_jigsaw_mesh.html#polaris.mesh.QuasiUniformSphericalMeshStep.postprocess_jigsaw_mesh">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">postprocess_jigsaw_mesh</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Check or modify the JIGSAW mesh before it is converted to an MPAS</span>
+<span class="sd">        mesh.  Does nothing by default; a subclass can override it.</span>
+<span class="sd">        """</span>
+        <span class="k">pass</span></div>
 </div>
 
 

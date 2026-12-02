@@ -24,6 +24,7 @@
       ~QuasiUniformSphericalMeshStep.check_properties
       ~QuasiUniformSphericalMeshStep.constrain_resources
       ~QuasiUniformSphericalMeshStep.make_jigsaw_mesh
+      ~QuasiUniformSphericalMeshStep.postprocess_jigsaw_mesh
       ~QuasiUniformSphericalMeshStep.process_inputs_and_outputs
       ~QuasiUniformSphericalMeshStep.run
       ~QuasiUniformSphericalMeshStep.runtime_setup
