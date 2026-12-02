@@ -4,11 +4,14 @@ PR template
 """
 
 import io
+import sys
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
 import pr_test_git as git_tools
+import pr_test_github as github
 from pr_test_git import REF_PREFIX
+from pr_test_github import GitHubError
 from pr_test_rows import Row, get_polaris_mpi
 from ruamel.yaml import YAML
 
@@ -383,6 +386,48 @@ def fetch_manifest(repo: str, fork: str, branch: str) -> Manifest:
             f'{"; ".join(problems)}.'
         )
     return manifest
+
+
+def warn_if_pr_moved(manifest: Manifest) -> Optional[str]:
+    """
+    Warn, on stderr, if the pull request's head is no longer the one the
+    test branch was made from
+
+    A newer test branch may be on its way, so the tester should ask before
+    submitting jobs or posting results for this one.  Testing an older head
+    on purpose is allowed, so this only warns.
+
+    Parameters
+    ----------
+    manifest : omega_pr_manifest.Manifest
+        The test branch's manifest
+
+    Returns
+    -------
+    warning : str or None
+        The warning, if one was printed
+    """
+    name = f'{UPSTREAM}#{manifest.pull_request}'
+    try:
+        head = github.get_pull_request(UPSTREAM, manifest.pull_request)[
+            'headRefOid'
+        ]
+    except GitHubError as exc:
+        warning = (
+            f'Could not check whether {name} has moved past '
+            f'{manifest.pr_head[:10]}, which this test branch tests:\n{exc}'
+        )
+    else:
+        if head == manifest.pr_head:
+            return None
+        warning = (
+            f'{name} has moved to {head[:10]}, but this test branch tests '
+            f'{manifest.pr_head[:10]}.  Ask the initiator or the requester '
+            f'whether a newer test branch is coming before submitting jobs '
+            f'or posting results.'
+        )
+    print(f'\nWarning: {warning}\n', file=sys.stderr, flush=True)
+    return warning
 
 
 def _yaml():

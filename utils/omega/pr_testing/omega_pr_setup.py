@@ -11,7 +11,12 @@ from typing import List, Optional
 import pr_test_git as git_tools
 import pr_test_setup as setup_tools
 from omega_pr_coupled import COUPLED_TESTS, set_up_coupled_tests
-from omega_pr_manifest import POLARIS_SUBMODULE, Manifest, fetch_manifest
+from omega_pr_manifest import (
+    POLARIS_SUBMODULE,
+    Manifest,
+    fetch_manifest,
+    warn_if_pr_moved,
+)
 from pr_test_config import PrTestConfig
 from pr_test_git import OMEGA_SUBMODULE, POLARIS_DIR
 from pr_test_rows import Row
@@ -98,6 +103,7 @@ def run_setup(
             '--baseline-load-script.'
         )
     manifest = fetch_manifest(config.omega_repo, fork, branch)
+    warn_if_pr_moved(manifest)
     setup_tools.check_env_checkout(polaris_dir)
     row = setup_tools.get_env_row(manifest.rows)
     polaris_hash = setup_tools.check_checkout(

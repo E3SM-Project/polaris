@@ -32,7 +32,8 @@ copying prompts between them.
    the PR's checks show it.  Otherwise it runs them and writes a comment
    with the result.
 3. **`setup`** (each machine) checks the Polaris checkout against the
-   manifest, reuses a matching baseline run if it finds one, and otherwise
+   manifest, warns if the PR has moved past the head the test branch was
+   made from, reuses a matching baseline run if it finds one, and otherwise
    builds and sets one up.  A baseline with its own Polaris commit is found
    or set up from a second checkout: by default the deployed checkout of
    `main` that the settings' `polaris_main` names, or the one whose load

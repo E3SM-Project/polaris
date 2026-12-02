@@ -8,6 +8,7 @@ import omega_pr_coupled
 import omega_pr_fixtures
 import omega_pr_init
 import omega_pr_setup
+import pr_test_github
 import pr_test_setup
 import pytest
 from omega_pr_fixtures import (
@@ -234,6 +235,45 @@ def test_setup_submit(tester):
         '1005',
     ]
     assert (Path(state.pr_work_dir) / 'job_id').read_text() == '1002\n'
+
+
+def test_setup_quiet_when_the_pr_has_not_moved(tester, capsys):
+    fixture, manifest, _ = tester
+
+    _setup(fixture, manifest)
+
+    assert 'Warning' not in capsys.readouterr().err
+
+
+def test_setup_warns_when_the_pr_moved(tester, monkeypatch, capsys):
+    fixture, manifest, calls = tester
+    omega_pr_fixtures.mock_github(monkeypatch, 'f' * 40)
+
+    _setup(fixture, manifest, submit=True)
+
+    assert (
+        f'E3SM-Project/Omega#5 has moved to ffffffffff, but this test '
+        f'branch tests {manifest.pr_head[:10]}.'
+    ) in capsys.readouterr().err
+    assert calls['submit']
+
+
+def test_setup_warns_when_github_cannot_be_reached(
+    tester, monkeypatch, capsys
+):
+    fixture, manifest, calls = tester
+
+    def get_pull_request(repo, number):
+        raise pr_test_github.GitHubError('no route to host')
+
+    monkeypatch.setattr(pr_test_github, 'get_pull_request', get_pull_request)
+
+    _setup(fixture, manifest, submit=True)
+
+    err = capsys.readouterr().err
+    assert 'Could not check whether E3SM-Project/Omega#5 has moved' in err
+    assert 'no route to host' in err
+    assert calls['submit']
 
 
 def test_setup_parallel_by_default(tester):

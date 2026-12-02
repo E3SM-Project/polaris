@@ -266,6 +266,12 @@ can be submitted the moment it is set up.
    again with it later reuses the builds.  The suites' steps run at the
    same time with `polaris parallel`; add `--serial` only if the
    requester asks for them to run one at a time.
+   If `setup` warns that the PR has moved past the head the test branch
+   tests, a newer test branch is probably on its way, and the message
+   saying so may not have reached you.  Check for messages, then ask the
+   initiator or the requester which branch to test, and whether to cancel
+   jobs that have not started, before going on.  `report` warns the same
+   way; ask before posting.
    Each build typically takes about 5 minutes, and rarely more than 10.  `setup` checks that this Polaris
    checkout is clean, contains the manifest's Polaris commit and pins the
    same Omega; if not, stop and tell the requester.  It chains the PR suite
