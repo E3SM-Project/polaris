@@ -1,4 +1,9 @@
+import os
+
 import omega_pr_cleanup
+import pr_test_cleanup
+from omega_pr_fixtures import git
+from pr_test_config import PrTestConfig
 
 FORK = 'git@github.com:me/E3SM.git'
 
@@ -66,3 +71,46 @@ def test_delete_test_branches(monkeypatch):
     assert calls == [
         ['push', '--quiet', FORK, '--delete', 'omega-pr-test/5-1111111']
     ]
+
+
+def test_run_cleanup_lists_a_prs_polaris_worktrees(tmp_path, monkeypatch):
+    clone = tmp_path / 'polaris' / 'main'
+    clone.mkdir(parents=True)
+    git(clone, 'init', '-q')
+    git(clone, 'commit', '-q', '--allow-empty', '-m', 'Initial commit')
+    trees = {}
+    for branch in [
+        'omega-pr-test/5',
+        'omega-pr-test/5-baseline',
+        'omega-pr-test/6',
+        'polaris-pr-test/5',
+        'polaris-pr-test/8',
+    ]:
+        trees[branch] = str(clone.parent / branch.replace('/', '-'))
+        git(clone, 'worktree', 'add', '-q', '-b', branch, trees[branch])
+    monkeypatch.setattr(omega_pr_cleanup.git_tools, 'POLARIS_DIR', str(clone))
+    monkeypatch.setattr(pr_test_cleanup, 'find_job_check', lambda: None)
+    work_base = tmp_path / 'work'
+    pr_test_cleanup.write_citations(
+        os.path.join(work_base, pr_test_cleanup.CITED_FILENAME), []
+    )
+    config = PrTestConfig(work_base=str(work_base), omega_repo=str(clone))
+
+    text = omega_pr_cleanup.run_cleanup(
+        config,
+        cited_file=None,
+        keep_days=3,
+        delete=False,
+        pull_request=5,
+        polaris_pull_request=8,
+    )
+
+    for branch in [
+        'omega-pr-test/5',
+        'omega-pr-test/5-baseline',
+        'polaris-pr-test/8',
+    ]:
+        assert f'  {trees[branch]} [{branch}]\n' in text
+    for branch in ['omega-pr-test/6', 'polaris-pr-test/5']:
+        assert trees[branch] not in text
+    assert os.path.isdir(trees['omega-pr-test/5'])

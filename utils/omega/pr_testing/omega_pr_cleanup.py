@@ -1,12 +1,14 @@
 """
-Cleaning up after Omega PR testing: ``work_base`` on a machine, and the
-test branches on the requester's fork
+Cleaning up after Omega PR testing: ``work_base`` and a PR's throw-away
+Polaris worktrees on a machine, and the test branches on the requester's
+fork
 """
 
+import glob
 import os
 import re
 from dataclasses import dataclass
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 import pr_test_cleanup
 import pr_test_git as git_tools
@@ -16,6 +18,14 @@ from pr_test_github import get_pull_request
 
 #: the test branches ``init`` pushes to the requester's fork
 BRANCH_PATTERN = 'omega-pr-test/*'
+
+#: the start of the throw-away Polaris branches a tester makes for an Omega
+#: PR, followed by its number
+POLARIS_BRANCH_PREFIX = 'omega-pr-test/'
+
+#: the start of the throw-away Polaris branch a tester makes for a Polaris
+#: PR with the Polaris update testing utility, followed by its number
+UPDATE_BRANCH_PREFIX = 'polaris-pr-test/'
 
 _BRANCH = re.compile(r'^omega-pr-test/(\d+)-[0-9a-f]{7}(-baseline)?$')
 
@@ -47,9 +57,12 @@ def run_cleanup(
     cited_file: Optional[str],
     keep_days: float,
     delete: bool,
+    pull_request: Optional[int] = None,
+    polaris_pull_request: Optional[int] = None,
 ) -> str:
     """
-    List, or remove, the old runs, baselines and worktrees in ``work_base``
+    List, or remove, the old runs, baselines and worktrees in ``work_base``,
+    and one pull request's throw-away Polaris worktrees
 
     Parameters
     ----------
@@ -66,6 +79,16 @@ def run_cleanup(
     delete : bool
         Whether to remove what is not kept, rather than only list it
 
+    pull_request : int, optional
+        An Omega PR whose throw-away Polaris worktrees, on the branches
+        ``omega-pr-test/<number>`` and ``omega-pr-test/<number>-baseline``,
+        are to be removed too
+
+    polaris_pull_request : int, optional
+        A Polaris PR tested with the Polaris update testing utility, whose
+        throw-away worktree, on the branch ``polaris-pr-test/<number>``, is
+        to be removed too
+
     Returns
     -------
     text : str
@@ -76,13 +99,26 @@ def run_cleanup(
             config.work_base, pr_test_cleanup.CITED_FILENAME
         )
     cited = pr_test_cleanup.read_citations(cited_file)
+    is_active = pr_test_cleanup.find_job_check()
     entries = pr_test_cleanup.plan_cleanup(
         config.work_base,
         cited,
         keep_days,
         _polaris_hashes(config),
-        is_active=pr_test_cleanup.find_job_check(),
+        is_active=is_active,
     )
+    for branches, run_prefix in _polaris_worktree_branches(
+        pull_request, polaris_pull_request
+    ):
+        entries.extend(
+            pr_test_cleanup.plan_polaris_worktrees(
+                git_tools.POLARIS_DIR,
+                branches,
+                cited,
+                glob.glob(os.path.join(config.work_base, f'{run_prefix}-*')),
+                is_active=is_active,
+            )
+        )
     if delete:
         pr_test_cleanup.remove(entries)
     return pr_test_cleanup.format_plan(entries, config.work_base, delete)
@@ -191,3 +227,22 @@ def _polaris_hashes(config):
     if config.polaris_main is not None and os.path.isdir(config.polaris_main):
         hashes.append(git_tools.rev_parse(config.polaris_main, 'HEAD'))
     return hashes
+
+
+def _polaris_worktree_branches(pull_request, polaris_pull_request):
+    """
+    The throw-away Polaris branches of the pull requests to clean up
+    after, each with the prefix of the pull request's run directories
+    """
+    found: List[Tuple[List[str], str]] = []
+    if pull_request is not None:
+        branch = f'{POLARIS_BRANCH_PREFIX}{pull_request}'
+        found.append(([branch, f'{branch}-baseline'], f'pr{pull_request}'))
+    if polaris_pull_request is not None:
+        found.append(
+            (
+                [f'{UPDATE_BRANCH_PREFIX}{polaris_pull_request}'],
+                f'polaris-pr{polaris_pull_request}',
+            )
+        )
+    return found

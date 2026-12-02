@@ -70,7 +70,7 @@ class CleanupError(Exception):
 @dataclass
 class Entry:
     """
-    Something in ``work_base`` that cleanup may remove
+    Something that cleanup may remove
 
     Attributes
     ----------
@@ -79,15 +79,22 @@ class Entry:
 
     kind : str
         ``run``, ``baseline``, ``worktree`` or ``marker`` (a worktree's
-        ``.ready`` or ``.all-submodules`` file with no worktree)
+        ``.ready`` or ``.all-submodules`` file with no worktree), all in
+        ``work_base``, or ``polaris worktree``, a throw-away worktree of the
+        Polaris clone, beside the tester's checkout
 
     keep : str, optional
         Why it is kept, or ``None`` if it is to be removed
+
+    branch : str, optional
+        The throw-away branch a Polaris worktree has checked out, which is
+        deleted with it
     """
 
     path: str
     kind: str
     keep: Optional[str] = None
+    branch: Optional[str] = None
 
 
 def collect_citations(
@@ -303,12 +310,77 @@ def plan_cleanup(
     return runs + baselines + trees + _stale_markers(work_base)
 
 
+def plan_polaris_worktrees(
+    polaris_dir: str,
+    branches: Iterable[str],
+    cited: Set[str],
+    run_dirs: Iterable[str],
+    is_active: Optional[Callable[[str], bool]] = None,
+) -> List[Entry]:
+    """
+    Decide which of one pull request's throw-away Polaris worktrees to keep
+
+    The worktrees live beside the tester's checkout, often in the home
+    directory, each with its own environment and, in the clone, its
+    submodule clones.  Unlike the entries in ``work_base``, they are not
+    kept for being recent, since they are listed when testing is done.
+    Kept are those an open pull request cites, those whose pull request's
+    runs still have a job queued or running, and the checkout this runs
+    from.
+
+    Parameters
+    ----------
+    polaris_dir : str
+        The Polaris checkout the utility runs from, whose clone the
+        worktrees belong to
+
+    branches : iterable of str
+        The throw-away branches of the pull request's worktrees
+
+    cited : set of str
+        The paths that open pull requests cite
+
+    run_dirs : iterable of str
+        The pull request's runs in ``work_base``, whose jobs may still use
+        the worktrees
+
+    is_active : callable, optional
+        Whether a job id is still queued or running, as from
+        :py:func:`find_job_check`.  Without it, jobs are not checked.
+
+    Returns
+    -------
+    entries : list of pr_test_cleanup.Entry
+        The worktrees, with why each is kept, if it is
+    """
+    branches = set(branches)
+    cited = _with_real_paths(cited)
+    job_ids = [
+        job_id for run_dir in run_dirs for job_id in _run_job_ids(run_dir)
+    ]
+    current = os.path.realpath(polaris_dir)
+    entries = []
+    for path, branch in git_tools.list_worktrees(polaris_dir):
+        if branch not in branches:
+            continue
+        entry = Entry(path, 'polaris worktree', branch=branch)
+        if os.path.realpath(path) == current:
+            entry.keep = 'the checkout cleanup runs from'
+        else:
+            entry.keep = _cited_or_recent(path, cited, since=float('inf'))
+        if entry.keep is None:
+            entry.keep = _active_job(job_ids, is_active)
+        entries.append(entry)
+    return entries
+
+
 def remove(entries: List[Entry]) -> List[str]:
     """
     Remove the entries that are not kept
 
     Worktrees are removed with ``git worktree remove`` from the clone they
-    were made from, which also removes their submodule clones there.
+    were made from, which also removes their submodule clones there.  A
+    Polaris worktree's throw-away branch is deleted with it.
 
     Parameters
     ----------
@@ -325,7 +397,7 @@ def remove(entries: List[Entry]) -> List[str]:
     for entry in entries:
         if entry.keep is not None:
             continue
-        if entry.kind == 'worktree':
+        if entry.kind in ('worktree', 'polaris worktree'):
             clone = _clone_of(entry.path)
             if clone is not None:
                 clones.add(clone)
@@ -335,6 +407,9 @@ def remove(entries: List[Entry]) -> List[str]:
                     pass
             if os.path.exists(entry.path):
                 shutil.rmtree(entry.path)
+            if clone is not None and entry.branch is not None:
+                git_tools.git(['worktree', 'prune'], clone)
+                git_tools.git(['branch', '-D', entry.branch], clone)
             for suffix in _TREE_MARKERS:
                 marker = f'{entry.path}{suffix}'
                 if os.path.exists(marker):
@@ -359,7 +434,8 @@ def format_plan(entries: List[Entry], work_base: str, removed: bool) -> str:
         What :py:func:`plan_cleanup` decided
 
     work_base : str
-        The settings' ``work_base``, which paths are shown relative to
+        The settings' ``work_base``, which the paths in it are shown
+        relative to
 
     removed : bool
         Whether the entries that are not kept have been removed
@@ -369,19 +445,34 @@ def format_plan(entries: List[Entry], work_base: str, removed: bool) -> str:
     text : str
         The list
     """
+    polaris = [entry for entry in entries if entry.kind == 'polaris worktree']
+    in_work_base = [
+        entry for entry in entries if entry.kind != 'polaris worktree'
+    ]
+    lines = [f'In {work_base}:']
+    labels = [os.path.relpath(entry.path, work_base) for entry in in_work_base]
+    lines.extend(_format_groups(in_work_base, labels, removed))
+    if polaris:
+        lines.append('Polaris worktrees, with their throw-away branches:')
+        labels = [f'{entry.path} [{entry.branch}]' for entry in polaris]
+        lines.extend(_format_groups(polaris, labels, removed))
+    return '\n'.join(lines)
+
+
+def _format_groups(entries, labels, removed):
+    """The lines listing what is (or would be) removed and what is kept"""
     verb = 'Removed' if removed else 'Would remove'
     groups: Dict[str, List[str]] = {verb: [], 'Kept': []}
-    for entry in entries:
-        path = os.path.relpath(entry.path, work_base)
+    for entry, label in zip(entries, labels, strict=True):
         if entry.keep is None:
-            groups[verb].append(f'  {path}')
+            groups[verb].append(f'  {label}')
         else:
-            groups['Kept'].append(f'  {path}  ({entry.keep})')
-    lines = [f'In {work_base}:']
+            groups['Kept'].append(f'  {label}  ({entry.keep})')
+    lines = []
     for title, items in groups.items():
         lines.append(f'{title} ({len(items)}):')
         lines.extend(items or ['  nothing'])
-    return '\n'.join(lines)
+    return lines
 
 
 def _used_by_runs(runs):

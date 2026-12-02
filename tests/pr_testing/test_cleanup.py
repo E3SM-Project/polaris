@@ -217,6 +217,56 @@ def test_remove(tmp_path):
     assert 'pr2-2222222  (modified recently)' in text
 
 
+def test_plan_polaris_worktrees(tmp_path):
+    clone = _polaris_clone(tmp_path)
+    done = _polaris_worktree(clone, 'omega-pr-test/5')
+    cited = _polaris_worktree(clone, 'omega-pr-test/5-baseline')
+    # another PR's, and a developer's, are never listed
+    _polaris_worktree(clone, 'omega-pr-test/50')
+    _polaris_worktree(clone, 'add-feature')
+    branches = ['omega-pr-test/5', 'omega-pr-test/5-baseline']
+
+    entries = pr_test_cleanup.plan_polaris_worktrees(
+        str(clone), branches, {os.path.join(cited, 'notes.txt')}, []
+    )
+
+    keep = {entry.path: entry.keep for entry in entries}
+    # recent, but listed all the same, since testing is done
+    assert keep == {done: None, cited: f'cited: {cited}/notes.txt'}
+
+    run = _run(str(tmp_path / 'work_base'), 'pr5-1111111', jobs=[('s', '41')])
+    entries = pr_test_cleanup.plan_polaris_worktrees(
+        done, branches, set(), [run], is_active=lambda job_id: True
+    )
+
+    keep = {entry.path: entry.keep for entry in entries}
+    assert keep == {
+        done: 'the checkout cleanup runs from',
+        cited: 'job 41 is queued or running',
+    }
+
+
+def test_remove_polaris_worktree(tmp_path):
+    clone = _polaris_clone(tmp_path)
+    tree = _polaris_worktree(clone, 'omega-pr-test/5')
+    work_base = str(tmp_path / 'work_base')
+    branch = 'omega-pr-test/5'
+    entries = [pr_test_cleanup.Entry(tree, 'polaris worktree', branch=branch)]
+
+    removed = pr_test_cleanup.remove(entries)
+
+    assert removed == [tree]
+    assert not os.path.exists(tree)
+    assert tree not in _git(clone, 'worktree', 'list')
+    assert 'omega-pr-test/5' not in _git(clone, 'branch', '--list')
+
+    text = pr_test_cleanup.format_plan(entries, work_base, True)
+    assert (
+        f'Polaris worktrees, with their throw-away branches:\n'
+        f'Removed (1):\n  {tree} [omega-pr-test/5]\n'
+    ) in text
+
+
 def test_get_open_pull_request_texts(monkeypatch):
     monkeypatch.setattr(pr_test_github, 'gh_usable', lambda: False)
     pages = {
@@ -328,3 +378,19 @@ def _git(repo, *args):
         capture_output=True,
         text=True,
     ).stdout
+
+
+def _polaris_clone(tmp_path):
+    clone = tmp_path / 'polaris' / 'main'
+    clone.mkdir(parents=True)
+    _git(clone, 'init', '--quiet')
+    _git(clone, 'commit', '--quiet', '--allow-empty', '-m', 'first')
+    return clone
+
+
+def _polaris_worktree(clone, branch):
+    """A worktree beside the clone on a new branch, named as testers name
+    them"""
+    path = str(clone.parent / branch.replace('/', '-'))
+    _git(clone, 'worktree', 'add', '--quiet', '-b', branch, path)
+    return path

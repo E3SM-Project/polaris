@@ -6,7 +6,7 @@ import os
 import subprocess
 import time
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 #: the Polaris checkout the utilities are part of
 POLARIS_DIR = str(Path(__file__).resolve().parents[2])
@@ -239,6 +239,31 @@ def add_worktree(repo: str, sha: str, dest: str) -> None:
 def remove_worktree(repo: str, dest: str) -> None:
     """Remove a worktree, discarding anything in it"""
     git(['worktree', 'remove', '--force', dest], repo)
+
+
+def list_worktrees(repo: str) -> List[Tuple[str, Optional[str]]]:
+    """
+    The worktrees of the clone a repository belongs to
+
+    Parameters
+    ----------
+    repo : str
+        The clone, or any of its worktrees
+
+    Returns
+    -------
+    worktrees : list of tuple
+        Each worktree's path, and the branch it has checked out, or
+        ``None`` if its HEAD is detached
+    """
+    worktrees: List[Tuple[str, Optional[str]]] = []
+    for line in git(['worktree', 'list', '--porcelain'], repo).splitlines():
+        if line.startswith('worktree '):
+            worktrees.append((line.removeprefix('worktree '), None))
+        elif line.startswith('branch ') and worktrees:
+            branch = line.removeprefix('branch refs/heads/')
+            worktrees[-1] = (worktrees[-1][0], branch)
+    return worktrees
 
 
 def merge(worktree: str, sha: str, message: str) -> Optional[str]:

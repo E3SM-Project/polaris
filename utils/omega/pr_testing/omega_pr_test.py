@@ -195,6 +195,8 @@ def _cleanup(args):
             cited_file=args.cited,
             keep_days=args.keep_days,
             delete=args.delete,
+            pull_request=args.pr,
+            polaris_pull_request=args.polaris_pr,
         )
     )
     if args.branches:
@@ -455,8 +457,9 @@ def _parse_args():
     cleanup = subparsers.add_parser(
         'cleanup',
         help='List, or remove with --delete, the old runs, baselines and '
-        'Omega worktrees in work_base, keeping anything an open pull '
-        'request cites.  Only when the requester asks.',
+        'Omega worktrees in work_base, and with --pr or --polaris-pr, that '
+        "PR's throw-away Polaris worktrees, keeping anything an open pull "
+        'request cites.  The last step of testing on each machine.',
     )
     cleanup.add_argument(
         '--cited',
@@ -469,6 +472,20 @@ def _parse_args():
         default=DEFAULT_KEEP_DAYS,
         help='Keep anything modified in this many days, since it may be in '
         f'use ({DEFAULT_KEEP_DAYS:g} by default)',
+    )
+    cleanup.add_argument(
+        '--pr',
+        type=int,
+        help='Also remove the throw-away Polaris worktrees made to test this '
+        'Omega PR, on the branches omega-pr-test/<number> and '
+        'omega-pr-test/<number>-baseline, and those branches',
+    )
+    cleanup.add_argument(
+        '--polaris-pr',
+        type=int,
+        help='Also remove the throw-away Polaris worktree made to test this '
+        'Polaris PR with the Polaris update testing utility, on the branch '
+        'polaris-pr-test/<number>, and that branch',
     )
     cleanup.add_argument(
         '--branches',

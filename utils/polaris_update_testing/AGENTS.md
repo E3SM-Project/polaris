@@ -232,6 +232,15 @@ be submitted as soon as it is set up.
    Then read it, add notes, copy it to the requester's computer and post
    it, as the Omega utility's AGENTS.md says under Testing a row.  Post it
    with `polaris_update_test.py post --pr <number> <file>`.
+3. Once it is posted, ask to clean up the machine, as the Omega utility's
+   AGENTS.md says under Cleaning up.  This utility has no `cleanup` of
+   its own; from the checkout on the `[machines]` line, run the Omega
+   utility's, which lists the PR's throw-away worktree, several gigabytes
+   that are often in the home directory:
+   ```bash
+   ./utils/omega/pr_testing/omega_pr_test.py cleanup --polaris-pr <number>
+   ```
+   Remove it, with `--delete`, only with the requester's permission.
 
 If a row cannot be run, add `--not-run "<reason>"` to `report`, which
 reports the rows without results as not run.  Never use it for jobs that
