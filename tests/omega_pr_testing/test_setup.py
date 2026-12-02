@@ -787,6 +787,35 @@ def test_setup_dirty_polaris(tester):
         _setup(fixture, manifest)
 
 
+def test_setup_stale_jigsaw(tester, tmp_path):
+    fixture, manifest, _ = tester
+    polaris = fixture.polaris_dir
+    upstream = _add_jigsaw_submodule(polaris, tmp_path)
+    jigsaw = Path(polaris, 'jigsaw-python')
+    newer = commit(upstream, 'f.txt', 'f\n', 'Add f')
+    git(jigsaw, 'fetch', '-q', 'origin')
+    git(jigsaw, 'checkout', '-q', newer)
+    git(polaris, 'commit', '-q', '-am', 'Update jigsaw-python')
+    # as after a fast-forward that left the submodule where it was
+    git(jigsaw, 'checkout', '-q', 'HEAD~1')
+
+    with pytest.raises(pr_test_setup.SetupError, match='jigsaw-python'):
+        _setup(fixture, manifest)
+
+    git(polaris, 'submodule', 'update', '-q', 'jigsaw-python')
+    pr_test_setup.check_checkout(polaris, manifest.polaris_commit, 'commit')
+
+
+def test_check_checkout_uninitialized_jigsaw(tester, tmp_path):
+    fixture, manifest, _ = tester
+    polaris = fixture.polaris_dir
+    _add_jigsaw_submodule(polaris, tmp_path)
+    git(polaris, 'submodule', 'deinit', '-q', '--force', 'jigsaw-python')
+
+    # ./deploy.py initializes it at the pinned commit
+    pr_test_setup.check_checkout(polaris, manifest.polaris_commit, 'commit')
+
+
 def test_setup_wrong_environment(tester, monkeypatch):
     fixture, manifest, _ = tester
     monkeypatch.setenv('POLARIS_COMPILER', 'gnu')
@@ -825,6 +854,17 @@ def _setup(fixture, manifest, **kwargs):
         polaris_dir=fixture.polaris_dir,
         **kwargs,
     )
+
+
+def _add_jigsaw_submodule(polaris_dir, tmp_path):
+    """Pin a stand-in for JIGSAW-Python in the Polaris fixture"""
+    upstream = tmp_path / 'jigsaw-python-upstream'
+    upstream.mkdir()
+    git(upstream, 'init', '-q')
+    commit(upstream, 'e.txt', 'e\n', 'Add e')
+    git(polaris_dir, 'submodule', 'add', '-q', str(upstream), 'jigsaw-python')
+    git(polaris_dir, 'commit', '-q', '-m', 'Add jigsaw-python')
+    return upstream
 
 
 def _write_load_script(path, polaris_dir, compiler='intel'):

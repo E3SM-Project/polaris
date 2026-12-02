@@ -17,7 +17,7 @@ from typing import Dict, Iterator, List, Optional, Tuple
 
 import pr_test_git as git_tools
 from pr_test_config import PrTestConfig
-from pr_test_git import REF_PREFIX
+from pr_test_git import JIGSAW_SUBMODULE, REF_PREFIX
 from pr_test_rows import FORMER_COMPILERS, Row
 
 from polaris.baselines import (
@@ -384,6 +384,7 @@ def check_checkout(polaris_dir: str, commit: str, what: str) -> str:
             f"manifest's {what} {commit[:12]}.  Update it (and rerun "
             f'./deploy.py if needed) first.'
         )
+    _check_jigsaw_checkout(polaris_dir)
     return git_tools.rev_parse(polaris_dir, 'HEAD')
 
 
@@ -1210,6 +1211,27 @@ def get_system(machine: str) -> str:
     config.add_from_package('mache.machines', f'{machine}.cfg')
     config.add_from_package('polaris.machines', f'{machine}.cfg')
     return config.get('parallel', 'system')
+
+
+def _check_jigsaw_checkout(polaris_dir: str) -> None:
+    """
+    Refuse a checkout whose JIGSAW-Python is checked out at a commit other
+    than the one it pins, since ./deploy.py builds whatever is on disk and
+    updating the checkout leaves its submodules where they were
+    """
+    checkout = git_tools.submodule_checkout(polaris_dir, JIGSAW_SUBMODULE)
+    if checkout is None:
+        # ./deploy.py initializes it at the pinned commit
+        return
+    pin = git_tools.submodule_pin(polaris_dir, 'HEAD', JIGSAW_SUBMODULE)
+    if checkout != pin:
+        raise SetupError(
+            f'The Polaris checkout {polaris_dir} has {JIGSAW_SUBMODULE} '
+            f'checked out at {checkout[:12]}, but it pins {pin[:12]}, so '
+            f'its environment may have a stale JIGSAW.  Run "git submodule '
+            f'update --init {JIGSAW_SUBMODULE}" there, then rerun '
+            f'./deploy.py.'
+        )
 
 
 def _device(path: str) -> int:
