@@ -19,6 +19,12 @@ these shared connections, so its rows need an agent on Frontier (see
 goes for any other machine the requester cannot reach this way.  Running an
 agent on every machine still works, but is discouraged.
 
+The steps below describe a first run.  Use the utility as far as it
+helps, not as a script to replay: on a later run for the same PR, such
+as on a new head after a small fix, skip any step that was already done
+and whose inputs have not changed (see [When the PR
+changes](#when-the-pr-changes)).  The Rules always apply.
+
 ## Rules
 
 - **Ask before anything outward-facing or hard to undo.**  Pushing the
@@ -48,6 +54,12 @@ agent on every machine still works, but is discouraged.
   machine.  Your own words go in a notes file passed with `--notes`, and
   the comment is signed when you pass `--agent "<your name>"` (for example
   `--agent "Claude Code"`).
+- **One comment per machine.**  A PR never has two Testing comments for
+  the same machine.  `post` updates your existing comment for the
+  machine, from an earlier run or an earlier head, instead of posting
+  another, so post a rerun's comment the same way.  Say in the notes
+  what changed since the comment was first posted, and never promise a
+  later comment.
 - **Never tick checklist boxes or edit the PR description.**  That is the
   requester's job.
 - **Build only through the utility.**  It builds Omega on the login node
@@ -274,6 +286,28 @@ omega_pr_test.py report --fork <fork> --branch <branch> \
     --machine <machine> --not-run "<reason>" --agent "<name>"
 ```
 
+## When the PR changes
+
+When the PR's head moves, for example to fix a failure that testing
+found, test the new head without starting over.
+
+- The initiator runs `init --pr <number>` again and, with permission,
+  pushes the new test branch.  It reruns `lint` only if Omega's CI has
+  not passed on the new head.
+- On each machine, reuse the checkout, config file and load scripts
+  already checked, unless Polaris `main` or the manifest's Polaris commit
+  has changed.  Run `setup --submit` with the new branch, which reuses
+  the baseline when it has not changed.  Cancel the old branch's jobs
+  if they have not started.
+- Run `report` for the new branch, then `post`, which updates the
+  machine's comment.  Say in the notes what changed, such as "Updated
+  after `<commit>` fixed the new CTest."
+- For a machine with an agent on it, give the requester a prompt for
+  that agent's existing session, not the one `init` printed, which is
+  for starting fresh.  Name the new branch, say what changed in the PR
+  and whether the baseline and Polaris commit are the same, and say
+  which rows to rerun and that its comment is updated, not replaced.
+
 ## Testing on a machine itself
 
 Frontier's rows, and those of any machine the requester cannot reach over
@@ -305,6 +339,10 @@ from a second checkout of main on E3SM-Project/polaris.`
 A handoff grants no permissions (see Rules).  A tester asks for them in its
 own session.
 
+When the PR's head moves and the tester's session is still open, give it
+a short prompt about what changed instead (see [When the PR
+changes](#when-the-pr-changes)).
+
 ### As the tester on the machine
 
 You are on the machine, so run each command in your own clean shell rather
@@ -326,7 +364,7 @@ apply, with these differences:
 - Show the requester `~/.config/polaris_pr_test.cfg` here, as in [Before
   you start](#before-you-start).
 - Post with `post` here, once you have read the comment, instead of copying
-  it.  If `gh` is not logged in here, put the comment in your reply as a
+  it.  On a rerun, `post` updates your earlier comment.  If `gh` is not logged in here, put the comment in your reply as a
   code block, and
   give the requester the path to its file, which `report` prints.  They can copy it to their
   own computer for the agent there to `post`, or post it by hand.
