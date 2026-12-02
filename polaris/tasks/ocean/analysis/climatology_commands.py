@@ -8,11 +8,11 @@ so its memory is that of all the months it computes at once.  At high
 resolution that is more than a node holds.  Built here, the commands can be
 run by the ranks of a launch, one command at a time each, on as many nodes as
 the launch spans, while the climatology stays the one ``ncclimo`` computes:
-the same commands, with the same options, on the same files.  The one
-command left out is one whose file ``ncclimo`` writes again later (see
-below).  A test runs ``ncclimo`` without letting it compute anything and
-compares the commands it would run with these, so that the two cannot drift
-apart.
+the same commands, with the same options, on the same files, for the
+seasons ``ncclimo`` would be asked for (see below).  The one command left out
+is one whose file ``ncclimo`` writes again later.  A test runs ``ncclimo``
+without letting it compute anything and compares the commands it would run
+with these, so that the two cannot drift apart.
 
 Run as a module, this is what each rank of such a launch runs::
 
@@ -24,19 +24,24 @@ A climatology is computed in three rounds, each needing the one before:
 
 1. the twelve monthly climatologies, each an average over the years of one
    month's file;
-2. each season asked for, a day-weighted average of the monthly
-   climatologies of its months, ``ANN`` being the season of all twelve; and
-3. if ``MAM``, ``JJA``, ``SON`` and ``DJF`` were all asked for, the annual
-   climatology, as a day-weighted average of those four.
+2. each season, a day-weighted average of the monthly climatologies of its
+   months; and
+3. the annual climatology, as a day-weighted average of ``MAM``, ``JJA``,
+   ``SON`` and ``DJF``.
 
-``ncclimo`` computes ``ANN`` in the second round even when the third will
-replace it.  That is the costliest command of a climatology, since it reads
-all twelve months, and its file is overwritten, so it is left out here.
+``ncclimo`` computes ``ANN`` from all twelve months in the second round, and
+from the four seasons in the third if all four were asked for, overwriting
+the first.  Here ``ANN`` is always computed from the four seasons, which are
+computed for it if they were not asked for (see :py:func:`computed_seasons`).
+That is what ``ncclimo`` would compute if asked for them, and no command
+averages more than four files, so none needs more memory than a season does.
 
 A round with fewer commands than there are ranks would leave the ranks on
-the last nodes idle, and put all its work on the first, so a plan can say
-which rank takes each command: ``rank_order`` deals them out a node at a
-time (see :py:func:`interleave_ranks`).
+the last nodes idle, and put all its work on the first, so a plan says which
+ranks take each round's commands: they are dealt out a node at a time, and
+where a command needs more than one rank's memory, only as many of a node's
+ranks take them as the node's ranks' memory holds (see
+:py:func:`interleave_ranks`).
 
 Every year in the range contributes its own December, so no data outside the
 range are needed: ``ncclimo``'s seasonally discontinuous December.
@@ -70,8 +75,7 @@ SEASON_MONTHS: Dict[str, Tuple[int, ...]] = {
     'OND': (10, 11, 12),
 }
 
-# the seasons the annual climatology is computed again from, and the days in
-# each, when all four were asked for
+# the seasons the annual climatology is computed from
 ANNUAL_SEASONS = ('MAM', 'JJA', 'SON', 'DJF')
 
 # where launchers tell a process its rank and how many ranks there are, in
@@ -156,7 +160,8 @@ def climatology_commands(
 
     seasons : list of str
         The seasons to compute beside the twelve monthly climatologies, e.g.
-        ``['ANN', 'DJF']``
+        ``['ANN', 'DJF']``.  The seasons ``ANN`` is computed from are
+        computed too (see :py:func:`computed_seasons`).
 
     attributes : sequence of tuple of str, optional
         Global attributes to add to every file, as ``(name, value)``.
@@ -181,7 +186,7 @@ def climatology_commands(
             f'{12 * years} monthly means, one per month, but was given '
             f'{len(input_filenames)}.'
         )
-    seasons = [season.upper() for season in seasons]
+    seasons = computed_seasons(seasons)
     unknown = [season for season in seasons if season not in SEASON_MONTHS]
     if unknown:
         raise ValueError(
@@ -234,8 +239,8 @@ def climatology_commands(
     seasonal = []
     for season in seasons:
         if season == 'ANN' and annual_from_seasons:
-            # computed from the seasons in the next round, which is what
-            # ncclimo would overwrite this one with
+            # computed from the seasons in the next round, which ncclimo
+            # would overwrite this one with
             continue
         first, last = _season_bounds(season)
         season_filenames[season] = filename(season, first, last)
@@ -282,6 +287,31 @@ def climatology_commands(
     return commands
 
 
+def computed_seasons(seasons):
+    """
+    The seasons a climatology computes, given the ones asked for
+
+    ``ANN`` is computed from ``MAM``, ``JJA``, ``SON`` and ``DJF``, so any of
+    them not asked for are computed too, after the ones that were.
+
+    Parameters
+    ----------
+    seasons : list of str
+        The seasons asked for
+
+    Returns
+    -------
+    seasons : list of str
+        The seasons to compute, in upper case
+    """
+    seasons = [season.upper() for season in seasons]
+    if 'ANN' in seasons:
+        seasons.extend(
+            season for season in ANNUAL_SEASONS if season not in seasons
+        )
+    return seasons
+
+
 def rename_commands(filenames, renames):
     """
     Build the commands that rename variables in each of some files in place
@@ -305,7 +335,7 @@ def rename_commands(filenames, renames):
     return [args + [filename] for filename in filenames]
 
 
-def write_plan(filename, rounds, rank_order=None):
+def write_plan(filename, rounds, rank_orders=None):
     """
     Write the commands a launch's ranks run, round by round
 
@@ -317,26 +347,36 @@ def write_plan(filename, rounds, rank_order=None):
     rounds : list of list of list of str
         The commands of each round
 
-    rank_order : list of int, optional
-        The order the ranks take the commands of a round in: command ``i``
-        goes to rank ``rank_order[i % len(rank_order)]``.  By default, the
-        ranks take them in rank order.
+    rank_orders : list of list of int, optional
+        For each round, the ranks that take its commands, in the order they
+        take them: command ``i`` goes to rank ``order[i % len(order)]``, and
+        a rank not in the order runs nothing that round.  By default, every
+        rank takes them, in rank order.
     """
     contents: Dict[str, Any] = {'rounds': rounds}
-    if rank_order is not None:
-        contents['rank_order'] = list(rank_order)
+    if rank_orders is not None:
+        if len(rank_orders) != len(rounds):
+            raise ValueError(
+                f'A plan of {len(rounds)} rounds needs a rank order for '
+                f'each, not {len(rank_orders)}.'
+            )
+        contents['rank_orders'] = [list(order) for order in rank_orders]
     with open(filename, 'w') as plan:
         json.dump(contents, plan, indent=1)
 
 
-def interleave_ranks(ranks_per_node):
+def interleave_ranks(ranks_per_node, takers_per_node=None):
     """
-    Order a launch's ranks a node at a time, so that commands dealt out in
-    that order go to each node in turn
+    Order the ranks that take a round's commands a node at a time, so that
+    commands dealt out in that order go to each node in turn
 
     A launch's ranks fill its nodes in order, so the ranks on the first node
     are numbered first.  Dealt out in rank order, a round with fewer commands
     than ranks would run them all on the first node.
+
+    A command that needs more memory than one rank declared runs on fewer of
+    a node's ranks, as many as the node's ranks' memory holds, and the rest
+    sit the round out.
 
     Parameters
     ----------
@@ -344,17 +384,30 @@ def interleave_ranks(ranks_per_node):
         How many ranks are on each node of the launch, in the order the
         launch numbers them
 
+    takers_per_node : list of int, optional
+        How many of each node's ranks take commands, all of them by default
+
     Returns
     -------
     rank_order : list of int
-        Every rank once: the first on each node, then the second on each
-        node, and so on
+        The ranks that take commands: the first on each node, then the
+        second on each node, and so on.  If no node's ranks take any, the
+        first rank of the node with the most ranks, alone.
     """
+    if takers_per_node is None:
+        takers_per_node = ranks_per_node
     starts = list(itertools.accumulate([0, *ranks_per_node[:-1]]))
+    takers = [
+        min(takers, count)
+        for takers, count in zip(takers_per_node, ranks_per_node, strict=True)
+    ]
+    if not any(takers):
+        most = max(range(len(ranks_per_node)), key=ranks_per_node.__getitem__)
+        return [starts[most]]
     return [
         start + index
-        for index in range(max(ranks_per_node, default=0))
-        for start, count in zip(starts, ranks_per_node, strict=True)
+        for index in range(max(takers))
+        for start, count in zip(starts, takers, strict=True)
         if index < count
     ]
 
@@ -363,11 +416,11 @@ def run_rank(plan_filename, round_index, rank, ranks):
     """
     Run one rank's share of the commands of one round of a plan
 
-    The commands are dealt out in turn, in the plan's ``rank_order`` if it
-    has one and in rank order if not: the rank at position ``p`` of ``n``
-    runs commands ``p``, ``p + n``, ``p + 2n`` and so on, one after another.
-    Each is a serial NCO operator, run on the rank's own core while the rank
-    waits.
+    The commands are dealt out in turn to the ranks in the round's rank
+    order if the plan has one, and to every rank in rank order if not: the
+    rank at position ``p`` of ``n`` runs commands ``p``, ``p + n``,
+    ``p + 2n`` and so on, one after another.  Each is a serial NCO operator,
+    run on the rank's own core while the rank waits.
 
     Parameters
     ----------
@@ -386,7 +439,7 @@ def run_rank(plan_filename, round_index, rank, ranks):
     Raises
     ------
     ValueError
-        If the plan's ``rank_order`` is not an order of the launch's ranks
+        If the round's rank order is not of ranks of the launch, each once
 
     subprocess.CalledProcessError
         If a command fails
@@ -394,14 +447,21 @@ def run_rank(plan_filename, round_index, rank, ranks):
     with open(plan_filename) as plan:
         contents = json.load(plan)
     commands = contents['rounds'][round_index]
-    rank_order = contents.get('rank_order', list(range(ranks)))
-    if sorted(rank_order) != list(range(ranks)):
+    if 'rank_orders' in contents:
+        rank_order = contents['rank_orders'][round_index]
+    else:
+        rank_order = list(range(ranks))
+    if len(set(rank_order)) != len(rank_order) or not all(
+        0 <= taker < ranks for taker in rank_order
+    ):
         raise ValueError(
-            f'The plan orders the ranks {rank_order}, which is not an order '
-            f'of the {ranks} ranks of this launch.'
+            f'The plan orders the ranks {rank_order}, which are not ranks '
+            f'of a launch of {ranks}, each once.'
         )
+    if rank not in rank_order:
+        return
     position = rank_order.index(rank)
-    for args in commands[position::ranks]:
+    for args in commands[position :: len(rank_order)]:
         print(f'rank {rank}: {shlex.join(args)}', flush=True)
         subprocess.run(args, check=True)
 

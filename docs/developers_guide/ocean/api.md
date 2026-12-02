@@ -70,6 +70,7 @@
 
    climatology_commands.ClimatologyCommands
    climatology_commands.climatology_commands
+   climatology_commands.computed_seasons
    climatology_commands.rename_commands
    climatology_commands.write_plan
    climatology_commands.interleave_ranks

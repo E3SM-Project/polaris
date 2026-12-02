@@ -27,13 +27,17 @@ CLIMATOLOGY_RANKS = 12
 # The commands each rank runs, round by round, written just before the launch
 PLAN_FILENAME = 'climatology_plan.json'
 
-# What one ``ncra`` of a climatology holds at its peak, as a multiple of one
-# month of the variables it averages, held as doubles.  ``ncra`` keeps a
-# running sum and a count for every variable at once.  Measured at 3.4 on a
-# 4,016,105-cell, 80-layer Omega mesh, where one month of the default
-# variables is 19.2 GiB and an ``ncra`` peaked at 65.2 GiB, so this leaves a
-# margin.
-NCRA_MEMORY_FACTOR = 4
+# What one ``ncra`` of a climatology holds at its peak, beyond
+# ``NCRA_MEMORY_BASE``, as a multiple of one month of the variables it
+# averages, held as doubles.  A monthly climatology averages one month's
+# files over the years.  A season or the annual mean is weighted by the days
+# in each month or season, which holds more.  Measured on a 4,016,105-cell,
+# 80-layer Omega mesh, where one month of the default variables is 19.2 GiB,
+# a monthly climatology peaked at 45.9 GiB (2.3) whether it averaged 3, 12
+# or 30 files, and a season of 3 months and the annual mean of 4 seasons both
+# at 65.2 GiB (3.3).  The factors leave a margin.
+NCRA_MEMORY_FACTOR = 3
+NCRA_WEIGHTED_MEMORY_FACTOR = 4
 
 # What one ``ncra`` holds in MiB whatever the size of the data
 NCRA_MEMORY_BASE = 1024
@@ -124,8 +128,13 @@ class Climatology(AnalysisStep):
     Attributes
     ----------
     rank_memory : int or None
-        What one rank's ``ncra`` holds at its peak, in MiB, estimated at
-        setup
+        What one rank's ``ncra`` of a monthly climatology holds at its peak,
+        in MiB, estimated at setup
+
+    weighted_memory : int or None
+        What one ``ncra`` of a season or the annual mean holds at its peak,
+        in MiB, estimated at setup.  Only as many run on a node as its ranks'
+        memory holds.
     """
 
     # the climatology is what the maps are plotted from, not something a
@@ -161,6 +170,7 @@ class Climatology(AnalysisStep):
             cpus_per_task=1,
         )
         self.rank_memory = None
+        self.weighted_memory = None
 
     def setup(self):
         """
@@ -237,7 +247,7 @@ class Climatology(AnalysisStep):
         write_plan(
             self.work_path(PLAN_FILENAME),
             rounds,
-            rank_order=self._rank_order(),
+            rank_orders=[self._rank_order(commands) for commands in rounds],
         )
         self.args = [self._round_args(index) for index in range(len(rounds))]
 
@@ -251,19 +261,35 @@ class Climatology(AnalysisStep):
             f'{index}',
         ]
 
-    def _rank_order(self):
+    def _rank_order(self, commands):
         """
-        The order the ranks take each round's commands in: a node at a time,
-        where the launch spans nodes, so that a round of fewer commands than
-        ranks is spread over them rather than run on the first
+        The ranks that take one round's commands, in the order they take
+        them
+
+        They are taken a node at a time, where the launch spans nodes, so
+        that a round of fewer commands than ranks is spread over them rather
+        than run on the first.  A season or the annual mean needs more than
+        one rank's memory, so only as many of a node's ranks take them as
+        the node's ranks' memory holds.
         """
         placement = self.placement
-        if placement is None or len(placement.nodes) < 2:
-            return None
-        by_node = split_cores_by_node(
-            placement, self.ntasks, self.cpus_per_task
+        if placement is None:
+            ranks_per_node = [self.ntasks]
+        else:
+            by_node = split_cores_by_node(
+                placement, self.ntasks, self.cpus_per_task
+            )
+            ranks_per_node = [len(tasks) for tasks in by_node]
+        weighted = any(
+            command[0] == 'ncra' and '-w' in command for command in commands
         )
-        return interleave_ranks([len(tasks) for tasks in by_node])
+        if not weighted or not self.rank_memory or not self.weighted_memory:
+            return interleave_ranks(ranks_per_node)
+        takers_per_node = [
+            count * self.rank_memory // self.weighted_memory
+            for count in ranks_per_node
+        ]
+        return interleave_ranks(ranks_per_node, takers_per_node)
 
     def _fit_ranks_to_a_node(self):
         """
@@ -296,6 +322,10 @@ class Climatology(AnalysisStep):
         Declare the memory the step's ranks need, from the size of one month
         of the variables they average
 
+        Each rank declares what a monthly climatology needs.  A season or
+        the annual mean needs more, so fewer of them run at once on a node
+        (see :py:meth:`_rank_order`).
+
         Parameters
         ----------
         filename : str
@@ -311,8 +341,12 @@ class Climatology(AnalysisStep):
                 values += math.prod(
                     size for dim, size in sizes.items() if dim != 'time'
                 )
+        month = 8 * values / 2**20
         self.rank_memory = NCRA_MEMORY_BASE + math.ceil(
-            NCRA_MEMORY_FACTOR * 8 * values / 2**20
+            NCRA_MEMORY_FACTOR * month
+        )
+        self.weighted_memory = NCRA_MEMORY_BASE + math.ceil(
+            NCRA_WEIGHTED_MEMORY_FACTOR * month
         )
         self.set_resources(memory=self.rank_memory * self.ntasks)
 

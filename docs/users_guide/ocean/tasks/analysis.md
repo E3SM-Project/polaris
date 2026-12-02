@@ -347,13 +347,14 @@ The climatology is computed with the `ncra` commands `ncclimo` from the NCO
 package runs, which is what the rest of the E3SM post-processing workflow
 uses, so that these climatologies are comparable with the ones zppy produces.
 It writes the twelve monthly climatologies and one file per season in
-`seasons`, into `ocean/analysis/climatology/<range>/`.  The seasons it can
+`seasons`, into `ocean/analysis/climatology/<range>/`.  If `ANN` is one of
+them, so are `DJF`, `MAM`, `JJA` and `SON`, which it is computed from.  The seasons it can
 compute are `ANN`, `DJF`, `MAM`, `JJA`, `SON`, `JFM`, `AMJ`, `JAS` and `OND`.
 
 Each month is computed by an MPI rank of its own, up to twelve at once, on as
 many nodes as their memory needs.  At high resolution one month needs a large
-share of a node's memory: about 65 GiB on a 4-million-cell mesh with 80
-layers.  A job script is given the nodes to hold all twelve at once.  Given
+share of a node's memory: about 46 GiB on a 4-million-cell mesh with 80
+layers, and a season about 65 GiB.  A job script is given the nodes to hold all twelve at once.  Given
 fewer, or run with `polaris serial`, which puts the ranks on one node, the
 step runs as many months at a time as fit and each rank computes more of
 them.
@@ -361,7 +362,8 @@ them.
 Two conventions are worth knowing:
 
 - Seasons are weighted by the length of each month in the simulation's own
-  calendar, and the annual mean is the same weighting over all twelve months.
+  calendar, and the annual mean by the length of each of the four seasons,
+  which comes to the same weighting over all twelve months.
 - `DJF` takes its December from the same calendar year as its January and
   February, so every year in the range contributes exactly one December and
   no data from outside the range are needed.  This is what MPAS-Analysis

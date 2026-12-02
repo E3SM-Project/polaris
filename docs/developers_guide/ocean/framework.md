@@ -1236,12 +1236,16 @@ in its environment.  The ranks take a round's commands a node at a time
 ({py:func}`polaris.tasks.ocean.analysis.climatology_commands.interleave_ranks`),
 so that a round with fewer commands than ranks is spread over the nodes.  A
 test runs `ncclimo` without letting it compute anything and compares the
-commands it prints with these, so that the two cannot drift apart.  The one
-difference allowed is that the annual mean is computed once, from the
-seasons, where `ncclimo` first computes it from all twelve months and then
-overwrites it.  The step declares one `ncra`'s peak memory for each
-rank, estimated at setup from the size of one month of the variables it
-averages.
+commands it prints with these, so that the two cannot drift apart.  The
+annual mean is always computed from the four seasons, which are computed for
+it if not asked for
+({py:func}`polaris.tasks.ocean.analysis.climatology_commands.computed_seasons`);
+`ncclimo` does the same when asked for them, after first computing it from
+all twelve months, a command left out here.  The step declares a monthly
+`ncra`'s peak memory for each rank, estimated at setup from the size of one
+month of the variables it averages.  A day-weighted `ncra`, for a season or
+the annual mean, needs more, so in those rounds only as many of a node's
+ranks take a command as the memory they declared holds.
 
 A step that reads a climatology gets at it in two pieces.
 

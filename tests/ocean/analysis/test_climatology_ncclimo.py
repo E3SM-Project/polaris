@@ -34,6 +34,7 @@ from polaris.tasks.ocean import Ocean
 from polaris.tasks.ocean.analysis.climatology import (
     NCRA_MEMORY_BASE,
     NCRA_MEMORY_FACTOR,
+    NCRA_WEIGHTED_MEMORY_FACTOR,
     PLAN_FILENAME,
     Climatology,
 )
@@ -173,10 +174,13 @@ def test_the_step_declares_what_its_ranks_hold(tmp_path):
     # elevations on cells and interfaces; velocity and mixed-layer depth
     # are asked for and not written
     values = 4 * N_CELLS * N_LEVELS + N_CELLS + N_CELLS * (N_LEVELS + 1)
-    rank = NCRA_MEMORY_BASE + math.ceil(
-        NCRA_MEMORY_FACTOR * 8 * values / 2**20
+    month = 8 * values / 2**20
+    rank = NCRA_MEMORY_BASE + math.ceil(NCRA_MEMORY_FACTOR * month)
+    weighted = NCRA_MEMORY_BASE + math.ceil(
+        NCRA_WEIGHTED_MEMORY_FACTOR * month
     )
     assert step.rank_memory == rank
+    assert step.weighted_memory == weighted
     assert step.memory == 12 * rank
 
 
@@ -205,7 +209,9 @@ def test_fewer_ranks_need_fewer_ranks_memory(tmp_path):
 
 def test_a_step_on_two_nodes_spreads_its_rounds_over_them(tmp_path):
     """Twelve ranks placed six to a node take each round's commands a node
-    at a time, so the five commands of the seasons go to both nodes."""
+    at a time, so the four seasons go to both nodes.  A season needs more
+    than a rank's memory, so only as many of a node's ranks take one as
+    their memory holds."""
     _write_monthly_means(str(tmp_path))
     config = _config(tmp_path)
     sim_files = SimulationFiles(config, log=lambda message: None)
@@ -217,6 +223,9 @@ def test_a_step_on_two_nodes_spreads_its_rounds_over_them(tmp_path):
         os.path.basename(sim_file.path)
         for sim_file in sim_files.monthly_mean_files(START_YEAR, END_YEAR)
     ]
+    # what a month and a season need on a 4-million-cell mesh, in MiB
+    step.rank_memory = 80_000
+    step.weighted_memory = 140_000
     step.placement = ResourcePlacement(
         nodes=('node0', 'node1'),
         cores=(tuple(range(6)), tuple(range(6))),
@@ -224,8 +233,12 @@ def test_a_step_on_two_nodes_spreads_its_rounds_over_them(tmp_path):
     )
     step.runtime_setup()
     with open(tmp_path / PLAN_FILENAME) as plan:
-        rank_order = json.load(plan)['rank_order']
-    assert rank_order == [0, 6, 1, 7, 2, 8, 3, 9, 4, 10, 5, 11]
+        rank_orders = json.load(plan)['rank_orders']
+    assert rank_orders[0] == [0, 6, 1, 7, 2, 8, 3, 9, 4, 10, 5, 11]
+    # six ranks of 80,000 MiB hold three seasons of 140,000 MiB
+    assert rank_orders[1] == rank_orders[2] == [0, 6, 1, 7, 2, 8]
+    # the renames need next to no memory
+    assert rank_orders[3] == rank_orders[0]
 
 
 @pytest.fixture(scope='module')
@@ -249,6 +262,8 @@ def climatology(tmp_path_factory):
     step.config = config
     step.logger = logging.getLogger(__name__)
     step.input_filenames = filenames
+    # a launch of two ranks, which the plan is written for
+    step.ntasks = 2
 
     step.runtime_setup()
     plan = os.path.join(str(work_dir), PLAN_FILENAME)
