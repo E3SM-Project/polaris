@@ -127,6 +127,8 @@ def _mock_post(monkeypatch):
         return 'https://github.com/E3SM-Project/Omega/pull/5#comment'
 
     monkeypatch.setattr(pr_test_github, 'post_comment', post_comment)
+    # no earlier comment to update
+    monkeypatch.setattr(pr_test_github, 'gh_usable', lambda: False)
     return posted
 
 

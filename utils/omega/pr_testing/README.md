@@ -48,6 +48,9 @@ its rows.  An agent on every machine also works, but is discouraged.
 5. **`post`** posts a comment that `report` or `lint` wrote, once someone
    has read it.  Neither posts by itself.  A comment written on a machine
    without `gh` is copied unchanged to your computer and posted there.
+   A PR has one comment per machine: if you already have one for the
+   machine, from an earlier run or an earlier head of the PR, `post`
+   updates it instead of posting another.
 6. **`status`** lists which rows have been reported and whether they are
    for the PR's current head.  Given the test branch, it lists the rows to
    test from each machine.

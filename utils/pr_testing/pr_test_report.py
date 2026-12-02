@@ -8,7 +8,7 @@ import json
 import os
 import re
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
 import pr_test_github as github
 from pr_test_rows import MODEL_LABELS, Row
@@ -512,13 +512,20 @@ def write_comment(text: str, path: str) -> None:
         f.write(text)
 
 
-def post_file(repo: str, pull_request: int, path: str, prefix: str) -> str:
+def post_file(
+    repo: str, pull_request: int, path: str, prefix: str
+) -> Tuple[str, bool]:
     """
     Post a Testing comment that a utility wrote, perhaps on another
     machine, from its file, once someone has read it
 
     The comment must have a marker for the pull request, so that only a
     comment the utility wrote is posted, and only on the PR it is for.
+
+    A PR has one Testing comment for each machine.  If the user ``gh`` is
+    logged in as already has a utility comment on the PR for any of the
+    same machines, from an earlier run or an earlier head of the PR, the
+    latest such comment is updated in place rather than a new one posted.
 
     Parameters
     ----------
@@ -537,7 +544,11 @@ def post_file(repo: str, pull_request: int, path: str, prefix: str) -> str:
     Returns
     -------
     url : str
-        The URL of the posted comment
+        The URL of the comment
+
+    updated : bool
+        Whether an existing comment was updated, rather than a new one
+        posted
     """
     with open(path, 'r', encoding='utf-8') as f:
         marker = parse_marker(f.read(), prefix)
@@ -551,7 +562,64 @@ def post_file(repo: str, pull_request: int, path: str, prefix: str) -> str:
             f'{path} is a comment for PR {marker.get("pr")}, not '
             f'{pull_request}.'
         )
-    return github.post_comment(repo, pull_request, path)
+    existing = None
+    if github.gh_usable():
+        existing = find_machine_comment(repo, pull_request, prefix, marker)
+    if existing is not None:
+        return github.update_comment(repo, existing['id'], path), True
+    return github.post_comment(repo, pull_request, path), False
+
+
+def find_machine_comment(
+    repo: str, pull_request: int, prefix: str, marker: Dict[str, Any]
+) -> Optional[Dict[str, Any]]:
+    """
+    The latest utility comment on a PR, written by the user ``gh`` is
+    logged in as, that reports on any of the machines a marker does
+
+    Parameters
+    ----------
+    repo : str
+        The repository of the pull request, such as ``E3SM-Project/Omega``
+
+    pull_request : int
+        The pull request
+
+    prefix : str
+        The utility's marker prefix
+
+    marker : dict
+        The marker of the comment about to be posted
+
+    Returns
+    -------
+    comment : dict or None
+        The comment, as :py:func:`pr_test_github.get_comments` gives it,
+        or ``None`` if there is none
+    """
+    machines = get_marker_machines(marker)
+    user = github.get_user()
+    found = None
+    for comment in github.get_comments(repo, pull_request):
+        if comment['user'] != user:
+            continue
+        other = parse_marker(comment['body'], prefix)
+        if other is None or other.get('pr') != pull_request:
+            continue
+        if get_marker_machines(other) & machines:
+            found = comment
+    return found
+
+
+def get_marker_machines(marker: Dict[str, Any]) -> Set[str]:
+    """
+    The machines a marker's rows are on, such as ``chrysalis``, or
+    ``lint`` for a lint comment
+    """
+    return {
+        str(row.get('row', '')).split('/')[0]
+        for row in get_marker_rows(marker)
+    }
 
 
 def read_notes(filename: Optional[str]) -> Optional[str]:

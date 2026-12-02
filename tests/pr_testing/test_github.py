@@ -98,3 +98,8 @@ def test_get_requester(no_gh):
 def test_post_comment_needs_gh(no_gh):
     with pytest.raises(pr_test_github.GitHubError, match=f'{REPO}#5'):
         pr_test_github.post_comment(REPO, 5, '/work/report.md')
+
+
+def test_update_comment_needs_gh(no_gh):
+    with pytest.raises(pr_test_github.GitHubError, match='nothing was changed'):
+        pr_test_github.update_comment(REPO, 7, '/work/report.md')
