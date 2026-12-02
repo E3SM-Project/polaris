@@ -318,8 +318,8 @@ def setup_tasks(
             basic_config, suite_component, suite_name
         )
         concurrent = _run_steps_concurrently(suite_config)
-        concurrent_cores, concurrent_gpus = (
-            _get_concurrent_resources(tasks) if concurrent else (None, None)
+        concurrent_cores, concurrent_gpus, memory = _get_job_resources(
+            tasks, concurrent
         )
         job_options = write_job_script(
             config=suite_config,
@@ -330,6 +330,7 @@ def setup_tasks(
             min_gpus=max_of_min_gpus,
             concurrent_cores=concurrent_cores,
             concurrent_gpus=concurrent_gpus,
+            memory=memory,
             work_dir=work_dir,
             suite=suite_name,
             concurrent=concurrent,
@@ -437,6 +438,7 @@ def setup_task(
                 min_cores=min_cores,
                 target_gpus=gpus,
                 min_gpus=min_gpus,
+                memory=_memory_width(step),
                 work_dir=step.work_dir,
             )
         step.setup_complete = True
@@ -461,10 +463,8 @@ def setup_task(
             max_of_min_gpus,
         ) = _get_required_resources({path: task})
         concurrent = _run_steps_concurrently(task.config)
-        concurrent_cores, concurrent_gpus = (
-            _get_concurrent_resources({path: task})
-            if concurrent
-            else (None, None)
+        concurrent_cores, concurrent_gpus, memory = _get_job_resources(
+            {path: task}, concurrent
         )
         write_job_script(
             config=task.config,
@@ -475,6 +475,7 @@ def setup_task(
             min_gpus=max_of_min_gpus,
             concurrent_cores=concurrent_cores,
             concurrent_gpus=concurrent_gpus,
+            memory=memory,
             work_dir=task_dir,
             concurrent=concurrent,
         )
@@ -1219,9 +1220,48 @@ def _get_required_resources(tasks):
     )
 
 
+def _get_job_resources(tasks, concurrent):
+    """
+    Get the cores, GPUs and memory to size a job by, beyond the cores and
+    GPUs of its widest step
+
+    A job whose steps take turns is sized by its widest step alone.  Its
+    memory does not size it: ``polaris serial`` launches a step on as few
+    nodes as its tasks need, never with a placement spanning more, so a
+    node added for a step's memory would go unused.
+
+    Returns
+    -------
+    cores : int or None
+        The cores for a job whose steps run at once, or ``None``
+
+    gpus : int or None
+        The GPUs for a job whose steps run at once, or ``None``
+
+    memory : int or None
+        The memory in MB for a job whose steps run at once, or ``None``
+    """
+    if not concurrent:
+        return None, None, None
+    return _get_concurrent_resources(tasks)
+
+
+def _memory_width(step):
+    """
+    The memory in MB a step that declared memory needs at its width, or
+    ``None`` for a step that declared none.
+
+    What a step declares is for the step as a whole, so it is the same at
+    any width.  A step that declared nothing is budgeted its cores' share of
+    a node, which the cores already size a job for.
+    """
+    return step.memory
+
+
 def _get_concurrent_resources(tasks):
     """
-    Get the cores and GPUs for a job whose steps run at the same time.
+    Get the cores, GPUs and memory for a job whose steps run at the same
+    time.
 
     Each step is given a width, the geometric mean of its target and its
     minimum.  The allocation is the geometric mean of two extremes: the
@@ -1234,17 +1274,25 @@ def _get_concurrent_resources(tasks):
 
     A step shared between tasks appears once per task that runs it but is
     run once, so it is counted once.
+
+    Memory is found the same way, from the steps that declared it, each at
+    its width.  The rest are budgeted their cores' share of a node, which
+    the cores already size the job for, so memory counts only where a step
+    has said it needs more.  It is ``None`` if no step declared memory.
     """
     steps = _steps_to_size(tasks)
     graph = build_step_graph(steps)
     core_widths = {}
     gpu_widths = {}
+    memory_widths = {}
     for step in steps:
         core_widths[step.path] = _width(step.cores, step.min_cores)
         gpu_widths[step.path] = _width(step.gpus, step.min_gpus)
+        memory_widths[step.path] = (_memory_width(step) or 0) * _WIDTH_SCALE
     cores = _concurrent_allocation(graph, core_widths)
     gpus = _concurrent_allocation(graph, gpu_widths)
-    return cores, gpus
+    memory = _concurrent_allocation(graph, memory_widths)
+    return cores, gpus, memory or None
 
 
 def _steps_to_size(tasks):

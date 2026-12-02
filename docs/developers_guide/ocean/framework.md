@@ -1224,8 +1224,30 @@ reads --- is built once for a range no matter how many of them ask for it.
 ### Reading a climatology
 
 {py:class}`polaris.tasks.ocean.analysis.climatology.Climatology` computes a
-climatology with `ncclimo`, and a step that reads one gets at it in two
-pieces.
+climatology with the `ncra` commands `ncclimo` runs, which
+{py:func}`polaris.tasks.ocean.analysis.climatology_commands.climatology_commands`
+builds so that the step can run them as an MPI launch with a rank per month.
+`ncclimo` runs them all from one process, whose memory at high resolution is
+more than a node holds.  Each rank runs its share of the commands of a round
+--- the months, then the seasons, then the annual mean from the seasons ---
+with one launch per round through the step's command (see
+{ref}`dev-step-launch-rule`), and finds its rank from what the launcher sets
+in its environment.  The ranks take a round's commands a node at a time
+({py:func}`polaris.tasks.ocean.analysis.climatology_commands.interleave_ranks`),
+so that a round with fewer commands than ranks is spread over the nodes.  A
+test runs `ncclimo` without letting it compute anything and compares the
+commands it prints with these, so that the two cannot drift apart.  The
+annual mean is always computed from the four seasons, which are computed for
+it if not asked for
+({py:func}`polaris.tasks.ocean.analysis.climatology_commands.computed_seasons`);
+`ncclimo` does the same when asked for them, after first computing it from
+all twelve months, a command left out here.  The step declares a monthly
+`ncra`'s peak memory for each rank, estimated at setup from the size of one
+month of the variables it averages.  A day-weighted `ncra`, for a season or
+the annual mean, needs more, so in those rounds only as many of a node's
+ranks take a command as the memory they declared holds.
+
+A step that reads a climatology gets at it in two pieces.
 
 The climatology is added as a **dependency** with
 {py:meth}`polaris.Step.add_dependency()` rather than as an input file, because

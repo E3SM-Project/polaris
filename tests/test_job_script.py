@@ -12,7 +12,9 @@ from polaris.config import PolarisConfigParser
 from polaris.job import write_job_script
 from polaris.setup import (
     _get_concurrent_resources,
+    _get_job_resources,
     _get_required_resources,
+    _memory_width,
     _run_steps_concurrently,
     add_concurrent_steps_args,
     setup_tasks,
@@ -487,6 +489,80 @@ def test_a_gpu_machine_is_sized_by_gpus_or_cores(tmp_path):
     assert _nodes_in(by_cores) == 5
 
 
+def _memory_per_node(machine):
+    """A node's memory in MB, as the machine's config gives it."""
+    return get_config(machine).getint('parallel', 'memory_per_node')
+
+
+def test_a_job_is_given_the_nodes_its_steps_memory_needs(tmp_path):
+    """Cores that fit on one node with the memory of two get two nodes."""
+    memory_per_node = _memory_per_node('chrysalis')
+    text = _sized_job(
+        tmp_path,
+        concurrent=True,
+        target_cores=12,
+        min_cores=1,
+        concurrent_cores=13,
+        memory=1.5 * memory_per_node,
+    )
+    assert _nodes_in(text) == 2
+
+
+def test_a_job_whose_cores_need_more_nodes_than_its_memory_keeps_them(
+    tmp_path,
+):
+    cores_per_node, _ = _node_shape('chrysalis')
+    memory_per_node = _memory_per_node('chrysalis')
+    text = _sized_job(
+        tmp_path,
+        concurrent=False,
+        target_cores=3 * cores_per_node,
+        min_cores=3 * cores_per_node,
+        memory=1.5 * memory_per_node,
+    )
+    assert _nodes_in(text) == 3
+
+
+def test_a_step_needs_what_it_declared_at_its_width():
+    step = Step(
+        component=Component(name='ocean'),
+        name='model',
+        ntasks=12,
+        min_tasks=3,
+        memory=12000,
+    )
+    assert _memory_width(step) == 12000
+    undeclared = Step(component=Component(name='ocean'), name='undeclared')
+    assert _memory_width(undeclared) is None
+
+
+def test_only_steps_that_declared_memory_size_a_job_by_memory(tmp_path):
+    component = Component(name='ocean')
+    steps = [
+        _sized_step(tmp_path, component, f's{i}', ntasks=4, min_tasks=4)
+        for i in range(3)
+    ]
+    tasks = {'task': _task_using(component, 'task', steps)}
+    assert _get_concurrent_resources(tasks)[2] is None
+
+    steps[0].set_resources(memory=1000)
+    steps[1].set_resources(memory=3000)
+    # the widest step and the widest set that runs at once, 3000 and 4000
+    _, _, memory = _get_concurrent_resources(tasks)
+    assert memory == pytest.approx(math.sqrt(3000 * 4000))
+
+
+def test_a_job_whose_steps_take_turns_is_not_sized_by_memory(tmp_path):
+    """polaris serial launches a step on the nodes its tasks need, so a
+    node added for its memory would go unused."""
+    component = Component(name='ocean')
+    step = _sized_step(tmp_path, component, 's', ntasks=12, min_tasks=1)
+    step.set_resources(memory=10**6)
+    tasks = {'task': _task_using(component, 'task', [step])}
+    assert _get_job_resources(tasks, concurrent=False) == (None, None, None)
+    assert _get_job_resources(tasks, concurrent=True)[2] == 10**6
+
+
 def _task_using(component, name, steps):
     task = Task(component=component, name=name, subdir=name)
     for step in steps:
@@ -527,7 +603,7 @@ def test_one_step_is_sized_the_same_either_way(tmp_path):
     component = Component(name='ocean')
     step = _sized_step(tmp_path, component, 'only', ntasks=800, min_tasks=36)
     tasks = {'task': _task_using(component, 'task', [step])}
-    cores, _ = _get_concurrent_resources(tasks)
+    cores, _, _ = _get_concurrent_resources(tasks)
     serial = math.sqrt(800 * 36)
     assert serial <= cores < serial + 0.01
 
@@ -543,7 +619,7 @@ def test_independent_steps_grow_the_allocation(tmp_path):
         for i in range(4)
     ]
     tasks = {'task': _task_using(component, 'task', steps)}
-    cores, gpus = _get_concurrent_resources(tasks)
+    cores, gpus, _ = _get_concurrent_resources(tasks)
     assert cores == pytest.approx(32)
     assert gpus == 0
 
@@ -557,7 +633,7 @@ def test_steps_that_wait_for_each_other_add_nothing(tmp_path):
     ]
     _chain(steps)
     tasks = {'task': _task_using(component, 'task', steps)}
-    cores, _ = _get_concurrent_resources(tasks)
+    cores, _, _ = _get_concurrent_resources(tasks)
     assert cores == pytest.approx(16)
 
 
@@ -574,7 +650,7 @@ def test_a_shared_step_is_counted_once(tmp_path):
         'one': _task_using(component, 'one', [shared, own]),
         'two': _task_using(component, 'two', [shared]),
     }
-    cores, _ = _get_concurrent_resources(tasks)
+    cores, _, _ = _get_concurrent_resources(tasks)
     # widths of 16 each: sqrt(16 x 32), not sqrt(16 x 48)
     assert cores == pytest.approx(math.sqrt(16 * 32))
     _, max_of_min_cores, _, _ = _get_required_resources(tasks)
@@ -589,7 +665,7 @@ def test_a_cached_step_is_not_sized(tmp_path):
     )
     run = _sized_step(tmp_path, component, 'run', ntasks=64, min_tasks=4)
     tasks = {'task': _task_using(component, 'task', [cached, run])}
-    cores, _ = _get_concurrent_resources(tasks)
+    cores, _, _ = _get_concurrent_resources(tasks)
     assert cores == pytest.approx(16)
 
 

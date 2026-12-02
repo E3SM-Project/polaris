@@ -105,15 +105,21 @@ step.component.run_parallel_command(
     step.logger,
     gpus=step.gpus,
     placement=step.placement,
-    memory_cap=step.memory,
+    memory_cap=memory_cap,
 )
 ```
 
 The framework does this when it launches a step's command (`args`), which is
 the only place a step may launch parallel work (see
-{ref}`dev-step-launch-rule`).  `step.memory` is `None` for a step that
-declared nothing, which renders no cap at all, so the cap is correct whether
-or not the step has been measured.
+{ref}`dev-step-launch-rule`).  A step that declared nothing has no cap at
+all, so the cap is correct whether or not the step has been measured.
+
+A launcher's cap is per node, while `memory` is what the step declared for
+the whole launch.  A step placed over several nodes is charged its memory in
+proportion to the cores it has on each, so it is capped at its share on the
+node where it has the most.  A launch without a placement goes on as few
+nodes as its ranks need, so it is capped at what the step declared, but at
+no more than a node holds: a launcher refuses a cap no node can meet.
 
 The reason it is only for a declared figure is that a step which stated a
 number has made a claim and can fairly be held to it, while a step that said

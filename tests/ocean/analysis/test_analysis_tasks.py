@@ -109,15 +109,17 @@ def test_the_climatology_is_shared_by_every_field_group():
     assert task.step_symlinks['climatology'] == 'climatology'
 
 
-def test_the_climatology_declares_ncclimo_s_processes():
-    """The pool is sized from what the step will start, not from the
-    machine."""
+def test_the_climatology_has_a_rank_per_month():
+    """The step is a launch with a rank per month, as many as twelve at
+    once, on as many nodes as their memory needs."""
     component = _make_component()
     climatology = component.tasks['analysis/climatology_maps'].steps[
         'climatology'
     ]
-    assert climatology.ntasks == 1
-    assert climatology.cpus_per_task == 12
+    assert climatology.ntasks == 12
+    assert climatology.min_tasks == 1
+    assert climatology.cpus_per_task == 1
+    assert climatology.may_span_nodes
 
 
 def test_the_default_fields_cover_every_field_group():
