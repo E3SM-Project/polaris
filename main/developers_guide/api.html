@@ -871,7 +871,10 @@ documentation.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.analysis.publish.published_basename.html#polaris.analysis.publish.published_basename" title="polaris.analysis.publish.published_basename"><code class="xref py py-obj docutils literal notranslate"><span class="pre">published_basename</span></code></a>(product, filename)</p></td>
 <td><p>Get the name one of a product's files is published under</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.analysis.publish.write_merged_manifest.html#polaris.analysis.publish.write_merged_manifest" title="polaris.analysis.publish.write_merged_manifest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">write_merged_manifest</span></code></a>(published, output_path)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.analysis.publish.publish_provenance.html#polaris.analysis.publish.publish_provenance" title="polaris.analysis.publish.publish_provenance"><code class="xref py py-obj docutils literal notranslate"><span class="pre">publish_provenance</span></code></a>(sources, output_path, stamp)</p></td>
+<td><p>Publish the files that record what produced a publication</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.analysis.publish.write_merged_manifest.html#polaris.analysis.publish.write_merged_manifest" title="polaris.analysis.publish.write_merged_manifest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">write_merged_manifest</span></code></a>(published, output_path)</p></td>
 <td><p>Write the merged manifest that defines the published set</p></td>
 </tr>
 </tbody>
@@ -900,8 +903,14 @@ documentation.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.analysis.publish_step.PublishStep.html#polaris.analysis.publish_step.PublishStep" title="polaris.analysis.publish_step.PublishStep"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PublishStep</span></code></a>(component, subdir, ...)</p></td>
 <td><p>A step that publishes what product steps made and generates the gallery over it</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.analysis.publish_step.PublishStep.run.html#polaris.analysis.publish_step.PublishStep.run" title="polaris.analysis.publish_step.PublishStep.run"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PublishStep.run</span></code></a>()</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.analysis.publish_step.PublishStep.setup.html#polaris.analysis.publish_step.PublishStep.setup" title="polaris.analysis.publish_step.PublishStep.setup"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PublishStep.setup</span></code></a>()</p></td>
+<td><p>Keep a copy of the user's config files, which only setup knows about</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.analysis.publish_step.PublishStep.run.html#polaris.analysis.publish_step.PublishStep.run" title="polaris.analysis.publish_step.PublishStep.run"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PublishStep.run</span></code></a>()</p></td>
 <td><p>Publish every product the fragments describe and generate the gallery</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.analysis.publish_step.PublishStep.provenance_sources.html#polaris.analysis.publish_step.PublishStep.provenance_sources" title="polaris.analysis.publish_step.PublishStep.provenance_sources"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PublishStep.provenance_sources</span></code></a>()</p></td>
+<td><p>Get the files that record what produced the results, which every page links to</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.analysis.publish_step.PublishStep.output_path.html#polaris.analysis.publish_step.PublishStep.output_path" title="polaris.analysis.publish_step.PublishStep.output_path"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PublishStep.output_path</span></code></a>()</p></td>
 <td><p>Get the root of the staging tree results are published into</p></td>

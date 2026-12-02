@@ -571,6 +571,13 @@ where a fixed allocation would take twice as long.</p>
 <p>On a machine whose nodes are counted by GPUs, the same rule is applied in
 GPUs to the steps that use them and in cores to all steps, and the job asks
 for whichever needs more nodes.</p>
+<p>Memory is counted the same way, from the steps that declared it, each at its
+width, and the job asks for whichever of its cores and its memory needs more
+nodes.  A step that declared no memory is budgeted its cores’ share of a
+node, which the cores already size the job for, so only a step that said it
+needs more than that can make a job bigger.  A job whose steps take turns is
+not sized by memory: <code class="docutils literal notranslate"><span class="pre">polaris</span> <span class="pre">serial</span></code> launches a step on as few nodes as its
+tasks need, so a node added for its memory would go unused.</p>
 </section>
 <section id="reading-a-run-afterwards">
 <h3>Reading a run afterwards<a class="headerlink" href="#reading-a-run-afterwards" title="Link to this heading"></a></h3>

@@ -1259,8 +1259,29 @@ reads — is built once for a range no matter how many of them ask for it.</p>
 <section id="reading-a-climatology">
 <h3>Reading a climatology<a class="headerlink" href="#reading-a-climatology" title="Link to this heading"></a></h3>
 <p><a class="reference internal" href="generated/polaris.tasks.ocean.analysis.climatology.Climatology.html#polaris.tasks.ocean.analysis.climatology.Climatology" title="polaris.tasks.ocean.analysis.climatology.Climatology"><code class="xref py py-class docutils literal notranslate"><span class="pre">polaris.tasks.ocean.analysis.climatology.Climatology</span></code></a> computes a
-climatology with <code class="docutils literal notranslate"><span class="pre">ncclimo</span></code>, and a step that reads one gets at it in two
-pieces.</p>
+climatology with the <code class="docutils literal notranslate"><span class="pre">ncra</span></code> commands <code class="docutils literal notranslate"><span class="pre">ncclimo</span></code> runs, which
+<a class="reference internal" href="generated/polaris.tasks.ocean.analysis.climatology_commands.climatology_commands.html#polaris.tasks.ocean.analysis.climatology_commands.climatology_commands" title="polaris.tasks.ocean.analysis.climatology_commands.climatology_commands"><code class="xref py py-func docutils literal notranslate"><span class="pre">polaris.tasks.ocean.analysis.climatology_commands.climatology_commands()</span></code></a>
+builds so that the step can run them as an MPI launch with a rank per month.
+<code class="docutils literal notranslate"><span class="pre">ncclimo</span></code> runs them all from one process, whose memory at high resolution is
+more than a node holds.  Each rank runs its share of the commands of a round
+— the months, then the seasons, then the annual mean from the seasons —
+with one launch per round through the step’s command (see
+<a class="reference internal" href="../framework/task_parallelism.html#dev-step-launch-rule"><span class="std std-ref">Launch only through the step’s command</span></a>), and finds its rank from what the launcher sets
+in its environment.  The ranks take a round’s commands a node at a time
+(<a class="reference internal" href="generated/polaris.tasks.ocean.analysis.climatology_commands.interleave_ranks.html#polaris.tasks.ocean.analysis.climatology_commands.interleave_ranks" title="polaris.tasks.ocean.analysis.climatology_commands.interleave_ranks"><code class="xref py py-func docutils literal notranslate"><span class="pre">polaris.tasks.ocean.analysis.climatology_commands.interleave_ranks()</span></code></a>),
+so that a round with fewer commands than ranks is spread over the nodes.  A
+test runs <code class="docutils literal notranslate"><span class="pre">ncclimo</span></code> without letting it compute anything and compares the
+commands it prints with these, so that the two cannot drift apart.  The
+annual mean is always computed from the four seasons, which are computed for
+it if not asked for
+(<a class="reference internal" href="generated/polaris.tasks.ocean.analysis.climatology_commands.computed_seasons.html#polaris.tasks.ocean.analysis.climatology_commands.computed_seasons" title="polaris.tasks.ocean.analysis.climatology_commands.computed_seasons"><code class="xref py py-func docutils literal notranslate"><span class="pre">polaris.tasks.ocean.analysis.climatology_commands.computed_seasons()</span></code></a>);
+<code class="docutils literal notranslate"><span class="pre">ncclimo</span></code> does the same when asked for them, after first computing it from
+all twelve months, a command left out here.  The step declares a monthly
+<code class="docutils literal notranslate"><span class="pre">ncra</span></code>’s peak memory for each rank, estimated at setup from the size of one
+month of the variables it averages.  A day-weighted <code class="docutils literal notranslate"><span class="pre">ncra</span></code>, for a season or
+the annual mean, needs more, so in those rounds only as many of a node’s
+ranks take a command as the memory they declared holds.</p>
+<p>A step that reads a climatology gets at it in two pieces.</p>
 <p>The climatology is added as a <strong>dependency</strong> with
 <a class="reference internal" href="../generated/polaris.Step.add_dependency.html#polaris.Step.add_dependency" title="polaris.Step.add_dependency"><code class="xref py py-meth docutils literal notranslate"><span class="pre">polaris.Step.add_dependency()</span></code></a> rather than as an input file, because
 <code class="docutils literal notranslate"><span class="pre">ncclimo</span></code> names its output <code class="docutils literal notranslate"><span class="pre">&lt;caseid&gt;_&lt;season&gt;_&lt;start&gt;_&lt;end&gt;_climo.nc</span></code> and
@@ -1382,6 +1403,15 @@ everyone.  The ocean analysis’s
 directory <code class="docutils literal notranslate"><span class="pre">ts_&lt;years&gt;_climo_&lt;years&gt;</span></code>, as zppy does, so that each pair of
 ranges gets a gallery of its own.</p></li>
 </ul>
+<p>The publish step also publishes the files that record what produced the
+results, with <a class="reference internal" href="../generated/polaris.analysis.publish.publish_provenance.html#polaris.analysis.publish.publish_provenance" title="polaris.analysis.publish.publish_provenance"><code class="xref py py-func docutils literal notranslate"><span class="pre">polaris.analysis.publish.publish_provenance()</span></code></a>, and
+every page’s footer links to them: the user’s config files, the combined
+config and the setup provenance, plus whatever a subclass adds by overriding
+<a class="reference internal" href="../generated/polaris.analysis.publish_step.PublishStep.provenance_sources.html#polaris.analysis.publish_step.PublishStep.provenance_sources" title="polaris.analysis.publish_step.PublishStep.provenance_sources"><code class="xref py py-meth docutils literal notranslate"><span class="pre">polaris.analysis.publish_step.PublishStep.provenance_sources()</span></code></a>.
+The ocean analysis adds the simulation’s Omega configuration.  The user’s
+config files are copied in the step’s <code class="docutils literal notranslate"><span class="pre">setup()</span></code>, since at run time the step
+reads its options back from the combined config, which names the file each
+option came from but does not hold the file itself.</p>
 <p>A step describes what it made as it makes it, and writes no fragment itself:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="bp">self</span><span class="o">.</span><span class="n">add_product</span><span class="p">(</span>
     <span class="n">plot</span><span class="o">=</span><span class="s1">'temperature_ANN_-100m.png'</span><span class="p">,</span>

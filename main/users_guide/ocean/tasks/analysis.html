@@ -312,6 +312,12 @@ and the range, so that it is easy to archive, to serve and to search:</p>
 │   ├── plots/
 │   │   ├── climatology_maps_temperature_ANN_-100m_0021-0040.png
 │   │   └── climatology_maps_temperature_ANN_-100m_0021-0040.nc  (if copy_netcdf)
+│   ├── provenance/
+│   │   └── 20261201T120000/                        (one per publication)
+│   │       ├── my_run.cfg                          (your config file)
+│   │       ├── analysis.cfg                        (the combined config)
+│   │       ├── provenance.txt                      (the setup provenance)
+│   │       └── omega.yml                           (the simulation's config)
 │   └── thumbnails/
 │       └── climatology_maps_temperature_ANN_-100m_0021-0040.jpg
 └── ts_0001-0080_climo_0041-0060/
@@ -344,6 +350,21 @@ order the step made them, and clicking a thumbnail opens the full image, with
 its netCDF file linked beside it if <code class="docutils literal notranslate"><span class="pre">copy_netcdf</span></code> is set.  Every page carries
 the simulation name, the ranges and the Polaris provenance, so a page found
 later can be traced back to what produced it.</p>
+<p>The provenance in each page’s footer links to copies of the files that
+produced it:</p>
+<ul class="simple">
+<li><p><strong>user config</strong>: the config file passed to <code class="docutils literal notranslate"><span class="pre">polaris</span> <span class="pre">suite</span></code> or
+<code class="docutils literal notranslate"><span class="pre">polaris</span> <span class="pre">setup</span></code> with <code class="docutils literal notranslate"><span class="pre">-f</span></code>, as it was at setup;</p></li>
+<li><p><strong>combined config</strong>: every option the analysis ran with, each marked with
+the file it came from;</p></li>
+<li><p><strong>setup provenance</strong>: the command, the Polaris version and the packages in
+its environment, as <code class="docutils literal notranslate"><span class="pre">polaris</span> <span class="pre">setup</span></code> recorded them;</p></li>
+<li><p><strong>simulation config</strong>: the simulation’s own Omega configuration file.</p></li>
+</ul>
+<p>Each publication puts these in a directory of its own under <code class="docutils literal notranslate"><span class="pre">provenance/</span></code>
+in its gallery’s directory, named for when it was published.  Pages an
+earlier publication left in the same gallery go on linking to the files that
+produced them.</p>
 <p>Four config options control what a page costs to load, which matters on a
 portal that throttles:</p>
 <div class="highlight-cfg notranslate"><div class="highlight"><pre><span></span><span class="k">[ocean_analysis]</span>
@@ -484,15 +505,25 @@ groups read it, and the groups are <code class="docutils literal notranslate"><s
 so that adding a field costs that field and not the others.</p>
 <section id="the-climatology">
 <h4>the climatology<a class="headerlink" href="#the-climatology" title="Link to this heading"></a></h4>
-<p>The climatology is computed with <code class="docutils literal notranslate"><span class="pre">ncclimo</span></code> from the NCO package, which is what
-the rest of the E3SM post-processing workflow uses, so that these
-climatologies are comparable with the ones zppy produces.  It writes the
-twelve monthly climatologies and one file per season in <code class="docutils literal notranslate"><span class="pre">seasons</span></code>, into
-<code class="docutils literal notranslate"><span class="pre">ocean/analysis/climatology/&lt;range&gt;/</span></code>.</p>
+<p>The climatology is computed with the <code class="docutils literal notranslate"><span class="pre">ncra</span></code> commands <code class="docutils literal notranslate"><span class="pre">ncclimo</span></code> from the NCO
+package runs, which is what the rest of the E3SM post-processing workflow
+uses, so that these climatologies are comparable with the ones zppy produces.
+It writes the twelve monthly climatologies and one file per season in
+<code class="docutils literal notranslate"><span class="pre">seasons</span></code>, into <code class="docutils literal notranslate"><span class="pre">ocean/analysis/climatology/&lt;range&gt;/</span></code>.  If <code class="docutils literal notranslate"><span class="pre">ANN</span></code> is one of
+them, so are <code class="docutils literal notranslate"><span class="pre">DJF</span></code>, <code class="docutils literal notranslate"><span class="pre">MAM</span></code>, <code class="docutils literal notranslate"><span class="pre">JJA</span></code> and <code class="docutils literal notranslate"><span class="pre">SON</span></code>, which it is computed from.  The seasons it can
+compute are <code class="docutils literal notranslate"><span class="pre">ANN</span></code>, <code class="docutils literal notranslate"><span class="pre">DJF</span></code>, <code class="docutils literal notranslate"><span class="pre">MAM</span></code>, <code class="docutils literal notranslate"><span class="pre">JJA</span></code>, <code class="docutils literal notranslate"><span class="pre">SON</span></code>, <code class="docutils literal notranslate"><span class="pre">JFM</span></code>, <code class="docutils literal notranslate"><span class="pre">AMJ</span></code>, <code class="docutils literal notranslate"><span class="pre">JAS</span></code> and <code class="docutils literal notranslate"><span class="pre">OND</span></code>.</p>
+<p>Each month is computed by an MPI rank of its own, up to twelve at once, on as
+many nodes as their memory needs.  At high resolution one month needs a large
+share of a node’s memory: about 46 GiB on a 4-million-cell mesh with 80
+layers, and a season about 65 GiB.  A job script is given the nodes to hold all twelve at once.  Given
+fewer, or run with <code class="docutils literal notranslate"><span class="pre">polaris</span> <span class="pre">serial</span></code>, which puts the ranks on one node, the
+step runs as many months at a time as fit and each rank computes more of
+them.</p>
 <p>Two conventions are worth knowing:</p>
 <ul class="simple">
 <li><p>Seasons are weighted by the length of each month in the simulation’s own
-calendar, and the annual mean is the same weighting over all twelve months.</p></li>
+calendar, and the annual mean by the length of each of the four seasons,
+which comes to the same weighting over all twelve months.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">DJF</span></code> takes its December from the same calendar year as its January and
 February, so every year in the range contributes exactly one December and
 no data from outside the range are needed.  This is what MPAS-Analysis

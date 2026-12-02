@@ -512,6 +512,14 @@ On a machine whose nodes are counted by GPUs, the same rule is applied in
 GPUs to the steps that use them and in cores to all steps, and the job asks
 for whichever needs more nodes.
 
+Memory is counted the same way, from the steps that declared it, each at its
+width, and the job asks for whichever of its cores and its memory needs more
+nodes.  A step that declared no memory is budgeted its cores' share of a
+node, which the cores already size the job for, so only a step that said it
+needs more than that can make a job bigger.  A job whose steps take turns is
+not sized by memory: `polaris serial` launches a step on as few nodes as its
+tasks need, so a node added for its memory would go unused.
+
 ### Reading a run afterwards
 
 Steps no longer take turns, so their output cannot share a stream.  Each

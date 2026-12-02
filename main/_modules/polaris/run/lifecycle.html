@@ -602,7 +602,7 @@ window.runMermaid = runMermaid;</script>
                         <span class="n">step</span><span class="o">.</span><span class="n">logger</span><span class="p">,</span>
                         <span class="n">gpus</span><span class="o">=</span><span class="n">step</span><span class="o">.</span><span class="n">gpus</span><span class="p">,</span>
                         <span class="n">placement</span><span class="o">=</span><span class="n">step</span><span class="o">.</span><span class="n">placement</span><span class="p">,</span>
-                        <span class="n">memory_cap</span><span class="o">=</span><span class="n">step</span><span class="o">.</span><span class="n">memory</span><span class="p">,</span>
+                        <span class="n">memory_cap</span><span class="o">=</span><span class="n">_memory_cap</span><span class="p">(</span><span class="n">step</span><span class="p">,</span> <span class="n">step_resources</span><span class="p">),</span>
                     <span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">step_logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s1">''</span><span class="p">)</span>
@@ -782,6 +782,32 @@ window.runMermaid = runMermaid;</script>
         <span class="k">return</span> <span class="n">status</span>
     <span class="k">return</span> <span class="n">baselines_passed</span> <span class="ow">and</span> <span class="n">status</span></div>
 
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_memory_cap</span><span class="p">(</span><span class="n">step</span><span class="p">,</span> <span class="n">available_resources</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    The most memory a step's launch may use on each node it runs on.</span>
+
+<span class="sd">    A launcher's cap is per node, while a step declares memory for the whole</span>
+<span class="sd">    launch, so the two only agree for a launch on one node.  A step placed</span>
+<span class="sd">    over several nodes is charged its memory in proportion to the cores it</span>
+<span class="sd">    has on each, so it is capped at its share on the node where it has the</span>
+<span class="sd">    most.  Without a placement, the launch goes on as few nodes as its ranks</span>
+<span class="sd">    need, so it is capped at what it declared, but at no more than a node</span>
+<span class="sd">    holds: a launcher refuses a cap no node can meet.</span>
+
+<span class="sd">    Only a declared figure is a cap; a step that declared nothing has none.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">step</span><span class="o">.</span><span class="n">memory</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">placement</span> <span class="o">=</span> <span class="n">step</span><span class="o">.</span><span class="n">placement</span>
+    <span class="k">if</span> <span class="n">placement</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">placement</span><span class="o">.</span><span class="n">nodes</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="n">busiest</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">cores</span><span class="p">)</span> <span class="k">for</span> <span class="n">cores</span> <span class="ow">in</span> <span class="n">placement</span><span class="o">.</span><span class="n">cores</span><span class="p">)</span>
+        <span class="k">return</span> <span class="o">-</span><span class="p">(</span><span class="o">-</span><span class="n">step</span><span class="o">.</span><span class="n">memory</span> <span class="o">*</span> <span class="n">busiest</span> <span class="o">//</span> <span class="n">step</span><span class="o">.</span><span class="n">cores</span><span class="p">)</span>
+    <span class="n">node_memory</span> <span class="o">=</span> <span class="n">available_resources</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'memory_per_node'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">placement</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">node_memory</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">min</span><span class="p">(</span><span class="n">step</span><span class="o">.</span><span class="n">memory</span><span class="p">,</span> <span class="n">node_memory</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">step</span><span class="o">.</span><span class="n">memory</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_log_dependency_pickles</span><span class="p">(</span><span class="n">pickle_filenames</span><span class="p">,</span> <span class="n">logger</span><span class="p">):</span>

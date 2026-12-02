@@ -479,9 +479,12 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">Climatologies of monthly means with ``ncclimo``.</span>
 
 <span class="sd">Every climatology the analysis makes is computed the same way, so that they</span>
-<span class="sd">are comparable with each other and with the ones zppy produces.  A step that</span>
-<span class="sd">makes one runs :py:func:`run_ncclimo` on the monthly means it linked, and a</span>
-<span class="sd">step that reads one finds it with :py:func:`find_climatology_file`.</span>
+<span class="sd">are comparable with each other and with the ones zppy produces.  A small one,</span>
+<span class="sd">such as the MOC's, is computed by :py:func:`run_ncclimo` on the monthly means</span>
+<span class="sd">a step linked.  The maps' climatology is computed with the same ``ncra``</span>
+<span class="sd">commands, run by the ranks of an MPI launch (see</span>
+<span class="sd">:py:mod:`polaris.tasks.ocean.analysis.climatology_commands`).  A step that</span>
+<span class="sd">reads either finds it with :py:func:`find_climatology_file`.</span>
 <span class="sd">"""</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">glob</span>
@@ -490,12 +493,6 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">from</span><span class="w"> </span><span class="nn">mpas_tools.logging</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_call</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">polaris.tasks.ocean.analysis.sim_files</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_month_covered</span>
-
-<span class="c1"># ``ncclimo`` in background mode runs one process per month, so this is what</span>
-<span class="c1"># a step that gives it more than one core will start and therefore what it</span>
-<span class="c1"># declares.  The pool is sized from this number and never from the size of</span>
-<span class="c1"># the machine.</span>
-<span class="n">NCCLIMO_PROCESSES</span> <span class="o">=</span> <span class="mi">12</span>
 
 <span class="c1"># ``ncclimo`` names the twelve monthly climatologies by month number, so a</span>
 <span class="c1"># user who asks to plot JAN is asking for the file with 01 in its name</span>

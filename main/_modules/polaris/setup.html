@@ -795,8 +795,8 @@ window.runMermaid = runMermaid;</script>
             <span class="n">basic_config</span><span class="p">,</span> <span class="n">suite_component</span><span class="p">,</span> <span class="n">suite_name</span>
         <span class="p">)</span>
         <span class="n">concurrent</span> <span class="o">=</span> <span class="n">_run_steps_concurrently</span><span class="p">(</span><span class="n">suite_config</span><span class="p">)</span>
-        <span class="n">concurrent_cores</span><span class="p">,</span> <span class="n">concurrent_gpus</span> <span class="o">=</span> <span class="p">(</span>
-            <span class="n">_get_concurrent_resources</span><span class="p">(</span><span class="n">tasks</span><span class="p">)</span> <span class="k">if</span> <span class="n">concurrent</span> <span class="k">else</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="n">concurrent_cores</span><span class="p">,</span> <span class="n">concurrent_gpus</span><span class="p">,</span> <span class="n">memory</span> <span class="o">=</span> <span class="n">_get_job_resources</span><span class="p">(</span>
+            <span class="n">tasks</span><span class="p">,</span> <span class="n">concurrent</span>
         <span class="p">)</span>
         <span class="n">job_options</span> <span class="o">=</span> <span class="n">write_job_script</span><span class="p">(</span>
             <span class="n">config</span><span class="o">=</span><span class="n">suite_config</span><span class="p">,</span>
@@ -807,6 +807,7 @@ window.runMermaid = runMermaid;</script>
             <span class="n">min_gpus</span><span class="o">=</span><span class="n">max_of_min_gpus</span><span class="p">,</span>
             <span class="n">concurrent_cores</span><span class="o">=</span><span class="n">concurrent_cores</span><span class="p">,</span>
             <span class="n">concurrent_gpus</span><span class="o">=</span><span class="n">concurrent_gpus</span><span class="p">,</span>
+            <span class="n">memory</span><span class="o">=</span><span class="n">memory</span><span class="p">,</span>
             <span class="n">work_dir</span><span class="o">=</span><span class="n">work_dir</span><span class="p">,</span>
             <span class="n">suite</span><span class="o">=</span><span class="n">suite_name</span><span class="p">,</span>
             <span class="n">concurrent</span><span class="o">=</span><span class="n">concurrent</span><span class="p">,</span>
@@ -917,6 +918,7 @@ window.runMermaid = runMermaid;</script>
                 <span class="n">min_cores</span><span class="o">=</span><span class="n">min_cores</span><span class="p">,</span>
                 <span class="n">target_gpus</span><span class="o">=</span><span class="n">gpus</span><span class="p">,</span>
                 <span class="n">min_gpus</span><span class="o">=</span><span class="n">min_gpus</span><span class="p">,</span>
+                <span class="n">memory</span><span class="o">=</span><span class="n">_memory_width</span><span class="p">(</span><span class="n">step</span><span class="p">),</span>
                 <span class="n">work_dir</span><span class="o">=</span><span class="n">step</span><span class="o">.</span><span class="n">work_dir</span><span class="p">,</span>
             <span class="p">)</span>
         <span class="n">step</span><span class="o">.</span><span class="n">setup_complete</span> <span class="o">=</span> <span class="kc">True</span>
@@ -941,10 +943,8 @@ window.runMermaid = runMermaid;</script>
             <span class="n">max_of_min_gpus</span><span class="p">,</span>
         <span class="p">)</span> <span class="o">=</span> <span class="n">_get_required_resources</span><span class="p">({</span><span class="n">path</span><span class="p">:</span> <span class="n">task</span><span class="p">})</span>
         <span class="n">concurrent</span> <span class="o">=</span> <span class="n">_run_steps_concurrently</span><span class="p">(</span><span class="n">task</span><span class="o">.</span><span class="n">config</span><span class="p">)</span>
-        <span class="n">concurrent_cores</span><span class="p">,</span> <span class="n">concurrent_gpus</span> <span class="o">=</span> <span class="p">(</span>
-            <span class="n">_get_concurrent_resources</span><span class="p">({</span><span class="n">path</span><span class="p">:</span> <span class="n">task</span><span class="p">})</span>
-            <span class="k">if</span> <span class="n">concurrent</span>
-            <span class="k">else</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="n">concurrent_cores</span><span class="p">,</span> <span class="n">concurrent_gpus</span><span class="p">,</span> <span class="n">memory</span> <span class="o">=</span> <span class="n">_get_job_resources</span><span class="p">(</span>
+            <span class="p">{</span><span class="n">path</span><span class="p">:</span> <span class="n">task</span><span class="p">},</span> <span class="n">concurrent</span>
         <span class="p">)</span>
         <span class="n">write_job_script</span><span class="p">(</span>
             <span class="n">config</span><span class="o">=</span><span class="n">task</span><span class="o">.</span><span class="n">config</span><span class="p">,</span>
@@ -955,6 +955,7 @@ window.runMermaid = runMermaid;</script>
             <span class="n">min_gpus</span><span class="o">=</span><span class="n">max_of_min_gpus</span><span class="p">,</span>
             <span class="n">concurrent_cores</span><span class="o">=</span><span class="n">concurrent_cores</span><span class="p">,</span>
             <span class="n">concurrent_gpus</span><span class="o">=</span><span class="n">concurrent_gpus</span><span class="p">,</span>
+            <span class="n">memory</span><span class="o">=</span><span class="n">memory</span><span class="p">,</span>
             <span class="n">work_dir</span><span class="o">=</span><span class="n">task_dir</span><span class="p">,</span>
             <span class="n">concurrent</span><span class="o">=</span><span class="n">concurrent</span><span class="p">,</span>
         <span class="p">)</span></div>
@@ -1700,9 +1701,48 @@ window.runMermaid = runMermaid;</script>
     <span class="p">)</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_get_job_resources</span><span class="p">(</span><span class="n">tasks</span><span class="p">,</span> <span class="n">concurrent</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Get the cores, GPUs and memory to size a job by, beyond the cores and</span>
+<span class="sd">    GPUs of its widest step</span>
+
+<span class="sd">    A job whose steps take turns is sized by its widest step alone.  Its</span>
+<span class="sd">    memory does not size it: ``polaris serial`` launches a step on as few</span>
+<span class="sd">    nodes as its tasks need, never with a placement spanning more, so a</span>
+<span class="sd">    node added for a step's memory would go unused.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    cores : int or None</span>
+<span class="sd">        The cores for a job whose steps run at once, or ``None``</span>
+
+<span class="sd">    gpus : int or None</span>
+<span class="sd">        The GPUs for a job whose steps run at once, or ``None``</span>
+
+<span class="sd">    memory : int or None</span>
+<span class="sd">        The memory in MB for a job whose steps run at once, or ``None``</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">concurrent</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>
+    <span class="k">return</span> <span class="n">_get_concurrent_resources</span><span class="p">(</span><span class="n">tasks</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_memory_width</span><span class="p">(</span><span class="n">step</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    The memory in MB a step that declared memory needs at its width, or</span>
+<span class="sd">    ``None`` for a step that declared none.</span>
+
+<span class="sd">    What a step declares is for the step as a whole, so it is the same at</span>
+<span class="sd">    any width.  A step that declared nothing is budgeted its cores' share of</span>
+<span class="sd">    a node, which the cores already size a job for.</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="n">step</span><span class="o">.</span><span class="n">memory</span>
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_get_concurrent_resources</span><span class="p">(</span><span class="n">tasks</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Get the cores and GPUs for a job whose steps run at the same time.</span>
+<span class="sd">    Get the cores, GPUs and memory for a job whose steps run at the same</span>
+<span class="sd">    time.</span>
 
 <span class="sd">    Each step is given a width, the geometric mean of its target and its</span>
 <span class="sd">    minimum.  The allocation is the geometric mean of two extremes: the</span>
@@ -1715,17 +1755,25 @@ window.runMermaid = runMermaid;</script>
 
 <span class="sd">    A step shared between tasks appears once per task that runs it but is</span>
 <span class="sd">    run once, so it is counted once.</span>
+
+<span class="sd">    Memory is found the same way, from the steps that declared it, each at</span>
+<span class="sd">    its width.  The rest are budgeted their cores' share of a node, which</span>
+<span class="sd">    the cores already size the job for, so memory counts only where a step</span>
+<span class="sd">    has said it needs more.  It is ``None`` if no step declared memory.</span>
 <span class="sd">    """</span>
     <span class="n">steps</span> <span class="o">=</span> <span class="n">_steps_to_size</span><span class="p">(</span><span class="n">tasks</span><span class="p">)</span>
     <span class="n">graph</span> <span class="o">=</span> <span class="n">build_step_graph</span><span class="p">(</span><span class="n">steps</span><span class="p">)</span>
     <span class="n">core_widths</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="n">gpu_widths</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="n">memory_widths</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="n">steps</span><span class="p">:</span>
         <span class="n">core_widths</span><span class="p">[</span><span class="n">step</span><span class="o">.</span><span class="n">path</span><span class="p">]</span> <span class="o">=</span> <span class="n">_width</span><span class="p">(</span><span class="n">step</span><span class="o">.</span><span class="n">cores</span><span class="p">,</span> <span class="n">step</span><span class="o">.</span><span class="n">min_cores</span><span class="p">)</span>
         <span class="n">gpu_widths</span><span class="p">[</span><span class="n">step</span><span class="o">.</span><span class="n">path</span><span class="p">]</span> <span class="o">=</span> <span class="n">_width</span><span class="p">(</span><span class="n">step</span><span class="o">.</span><span class="n">gpus</span><span class="p">,</span> <span class="n">step</span><span class="o">.</span><span class="n">min_gpus</span><span class="p">)</span>
+        <span class="n">memory_widths</span><span class="p">[</span><span class="n">step</span><span class="o">.</span><span class="n">path</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">_memory_width</span><span class="p">(</span><span class="n">step</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">)</span> <span class="o">*</span> <span class="n">_WIDTH_SCALE</span>
     <span class="n">cores</span> <span class="o">=</span> <span class="n">_concurrent_allocation</span><span class="p">(</span><span class="n">graph</span><span class="p">,</span> <span class="n">core_widths</span><span class="p">)</span>
     <span class="n">gpus</span> <span class="o">=</span> <span class="n">_concurrent_allocation</span><span class="p">(</span><span class="n">graph</span><span class="p">,</span> <span class="n">gpu_widths</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">cores</span><span class="p">,</span> <span class="n">gpus</span>
+    <span class="n">memory</span> <span class="o">=</span> <span class="n">_concurrent_allocation</span><span class="p">(</span><span class="n">graph</span><span class="p">,</span> <span class="n">memory_widths</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">cores</span><span class="p">,</span> <span class="n">gpus</span><span class="p">,</span> <span class="n">memory</span> <span class="ow">or</span> <span class="kc">None</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_steps_to_size</span><span class="p">(</span><span class="n">tasks</span><span class="p">):</span>

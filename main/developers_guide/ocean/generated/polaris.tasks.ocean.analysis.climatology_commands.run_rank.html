@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>polaris.tasks.ocean.analysis.climatology.Climatology.run</title>
+  <title>polaris.tasks.ocean.analysis.climatology_commands.run_rank</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
 
@@ -19,8 +19,8 @@
     <script src="../../../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
-    <link rel="next" title="polaris.tasks.ocean.analysis.climatology.get_climatology_variables" href="polaris.tasks.ocean.analysis.climatology.get_climatology_variables.html" />
-    <link rel="prev" title="polaris.tasks.ocean.analysis.climatology.Climatology.setup" href="polaris.tasks.ocean.analysis.climatology.Climatology.setup.html" />
+    <link rel="next" title="polaris.tasks.ocean.analysis.climatology_commands.launcher_rank" href="polaris.tasks.ocean.analysis.climatology_commands.launcher_rank.html" />
+    <link rel="prev" title="polaris.tasks.ocean.analysis.climatology_commands.interleave_ranks" href="polaris.tasks.ocean.analysis.climatology_commands.interleave_ranks.html" />
     <link href="../../../_static/style.css" rel="stylesheet" type="text/css">
 
 </head>
@@ -133,9 +133,9 @@
       <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
           <li class="breadcrumb-item"><a href="../../api.html">API reference</a></li>
           <li class="breadcrumb-item"><a href="../api.html">ocean</a></li>
-      <li class="breadcrumb-item active">polaris.tasks.ocean.analysis.climatology.Climatology.run</li>
+      <li class="breadcrumb-item active">polaris.tasks.ocean.analysis.climatology_commands.run_rank</li>
       <li class="wy-breadcrumbs-aside">
-            <a href="../../../_sources/developers_guide/ocean/generated/polaris.tasks.ocean.analysis.climatology.Climatology.run.rst.txt" rel="nofollow"> View page source</a>
+            <a href="../../../_sources/developers_guide/ocean/generated/polaris.tasks.ocean.analysis.climatology_commands.run_rank.rst.txt" rel="nofollow"> View page source</a>
       </li>
   </ul>
   <hr/>
@@ -143,17 +143,33 @@
           <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
            <div itemprop="articleBody">
              
-  <section id="polaris-tasks-ocean-analysis-climatology-climatology-run">
-<h1>polaris.tasks.ocean.analysis.climatology.Climatology.run<a class="headerlink" href="#polaris-tasks-ocean-analysis-climatology-climatology-run" title="Link to this heading"></a></h1>
-<dl class="py method">
-<dt class="sig sig-object py" id="polaris.tasks.ocean.analysis.climatology.Climatology.run">
-<span class="sig-prename descclassname"><span class="pre">Climatology.</span></span><span class="sig-name descname"><span class="pre">run</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polaris/tasks/ocean/analysis/climatology.html#Climatology.run"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polaris.tasks.ocean.analysis.climatology.Climatology.run" title="Link to this definition"></a></dt>
-<dd><p>Compute the climatology with <code class="docutils literal notranslate"><span class="pre">ncclimo</span></code></p>
-<p>Omega names each field of a monthly mean for the field and the
-period, <code class="docutils literal notranslate"><span class="pre">Temperature_TimeMean1Month</span></code>, and <code class="docutils literal notranslate"><span class="pre">ncclimo</span></code> keeps the
-names it is given, so the suffix is stripped from every file it
-writes.  The climatology then carries each field’s own name, which
-is what the rest of Polaris translates and derives from.</p>
+  <section id="polaris-tasks-ocean-analysis-climatology-commands-run-rank">
+<h1>polaris.tasks.ocean.analysis.climatology_commands.run_rank<a class="headerlink" href="#polaris-tasks-ocean-analysis-climatology-commands-run-rank" title="Link to this heading"></a></h1>
+<dl class="py function">
+<dt class="sig sig-object py" id="polaris.tasks.ocean.analysis.climatology_commands.run_rank">
+<span class="sig-prename descclassname"><span class="pre">polaris.tasks.ocean.analysis.climatology_commands.</span></span><span class="sig-name descname"><span class="pre">run_rank</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">plan_filename</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">round_index</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rank</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ranks</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polaris/tasks/ocean/analysis/climatology_commands.html#run_rank"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polaris.tasks.ocean.analysis.climatology_commands.run_rank" title="Link to this definition"></a></dt>
+<dd><p>Run one rank’s share of the commands of one round of a plan</p>
+<p>The commands are dealt out in turn to the ranks in the round’s rank
+order if the plan has one, and to every rank in rank order if not: the
+rank at position <code class="docutils literal notranslate"><span class="pre">p</span></code> of <code class="docutils literal notranslate"><span class="pre">n</span></code> runs commands <code class="docutils literal notranslate"><span class="pre">p</span></code>, <code class="docutils literal notranslate"><span class="pre">p</span> <span class="pre">+</span> <span class="pre">n</span></code>,
+<code class="docutils literal notranslate"><span class="pre">p</span> <span class="pre">+</span> <span class="pre">2n</span></code> and so on, one after another.  Each is a serial NCO operator,
+run on the rank’s own core while the rank waits.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>plan_filename</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – The plan, as <a class="reference internal" href="polaris.tasks.ocean.analysis.climatology_commands.write_plan.html#polaris.tasks.ocean.analysis.climatology_commands.write_plan" title="polaris.tasks.ocean.analysis.climatology_commands.write_plan"><code class="xref py py-func docutils literal notranslate"><span class="pre">write_plan()</span></code></a> wrote it</p></li>
+<li><p><strong>round_index</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – Which round to run</p></li>
+<li><p><strong>rank</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – This rank</p></li>
+<li><p><strong>ranks</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – How many ranks the launch has</p></li>
+</ul>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the round’s rank order is not of ranks of the launch, each once</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/library/subprocess.html#subprocess.CalledProcessError" title="(in Python v3.15)"><strong>subprocess.CalledProcessError</strong></a> – If a command fails</p></li>
+</ul>
+</dd>
+</dl>
 </dd></dl>
 
 </section>
@@ -162,8 +178,8 @@ is what the rest of Polaris translates and derives from.</p>
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="polaris.tasks.ocean.analysis.climatology.Climatology.setup.html" class="btn btn-neutral float-left" title="polaris.tasks.ocean.analysis.climatology.Climatology.setup" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="polaris.tasks.ocean.analysis.climatology.get_climatology_variables.html" class="btn btn-neutral float-right" title="polaris.tasks.ocean.analysis.climatology.get_climatology_variables" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="polaris.tasks.ocean.analysis.climatology_commands.interleave_ranks.html" class="btn btn-neutral float-left" title="polaris.tasks.ocean.analysis.climatology_commands.interleave_ranks" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="polaris.tasks.ocean.analysis.climatology_commands.launcher_rank.html" class="btn btn-neutral float-right" title="polaris.tasks.ocean.analysis.climatology_commands.launcher_rank" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>

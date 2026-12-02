@@ -1,0 +1,6 @@
+﻿polaris.tasks.ocean.analysis.climatology\_commands.computed\_seasons
+====================================================================
+
+.. currentmodule:: polaris.tasks.ocean.analysis.climatology_commands
+
+.. autofunction:: computed_seasons

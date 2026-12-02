@@ -495,6 +495,10 @@ window.runMermaid = runMermaid;</script>
 <span class="c1">#: The merged manifest at the root of the staging tree</span>
 <span class="n">MERGED_FILENAME</span> <span class="o">=</span> <span class="s1">'manifest.json'</span>
 
+<span class="c1">#: The subdirectory of the staging tree holding the files that record what</span>
+<span class="c1">#: produced each publication, one subdirectory per publication</span>
+<span class="n">PROVENANCE_DIRNAME</span> <span class="o">=</span> <span class="s1">'provenance'</span>
+
 
 <div class="viewcode-block" id="published_basename">
 <a class="viewcode-back" href="../../../developers_guide/generated/polaris.analysis.publish.published_basename.html#polaris.analysis.publish.published_basename">[docs]</a>
@@ -664,6 +668,61 @@ window.runMermaid = runMermaid;</script>
     <span class="p">)</span>
     <span class="n">write_merged_manifest</span><span class="p">(</span><span class="n">published</span><span class="p">,</span> <span class="n">output_path</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">published</span><span class="p">,</span> <span class="n">unwritten</span> <span class="o">+</span> <span class="n">missing</span></div>
+
+
+
+<div class="viewcode-block" id="publish_provenance">
+<a class="viewcode-back" href="../../../developers_guide/generated/polaris.analysis.publish.publish_provenance.html#polaris.analysis.publish.publish_provenance">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">publish_provenance</span><span class="p">(</span><span class="n">sources</span><span class="p">,</span> <span class="n">output_path</span><span class="p">,</span> <span class="n">stamp</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Publish the files that record what produced a publication</span>
+
+<span class="sd">    The files are copied into a directory of their own, named for the</span>
+<span class="sd">    publication, rather than over the files of an earlier one.  Gallery pages</span>
+<span class="sd">    an earlier publication left in the same directory must go on linking to</span>
+<span class="sd">    the config files that produced them, not to the ones of a later</span>
+<span class="sd">    publication.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    sources : list of tuple of str</span>
+<span class="sd">        The files to publish, each as ``(label, source, name)``: how the</span>
+<span class="sd">        page labels it, where it is now, and the name to publish it under</span>
+
+<span class="sd">    output_path : str</span>
+<span class="sd">        The directory the analysis is published into</span>
+
+<span class="sd">    stamp : str</span>
+<span class="sd">        The name of the directory the files are published into, unique to</span>
+<span class="sd">        this publication, such as the time it was made</span>
+
+<span class="sd">    logger : logging.Logger, optional</span>
+<span class="sd">        A logger for naming any file that is not on disk and so was not</span>
+<span class="sd">        published</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    files : list of dict</span>
+<span class="sd">        One entry per published file, each with its ``label``, its ``name``</span>
+<span class="sd">        and its ``path`` relative to ``output_path``, in the order of</span>
+<span class="sd">        ``sources``</span>
+<span class="sd">    """</span>
+    <span class="n">directory</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">PROVENANCE_DIRNAME</span><span class="p">,</span> <span class="n">stamp</span><span class="p">)</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">makedirs</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">output_path</span><span class="p">,</span> <span class="n">directory</span><span class="p">),</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+    <span class="n">files</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">sources</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isfile</span><span class="p">(</span><span class="n">source</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">logger</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s1">'the </span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s1"> is not on disk, so it was not published: '</span>
+                    <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">source</span><span class="si">}</span><span class="s1">'</span>
+                <span class="p">)</span>
+            <span class="k">continue</span>
+        <span class="n">path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">directory</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
+        <span class="n">shutil</span><span class="o">.</span><span class="n">copyfile</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">output_path</span><span class="p">,</span> <span class="n">path</span><span class="p">))</span>
+        <span class="n">files</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s1">'label'</span><span class="p">:</span> <span class="n">label</span><span class="p">,</span> <span class="s1">'name'</span><span class="p">:</span> <span class="n">name</span><span class="p">,</span> <span class="s1">'path'</span><span class="p">:</span> <span class="n">path</span><span class="p">})</span>
+    <span class="k">return</span> <span class="n">files</span></div>
 
 
 

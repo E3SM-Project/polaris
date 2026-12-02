@@ -19,7 +19,7 @@
     <script src="../../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
-    <link rel="next" title="polaris.analysis.publish_step.PublishStep.run" href="polaris.analysis.publish_step.PublishStep.run.html" />
+    <link rel="next" title="polaris.analysis.publish_step.PublishStep.setup" href="polaris.analysis.publish_step.PublishStep.setup.html" />
     <link rel="prev" title="polaris.analysis.product_step.ProductStep.add_product" href="polaris.analysis.product_step.ProductStep.add_product.html" />
     <link href="../../_static/style.css" rel="stylesheet" type="text/css">
 
@@ -198,6 +198,12 @@ rather than replacing them.  The step owns that directory and nothing
 else under <code class="docutils literal notranslate"><span class="pre">output_path</span></code>: it removes what it no longer publishes from
 there, and makes it readable by everyone so that a web server can serve
 it.</p>
+<p>Every page links to the files that record what produced it: the user’s
+config files, the combined config, the setup provenance and whatever a
+subclass adds in <a class="reference internal" href="polaris.analysis.publish_step.PublishStep.provenance_sources.html#polaris.analysis.publish_step.PublishStep.provenance_sources" title="polaris.analysis.publish_step.PublishStep.provenance_sources"><code class="xref py py-meth docutils literal notranslate"><span class="pre">provenance_sources()</span></code></a>.  Each publication puts
+them in a directory of its own in the analysis’s directory, so that pages
+an earlier publication left there go on linking to the files that
+produced them.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Variables<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -261,31 +267,34 @@ out.</p></li>
 <tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">process_inputs_and_outputs</span></code>()</p></td>
 <td><p>Process the inputs to and outputs from a step added with <a class="reference internal" href="polaris.Step.add_input_file.html#polaris.Step.add_input_file" title="polaris.Step.add_input_file"><code class="xref py py-meth docutils literal notranslate"><span class="pre">polaris.Step.add_input_file()</span></code></a> and <a class="reference internal" href="polaris.Step.add_output_file.html#polaris.Step.add_output_file" title="polaris.Step.add_output_file"><code class="xref py py-meth docutils literal notranslate"><span class="pre">polaris.Step.add_output_file()</span></code></a>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="polaris.analysis.publish_step.PublishStep.run.html#polaris.analysis.publish_step.PublishStep.run" title="polaris.analysis.publish_step.PublishStep.run"><code class="xref py py-obj docutils literal notranslate"><span class="pre">run</span></code></a>()</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="polaris.analysis.publish_step.PublishStep.provenance_sources.html#polaris.analysis.publish_step.PublishStep.provenance_sources" title="polaris.analysis.publish_step.PublishStep.provenance_sources"><code class="xref py py-obj docutils literal notranslate"><span class="pre">provenance_sources</span></code></a>()</p></td>
+<td><p>Get the files that record what produced the results, which every page links to</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="polaris.analysis.publish_step.PublishStep.run.html#polaris.analysis.publish_step.PublishStep.run" title="polaris.analysis.publish_step.PublishStep.run"><code class="xref py py-obj docutils literal notranslate"><span class="pre">run</span></code></a>()</p></td>
 <td><p>Publish every product the fragments describe and generate the gallery</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">runtime_setup</span></code>()</p></td>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">runtime_setup</span></code>()</p></td>
 <td><p>Update attributes of the step at runtime before calling the <code class="docutils literal notranslate"><span class="pre">run()</span></code> method.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">set_resources</span></code>([cpus_per_task, ...])</p></td>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">set_resources</span></code>([cpus_per_task, ...])</p></td>
 <td><p>Update the resources for the subtask.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">set_shared_config</span></code>(config[, link])</p></td>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">set_shared_config</span></code>(config[, link])</p></td>
 <td><p>Replace the step's config parser with the shared config parser</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">setup</span></code>()</p></td>
-<td><p>Set up the task in the work directory, including downloading any dependencies.</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="polaris.analysis.publish_step.PublishStep.setup.html#polaris.analysis.publish_step.PublishStep.setup" title="polaris.analysis.publish_step.PublishStep.setup"><code class="xref py py-obj docutils literal notranslate"><span class="pre">setup</span></code></a>()</p></td>
+<td><p>Keep a copy of the user's config files, which only setup knows about</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="polaris.analysis.publish_step.PublishStep.site_dirname.html#polaris.analysis.publish_step.PublishStep.site_dirname" title="polaris.analysis.publish_step.PublishStep.site_dirname"><code class="xref py py-obj docutils literal notranslate"><span class="pre">site_dirname</span></code></a>()</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="polaris.analysis.publish_step.PublishStep.site_dirname.html#polaris.analysis.publish_step.PublishStep.site_dirname" title="polaris.analysis.publish_step.PublishStep.site_dirname"><code class="xref py py-obj docutils literal notranslate"><span class="pre">site_dirname</span></code></a>()</p></td>
 <td><p>Get the directory under <code class="docutils literal notranslate"><span class="pre">output_path</span></code> this analysis is published into</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="polaris.analysis.publish_step.PublishStep.site_path.html#polaris.analysis.publish_step.PublishStep.site_path" title="polaris.analysis.publish_step.PublishStep.site_path"><code class="xref py py-obj docutils literal notranslate"><span class="pre">site_path</span></code></a>()</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="polaris.analysis.publish_step.PublishStep.site_path.html#polaris.analysis.publish_step.PublishStep.site_path" title="polaris.analysis.publish_step.PublishStep.site_path"><code class="xref py py-obj docutils literal notranslate"><span class="pre">site_path</span></code></a>()</p></td>
 <td><p>Get the directory this analysis is published into</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate_baselines</span></code>()</p></td>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate_baselines</span></code>()</p></td>
 <td><p>Compare variables between output files in this step and in the same step from a baseline run if one was provided.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">work_path</span></code>(*filenames)</p></td>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">work_path</span></code>(*filenames)</p></td>
 <td><p>Get the absolute path to a file or directory in the step's work directory</p></td>
 </tr>
 </tbody>
@@ -319,7 +328,7 @@ out.</p></li>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
         <a href="polaris.analysis.product_step.ProductStep.add_product.html" class="btn btn-neutral float-left" title="polaris.analysis.product_step.ProductStep.add_product" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="polaris.analysis.publish_step.PublishStep.run.html" class="btn btn-neutral float-right" title="polaris.analysis.publish_step.PublishStep.run" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="polaris.analysis.publish_step.PublishStep.setup.html" class="btn btn-neutral float-right" title="polaris.analysis.publish_step.PublishStep.setup" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>

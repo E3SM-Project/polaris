@@ -149,9 +149,27 @@
 <dt class="sig sig-object py" id="polaris.tasks.ocean.analysis.climatology.Climatology">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">polaris.tasks.ocean.analysis.climatology.</span></span><span class="sig-name descname"><span class="pre">Climatology</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">component</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">subdir</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">start_year</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">end_year</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polaris/tasks/ocean/analysis/climatology.html#Climatology"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polaris.tasks.ocean.analysis.climatology.Climatology" title="Link to this definition"></a></dt>
 <dd><p>A step that computes monthly, seasonal and annual climatologies of the
-simulation’s monthly-mean output with <code class="docutils literal notranslate"><span class="pre">ncclimo</span></code></p>
+simulation’s monthly-mean output with the <code class="docutils literal notranslate"><span class="pre">ncra</span></code> commands <code class="docutils literal notranslate"><span class="pre">ncclimo</span></code>
+runs</p>
 <p>The climatology is shared: every field group of <code class="docutils literal notranslate"><span class="pre">climatology_maps</span></code> reads
 it, so it runs once for a range no matter how many products want it.</p>
+<p>The step is an MPI launch with a rank per month, and each rank runs its
+share of the commands, so the months can be computed on more than one
+node.  At high resolution, one month’s <code class="docutils literal notranslate"><span class="pre">ncra</span></code> needs a large share of a
+node’s memory, and twelve at once need more than a node has.  The step
+declares what its ranks need, from the size of the monthly means, so
+that the scheduler gives it the nodes to hold them.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Variables<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>rank_memory</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em> or </em><em>None</em>) – What one rank’s <code class="docutils literal notranslate"><span class="pre">ncra</span></code> of a monthly climatology holds at its peak,
+in MiB, estimated at setup</p></li>
+<li><p><strong>weighted_memory</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em> or </em><em>None</em>) – What one <code class="docutils literal notranslate"><span class="pre">ncra</span></code> of a season or the annual mean holds at its peak,
+in MiB, estimated at setup.  Only as many run on a node as its ranks’
+memory holds.</p></li>
+</ul>
+</dd>
+</dl>
 <dl class="py method">
 <dt class="sig sig-object py" id="polaris.tasks.ocean.analysis.climatology.Climatology.__init__">
 <span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">component</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">subdir</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">start_year</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">end_year</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polaris/tasks/ocean/analysis/climatology.html#Climatology.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polaris.tasks.ocean.analysis.climatology.Climatology.__init__" title="Link to this definition"></a></dt>
@@ -222,8 +240,8 @@ it, so it runs once for a range no matter how many products want it.</p>
 <tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">check_properties</span></code>()</p></td>
 <td><p>Check conservation properties of the output files of this step.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">constrain_resources</span></code>(available_resources)</p></td>
-<td><p>Constrain <code class="docutils literal notranslate"><span class="pre">cpus_per_task</span></code> and <code class="docutils literal notranslate"><span class="pre">ntasks</span></code> based on the number of cores available to this step</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="polaris.tasks.ocean.analysis.climatology.Climatology.constrain_resources.html#polaris.tasks.ocean.analysis.climatology.Climatology.constrain_resources" title="polaris.tasks.ocean.analysis.climatology.Climatology.constrain_resources"><code class="xref py py-obj docutils literal notranslate"><span class="pre">constrain_resources</span></code></a>(available_resources)</p></td>
+<td><p>Constrain the ranks, and the memory they need, to what is available</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_forcing_filename</span></code>()</p></td>
 <td><p>Get the configured local filename for the surface forcing file.</p></td>
@@ -261,11 +279,11 @@ it, so it runs once for a range no matter how many products want it.</p>
 <tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_fields</span></code>(filename, fields[, suffix])</p></td>
 <td><p>Read a few named fields from a file of the simulation, translating their names but nothing else</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="polaris.tasks.ocean.analysis.climatology.Climatology.run.html#polaris.tasks.ocean.analysis.climatology.Climatology.run" title="polaris.tasks.ocean.analysis.climatology.Climatology.run"><code class="xref py py-obj docutils literal notranslate"><span class="pre">run</span></code></a>()</p></td>
-<td><p>Compute the climatology with <code class="docutils literal notranslate"><span class="pre">ncclimo</span></code></p></td>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">run</span></code>()</p></td>
+<td><p>Run the step.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">runtime_setup</span></code>()</p></td>
-<td><p>Write the empty manifest fragment before the step runs</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="polaris.tasks.ocean.analysis.climatology.Climatology.runtime_setup.html#polaris.tasks.ocean.analysis.climatology.Climatology.runtime_setup" title="polaris.tasks.ocean.analysis.climatology.Climatology.runtime_setup"><code class="xref py py-obj docutils literal notranslate"><span class="pre">runtime_setup</span></code></a>()</p></td>
+<td><p>Work out the commands that compute the climatology, and the launches that run them</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">set_resources</span></code>([cpus_per_task, ...])</p></td>
 <td><p>Update the resources for the subtask.</p></td>
@@ -274,7 +292,7 @@ it, so it runs once for a range no matter how many products want it.</p>
 <td><p>Replace the step's config parser with the shared config parser</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="polaris.tasks.ocean.analysis.climatology.Climatology.setup.html#polaris.tasks.ocean.analysis.climatology.Climatology.setup" title="polaris.tasks.ocean.analysis.climatology.Climatology.setup"><code class="xref py py-obj docutils literal notranslate"><span class="pre">setup</span></code></a>()</p></td>
-<td><p>Link the monthly means the climatology is computed from</p></td>
+<td><p>Link the monthly means the climatology is computed from, and declare the memory computing it needs</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">valid_level_range</span></code>()</p></td>
 <td><p>Get the topmost and bottommost valid layer of each column, from the vertical coordinate the step linked</p></td>

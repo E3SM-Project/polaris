@@ -24,6 +24,7 @@
       ~Publish.constrain_resources
       ~Publish.output_path
       ~Publish.process_inputs_and_outputs
+      ~Publish.provenance_sources
       ~Publish.run
       ~Publish.runtime_setup
       ~Publish.set_resources

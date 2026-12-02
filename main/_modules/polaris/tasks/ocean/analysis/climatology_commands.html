@@ -1,0 +1,1090 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>polaris.tasks.ocean.analysis.climatology_commands</title>
+      <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../../../../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../../../_static/documentation_options.js?v=a8da1a53"></script>
+      <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.12.1/dist/mermaid.esm.min.mjs";
+
+
+
+
+
+const initStyles = () => {
+    const defaultStyle = document.createElement('style');
+    defaultStyle.textContent = "pre.mermaid {\n    /* Same as .mermaid-container > pre */\n    display: block;\n    width: 100%;\n}\n\npre.mermaid > svg {\n    /* Same as .mermaid-container > pre > svg */\n    height: 500px;\n    width: 100%;\n    max-width: 100% !important;\n}";
+    document.head.appendChild(defaultStyle);
+
+    const fullscreenStyle = document.createElement('style');
+    fullscreenStyle.textContent = ".mermaid-container {\n    position: relative;\n    display: flex;\n    flex-direction: row;\n    width: 100%;\n}\n\n.mermaid-container > pre {\n    display: block;\n    width: 100%;\n}\n\n.mermaid-container > pre > svg {\n    height: 500px;\n    width: 100%;\n    max-width: 100% !important;\n}\n\n.mermaid-fullscreen-btn {\n    position: absolute;\n    width: 28px;\n    height: 28px;\n    background: rgba(255, 255, 255, 0.95);\n    border: 1px solid rgba(0, 0, 0, 0.3);\n    border-radius: 4px;\n    cursor: pointer;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    transition: all 0.2s;\n    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);\n    font-size: 14px;\n    line-height: 1;\n    padding: 0;\n    color: #333;\n}\n\n.mermaid-fullscreen-btn:hover {\n    opacity: 100% !important;\n    background: rgba(255, 255, 255, 1);\n    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);\n    transform: scale(1.1);\n}\n\n.mermaid-fullscreen-btn.dark-theme {\n    background: rgba(50, 50, 50, 0.95);\n    border: 1px solid rgba(255, 255, 255, 0.3);\n    color: #e0e0e0;\n}\n\n.mermaid-fullscreen-btn.dark-theme:hover {\n    background: rgba(60, 60, 60, 1);\n    box-shadow: 0 3px 10px rgba(255, 255, 255, 0.2);\n}\n\n.mermaid-fullscreen-modal {\n    display: none;\n    position: fixed !important;\n    top: 0 !important;\n    left: 0 !important;\n    width: 95vw;\n    height: 100vh;\n    background: rgba(255, 255, 255, 0.98);\n    z-index: 9999;\n    padding: 20px;\n    overflow: auto;\n}\n\n.mermaid-fullscreen-modal.dark-theme {\n    background: rgba(0, 0, 0, 0.98);\n}\n\n.mermaid-fullscreen-modal.active {\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n\n.mermaid-container-fullscreen {\n    position: relative;\n    width: 95vw;\n    height: 90vh;\n    max-width: 95vw;\n    max-height: 90vh;\n    background: white;\n    border-radius: 8px;\n    padding: 20px;\n    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);\n    overflow: auto;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n\n.mermaid-container-fullscreen.dark-theme {\n    background: #1a1a1a;\n    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);\n}\n\n.mermaid-container-fullscreen pre.mermaid {\n    width: 100%;\n    height: 100%;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n\n.mermaid-container-fullscreen .mermaid svg {\n    height: 100% !important;\n    width: 100% !important;\n    cursor: grab;\n}\n\n.mermaid-fullscreen-close {\n    position: fixed !important;\n    top: 20px !important;\n    right: 20px !important;\n    width: 40px;\n    height: 40px;\n    background: rgba(255, 255, 255, 0.95);\n    border: 1px solid rgba(0, 0, 0, 0.2);\n    border-radius: 50%;\n    cursor: pointer;\n    z-index: 10000;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);\n    transition: all 0.2s;\n    font-size: 24px;\n    line-height: 1;\n    color: #333;\n}\n\n.mermaid-fullscreen-close:hover {\n    background: white;\n    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);\n    transform: scale(1.1);\n}\n\n.mermaid-fullscreen-close.dark-theme {\n    background: rgba(50, 50, 50, 0.95);\n    border: 1px solid rgba(255, 255, 255, 0.2);\n    color: #e0e0e0;\n}\n\n.mermaid-fullscreen-close.dark-theme:hover {\n    background: rgba(60, 60, 60, 1);\n    box-shadow: 0 6px 16px rgba(255, 255, 255, 0.2);\n}\n\n.mermaid-fullscreen-modal .mermaid-fullscreen-btn {\n    display: none !important;\n}";
+    document.head.appendChild(fullscreenStyle);
+}
+
+// Detect if page has dark background
+const isDarkTheme = () => {
+    // We use a set of heuristics:
+    // 1. Check for common dark mode classes or attributes
+    // 2. Check computed background color brightness
+    if (document.documentElement.classList.contains('dark') ||
+        document.documentElement.getAttribute('data-theme') === 'dark' ||
+        document.body.classList.contains('dark') ||
+        document.body.getAttribute('data-theme') === 'dark') {
+        // console.log("Dark theme detected via class/attribute");
+        return true;
+    }
+    if (document.documentElement.classList.contains('light') ||
+        document.documentElement.getAttribute('data-theme') === 'light' ||
+        document.body.classList.contains('light') ||
+        document.body.getAttribute('data-theme') === 'light') {
+        // console.log("Light theme detected via class/attribute");
+        return false;
+    }
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        // console.log("Dark theme detected via prefers-color-scheme");
+        return true;
+    }
+    const bgColor = window.getComputedStyle(document.body).backgroundColor;
+    const match = bgColor.match(/rgb\((\d+),\s*(\d+),\s*(\d+)/);
+    if (match) {
+        const r = parseInt(match[1]);
+        const g = parseInt(match[2]);
+        const b = parseInt(match[3]);
+        const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+        // console.log("Background color brightness:", brightness);
+        return brightness < 128;
+    }
+    // console.log("No dark or light theme detected, defaulting to light theme");
+    return false;
+};
+
+let darkTheme = isDarkTheme();
+let modal = null;
+let modalContent = null;
+let previousScrollOffset = [window.scrollX, window.scrollY];
+let _lazyObserver = null;
+let _renderQueue = Promise.resolve();
+let closeModal = () => {};
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal?.classList.contains('active')) {
+        closeModal();
+    }
+});
+
+// Apply d3 zoom to each SVG. Idempotent: an SVG already wrapped is skipped,
+// so this is safe to call both for the initial batch and for diagrams that
+// render lazily once they become visible.
+const addZoomToSvgs = (svgs) => {
+    svgs.each(function() {
+        if (this.getAttribute('data-zoom-applied') === 'true') return;
+        var svg = d3.select(this);
+        svg.html("<g class='wrapper'>" + svg.html() + "</g>");
+        var inner = svg.select("g");
+        var zoom = d3.zoom().on("zoom", function(event) {
+            inner.attr("transform", event.transform);
+        });
+        svg.call(zoom);
+        this.setAttribute('data-zoom-applied', 'true');
+    });
+};
+
+const runMermaid = async (rerun) => {
+    console.log("Running mermaid diagrams, rerun =", rerun);
+    // clear all existing mermaid charts
+    let all_mermaids = document.querySelectorAll(".mermaid");
+
+    if (rerun) {
+        // Disconnect any previous lazy rendering observer
+        if (_lazyObserver) {
+            _lazyObserver.disconnect();
+            _lazyObserver = null;
+        }
+
+        all_mermaids.forEach((el) => {
+            el.removeAttribute('data-mermaid-deferred');
+            el.removeAttribute('data-mermaid-render-failed');
+            if(!el.hasAttribute("data-original-code")) {
+                // store original code
+                // console.log(`Storing original code for first run: `, el.innerHTML);
+                el.setAttribute('data-original-code', el.innerHTML);
+            }
+            if(el.getAttribute("data-processed") === "true") {
+                // remove and restore original
+                el.removeAttribute("data-processed");
+                // console.log(`Restoring original code for re-run: `, el.getAttribute('data-original-code'));
+                el.innerHTML = el.getAttribute('data-original-code');
+            } else {
+                // store original code
+                // console.log(`Storing original code for re-run: `, el.innerHTML);
+                el.setAttribute('data-original-code', el.innerHTML);
+            }
+        });
+
+        // Separate visible and hidden elements. Mermaid's layout engine measures
+        // text dimensions via the DOM, which fails for elements hidden by a parent
+        // (e.g., Reveal.js non-active slides, sphinx-design unopened tabs),
+        // producing broken SVGs. Render visible elements now, defer hidden ones.
+        const visible = [];
+        const hidden = [];
+        all_mermaids.forEach((el) => {
+            // offsetParent is null for display:none ancestors.
+            // getClientRects().length > 0 catches position:fixed elements
+            // (which also have null offsetParent but are still visible).
+            if (el.offsetParent !== null || el.getClientRects().length > 0) {
+                visible.push(el);
+            } else {
+                hidden.push(el);
+                el.setAttribute('data-mermaid-deferred', 'true');
+            }
+        });
+
+        if (visible.length > 0) {
+            try {
+                await mermaid.run({ nodes: visible });
+            } catch (e) {
+                console.error("Mermaid rendering failed:", e);
+            }
+        }
+
+        // Lazily render hidden elements when they become visible.
+        // Uses a promise chain (_renderQueue) to serialize rendering,
+        // since IntersectionObserver may report multiple entries at once
+        // and mermaid.run() is not safe to call concurrently.
+        if (hidden.length > 0) {
+            if (typeof IntersectionObserver === 'undefined') {
+                console.warn("IntersectionObserver not available; hidden mermaid diagrams will not render.");
+            } else {
+                _renderQueue = Promise.resolve();
+                _lazyObserver = new IntersectionObserver((entries) => {
+                    for (const entry of entries) {
+                        if (entry.isIntersecting && entry.target.getAttribute("data-processed") !== "true") {
+                            _lazyObserver.unobserve(entry.target);
+                            const el = entry.target;
+                            _renderQueue = _renderQueue.then(async () => {
+                                try {
+                                    await mermaid.run({ nodes: [el] });
+                                    el.removeAttribute('data-mermaid-deferred');
+                                    // Apply zoom to the now-rendered diagram, matching
+                                    // the decoration visible diagrams receive.
+                                    if (false) {
+                                        addZoomToSvgs(d3.selectAll("").select(function() {
+                                            return this.querySelector("svg");
+                                        }));
+                                    }
+                                } catch (e) {
+                                    console.error("Mermaid deferred rendering failed:", e);
+                                    el.removeAttribute('data-mermaid-deferred');
+                                    el.setAttribute('data-mermaid-render-failed', 'true');
+                                }
+                            });
+                        }
+                    }
+                });
+                hidden.forEach((el) => _lazyObserver.observe(el));
+            }
+        }
+    }
+
+    all_mermaids = document.querySelectorAll(".mermaid");
+    // Exclude deferred (hidden) and render-failed elements from completion checks
+    const mermaids_active = document.querySelectorAll(".mermaid:not([data-mermaid-deferred]):not([data-mermaid-render-failed])");
+    const mermaids_processed = document.querySelectorAll(".mermaid:not([data-mermaid-deferred]):not([data-mermaid-render-failed])[data-processed='true']");
+
+    if (false) {
+        const mermaids_to_add_zoom = 0 === -1 ? mermaids_active.length : 0;
+        if(mermaids_to_add_zoom > 0) {
+            var svgs = d3.selectAll("").select(function() {
+                return this.querySelector("svg");
+            });
+            // Wait until every active (visible) diagram has rendered. Deferred
+            // diagrams are excluded, so a fixed d3_node_count that counts a
+            // hidden diagram no longer loops forever waiting for its SVG.
+            if(mermaids_active.length !== mermaids_processed.length) {
+                setTimeout(() => runMermaid(false), 200);
+                return;
+            }
+            addZoomToSvgs(svgs);
+        }
+    } else if(mermaids_active.length !== mermaids_processed.length) {
+        // Wait for mermaid to process all diagrams
+        setTimeout(() => runMermaid(false), 200);
+        return;
+    }
+
+    // Stop here if not adding fullscreen capability
+    if (!true) return;
+
+    if (modal !== null ) {
+        // Destroy existing modal
+        modal.remove();
+        modal = null;
+        modalContent = null;
+    }
+
+    modal = document.createElement('div');
+    modal.className = 'mermaid-fullscreen-modal' + (darkTheme ? ' dark-theme' : '');
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-label', 'Fullscreen diagram viewer');
+    modal.innerHTML = `
+        <button class="mermaid-fullscreen-close${darkTheme ? ' dark-theme' : ''}" aria-label="Close fullscreen">✕</button>
+        <div class="mermaid-container-fullscreen${darkTheme ? ' dark-theme' : ''}"></div>
+    `;
+    document.body.appendChild(modal);
+
+    modalContent = modal.querySelector('.mermaid-container-fullscreen');
+    const closeBtn = modal.querySelector('.mermaid-fullscreen-close');
+
+    closeModal = () => {
+        modal.classList.remove('active');
+        modalContent.innerHTML = '';
+        document.body.style.overflow = ''
+        window.scrollTo({left: previousScrollOffset[0], top: previousScrollOffset[1], behavior: 'instant'});
+    };
+
+    closeBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+    });
+    document.querySelectorAll('.mermaid').forEach((mermaidDiv) => {
+        if (mermaidDiv.parentNode.classList.contains('mermaid-container') ||
+            mermaidDiv.closest('.mermaid-fullscreen-modal')) {
+            // Already processed, adjust button class if needed
+            const existingBtn = mermaidDiv.parentNode.querySelector('.mermaid-fullscreen-btn');
+            if (existingBtn) {
+                existingBtn.className = 'mermaid-fullscreen-btn' + (darkTheme ? ' dark-theme' : '');
+            }
+            return;
+        }
+
+        const container = document.createElement('div');
+        container.className = 'mermaid-container';
+        mermaidDiv.parentNode.insertBefore(container, mermaidDiv);
+        container.appendChild(mermaidDiv);
+
+        const fullscreenBtn = document.createElement('button');
+        fullscreenBtn.className = 'mermaid-fullscreen-btn' + (darkTheme ? ' dark-theme' : '');
+        fullscreenBtn.setAttribute('aria-label', 'View diagram in fullscreen');
+        fullscreenBtn.textContent = "\u26f6";
+        fullscreenBtn.style.opacity = "50%";
+
+        // Calculate dynamic position based on diagram's margin and padding
+        const diagramStyle = window.getComputedStyle(mermaidDiv);
+        const marginTop = parseFloat(diagramStyle.marginTop) || 0;
+        const marginRight = parseFloat(diagramStyle.marginRight) || 0;
+        const paddingTop = parseFloat(diagramStyle.paddingTop) || 0;
+        const paddingRight = parseFloat(diagramStyle.paddingRight) || 0;
+        fullscreenBtn.style.top = `${marginTop + paddingTop + 4}px`;
+        fullscreenBtn.style.right = `${marginRight + paddingRight + 4}px`;
+
+        fullscreenBtn.addEventListener('click', () => {
+            previousScrollOffset = [window.scrollX, window.scrollY];
+            const clone = mermaidDiv.cloneNode(true);
+            modalContent.innerHTML = '';
+            modalContent.appendChild(clone);
+
+            const svg = clone.querySelector('svg');
+            if (svg) {
+                svg.removeAttribute('width');
+                svg.removeAttribute('height');
+                svg.style.width = '100%';
+                svg.style.height = 'auto';
+                svg.style.maxWidth = '100%';
+                svg.style.display = 'block';
+
+                if (false) {
+                    setTimeout(() => {
+                        const g = svg.querySelector('g');
+                        if (g) {
+                            var svgD3 = d3.select(svg);
+                            svgD3.html("<g class='wrapper'>" + svgD3.html() + "</g>");
+                            var inner = svgD3.select("g");
+                            var zoom = d3.zoom().on("zoom", function(event) {
+                                inner.attr("transform", event.transform);
+                            });
+                            svgD3.call(zoom);
+                        }
+                    }, 100);
+                }
+            }
+
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        });
+        container.appendChild(fullscreenBtn);
+    });
+};
+
+
+
+const load = async () => {
+    initStyles();
+
+
+    await runMermaid(true);
+
+    const reRunIfThemeChanges = async () => {
+        const newDarkTheme = isDarkTheme();
+        if (newDarkTheme !== darkTheme) {
+            darkTheme = newDarkTheme;
+            console.log("Theme change detected, re-running mermaid with", darkTheme ? "dark" : "default", "theme");
+            await mermaid.initialize(
+                {...{"startOnLoad": false},
+                ...{ darkMode: darkTheme, theme: darkTheme ? "dark" : "default" },
+                }
+            );
+            await runMermaid(true);
+        }
+    };
+
+    // Update theme classes when theme changes
+    const themeObserver = new MutationObserver(reRunIfThemeChanges);
+    themeObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['class', 'style', 'data-theme']
+    });
+    themeObserver.observe(document.body, {
+        attributes: true,
+        attributeFilter: ['class', 'style', 'data-theme']
+    });
+};
+
+
+
+
+
+console.log("Initializing mermaid with", darkTheme ? "dark" : "default", "theme");
+mermaid.initialize(
+    {...{"startOnLoad": false},
+    ...{ darkMode: darkTheme, theme: darkTheme ? "dark" : "default" },
+    }
+);
+
+window.addEventListener("load", load);
+window.runMermaid = runMermaid;</script>
+    <script src="../../../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../../../search.html" />
+    <link href="../../../../../_static/style.css" rel="stylesheet" type="text/css">
+
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../../../index.html" class="icon icon-home">
+            Polaris
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">User's guide</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../users_guide/quick_start.html">Quick Start for Users</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../users_guide/tasks.html">Tasks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../users_guide/config_files.html">Config Files</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../users_guide/suites.html">Suites</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../users_guide/mesh/index.html">Mesh component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../users_guide/e3sm/init/index.html">E3SM Initial Condition Component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../users_guide/landice/index.html">Land-ice component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../users_guide/ocean/index.html">Ocean component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../users_guide/seaice/index.html">Sea ice component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../users_guide/machines/index.html">Machines</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Developer's guide</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/quick_start.html">Quick Start for Developers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/overview.html">Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/command_line.html">Command-line interface</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/organization/index.html">Organization of Tasks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/e3sm/init/index.html">E3SM initial condition (e3sm/init) component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/mesh/index.html">Mesh component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/landice/index.html">Land-ice component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/ocean/index.html">Ocean component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/seaice/index.html">Sea ice component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/framework/index.html">Framework</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/machines/index.html">Machines</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/benchmarking.html">Benchmarking a branch against a baseline</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/omega_pr_testing.html">Testing an Omega pull request</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/polaris_update_testing.html">Testing a Polaris version update</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/troubleshooting.html">Troubleshooting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/docs.html">Documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/building_docs.html">Building the Documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/building_docs.html#previewing-the-documentation">Previewing the Documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/conda_vs_spack.html">How Conda and Spack Work Together in Polaris</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/updating_conda.html">Updating Deployment Dependencies</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/updating_spack/index.html">Updating Shared Spack Environments</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../developers_guide/api.html">API reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../design_docs/index.html">Design Documents</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../tutorials/dev_mali_pr_on_perlmutter.html">Developer Tutorial: Running the <code class="docutils literal notranslate"><span class="pre">mali_pr</span></code> Suite on Perlmutter</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../tutorials/dev_add_category_of_tasks/index.html">Developer Tutorial: Adding a New Category of Tasks</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Glossary</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../glossary.html">Glossary</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../../../index.html">Polaris</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../../../index.html">Module code</a></li>
+          <li class="breadcrumb-item"><a href="../../ocean.html">polaris.tasks.ocean</a></li>
+          <li class="breadcrumb-item"><a href="../analysis.html">polaris.tasks.ocean.analysis</a></li>
+      <li class="breadcrumb-item active">polaris.tasks.ocean.analysis.climatology_commands</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for polaris.tasks.ocean.analysis.climatology_commands</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""</span>
+<span class="sd">The ``ncra`` commands ``ncclimo`` runs to compute a climatology of monthly</span>
+<span class="sd">means, built by Polaris so that a step can run them as the ranks of an MPI</span>
+<span class="sd">launch.</span>
+
+<span class="sd">``ncclimo`` runs every command of a climatology from one process on one node,</span>
+<span class="sd">so its memory is that of all the months it computes at once.  At high</span>
+<span class="sd">resolution that is more than a node holds.  Built here, the commands can be</span>
+<span class="sd">run by the ranks of a launch, one command at a time each, on as many nodes as</span>
+<span class="sd">the launch spans, while the climatology stays the one ``ncclimo`` computes:</span>
+<span class="sd">the same commands, with the same options, on the same files, for the</span>
+<span class="sd">seasons ``ncclimo`` would be asked for (see below).  The one command left out</span>
+<span class="sd">is one whose file ``ncclimo`` writes again later.  A test runs ``ncclimo``</span>
+<span class="sd">without letting it compute anything and compares the commands it would run</span>
+<span class="sd">with these, so that the two cannot drift apart.</span>
+
+<span class="sd">Run as a module, this is what each rank of such a launch runs::</span>
+
+<span class="sd">    python -m polaris.tasks.ocean.analysis.climatology_commands plan.json 0</span>
+
+<span class="sd">which runs its share of the commands of round 0 of the plan.</span>
+
+<span class="sd">A climatology is computed in three rounds, each needing the one before:</span>
+
+<span class="sd">1. the twelve monthly climatologies, each an average over the years of one</span>
+<span class="sd">   month's file;</span>
+<span class="sd">2. each season, a day-weighted average of the monthly climatologies of its</span>
+<span class="sd">   months; and</span>
+<span class="sd">3. the annual climatology, as a day-weighted average of ``MAM``, ``JJA``,</span>
+<span class="sd">   ``SON`` and ``DJF``.</span>
+
+<span class="sd">``ncclimo`` computes ``ANN`` from all twelve months in the second round, and</span>
+<span class="sd">from the four seasons in the third if all four were asked for, overwriting</span>
+<span class="sd">the first.  Here ``ANN`` is always computed from the four seasons, which are</span>
+<span class="sd">computed for it if they were not asked for (see :py:func:`computed_seasons`).</span>
+<span class="sd">That is what ``ncclimo`` would compute if asked for them, and no command</span>
+<span class="sd">averages more than four files, so none needs more memory than a season does.</span>
+
+<span class="sd">A round with fewer commands than there are ranks would leave the ranks on</span>
+<span class="sd">the last nodes idle, and put all its work on the first, so a plan says which</span>
+<span class="sd">ranks take each round's commands: they are dealt out a node at a time, and</span>
+<span class="sd">where a command needs more than one rank's memory, only as many of a node's</span>
+<span class="sd">ranks take them as the node's ranks' memory holds (see</span>
+<span class="sd">:py:func:`interleave_ranks`).</span>
+
+<span class="sd">Every year in the range contributes its own December, so no data outside the</span>
+<span class="sd">range are needed: ``ncclimo``'s seasonally discontinuous December.</span>
+<span class="sd">"""</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">argparse</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">itertools</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">shlex</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">subprocess</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Tuple</span>
+
+<span class="c1"># the days in each month of the noleap calendar, which ``ncclimo`` weights</span>
+<span class="c1"># months by whatever the simulation's calendar</span>
+<span class="n">DAYS_IN_MONTH</span> <span class="o">=</span> <span class="p">(</span><span class="mi">31</span><span class="p">,</span> <span class="mi">28</span><span class="p">,</span> <span class="mi">31</span><span class="p">,</span> <span class="mi">30</span><span class="p">,</span> <span class="mi">31</span><span class="p">,</span> <span class="mi">30</span><span class="p">,</span> <span class="mi">31</span><span class="p">,</span> <span class="mi">31</span><span class="p">,</span> <span class="mi">30</span><span class="p">,</span> <span class="mi">31</span><span class="p">,</span> <span class="mi">30</span><span class="p">,</span> <span class="mi">31</span><span class="p">)</span>
+
+<span class="c1"># the months of each season ``ncclimo`` defines that Polaris computes, in the</span>
+<span class="c1"># order ``ncclimo`` averages them</span>
+<span class="n">SEASON_MONTHS</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s1">'ANN'</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">13</span><span class="p">)),</span>
+    <span class="s1">'DJF'</span><span class="p">:</span> <span class="p">(</span><span class="mi">12</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span>
+    <span class="s1">'MAM'</span><span class="p">:</span> <span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span>
+    <span class="s1">'JJA'</span><span class="p">:</span> <span class="p">(</span><span class="mi">6</span><span class="p">,</span> <span class="mi">7</span><span class="p">,</span> <span class="mi">8</span><span class="p">),</span>
+    <span class="s1">'SON'</span><span class="p">:</span> <span class="p">(</span><span class="mi">9</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">11</span><span class="p">),</span>
+    <span class="s1">'JFM'</span><span class="p">:</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span>
+    <span class="s1">'AMJ'</span><span class="p">:</span> <span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">6</span><span class="p">),</span>
+    <span class="s1">'JAS'</span><span class="p">:</span> <span class="p">(</span><span class="mi">7</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">9</span><span class="p">),</span>
+    <span class="s1">'OND'</span><span class="p">:</span> <span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">11</span><span class="p">,</span> <span class="mi">12</span><span class="p">),</span>
+<span class="p">}</span>
+
+<span class="c1"># the seasons the annual climatology is computed from</span>
+<span class="n">ANNUAL_SEASONS</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'MAM'</span><span class="p">,</span> <span class="s1">'JJA'</span><span class="p">,</span> <span class="s1">'SON'</span><span class="p">,</span> <span class="s1">'DJF'</span><span class="p">)</span>
+
+<span class="c1"># where launchers tell a process its rank and how many ranks there are, in</span>
+<span class="c1"># the order they are looked for: Open MPI's, then the PMI ones MPICH's</span>
+<span class="c1"># launchers and PALS set, then Slurm's.  A process a launcher started from a</span>
+<span class="c1"># Slurm batch script still sees the script's own SLURM_PROCID, so Slurm's are</span>
+<span class="c1"># looked for last.</span>
+<span class="n">RANK_VARIABLES</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="p">(</span><span class="s1">'OMPI_COMM_WORLD_RANK'</span><span class="p">,</span> <span class="s1">'OMPI_COMM_WORLD_SIZE'</span><span class="p">),</span>
+    <span class="p">(</span><span class="s1">'PMI_RANK'</span><span class="p">,</span> <span class="s1">'PMI_SIZE'</span><span class="p">),</span>
+    <span class="p">(</span><span class="s1">'SLURM_PROCID'</span><span class="p">,</span> <span class="s1">'SLURM_STEP_NUM_TASKS'</span><span class="p">),</span>
+<span class="p">)</span>
+
+<span class="c1"># what ``ncclimo`` asks of every ``ncra``: netCDF4 output (its ``-4``) and no</span>
+<span class="c1"># temporary file.  It also sets the buffer and block sizes and a header pad,</span>
+<span class="c1"># which are its defaults rather than anything asked for, and comes after the</span>
+<span class="c1"># variables in its commands.</span>
+<span class="n">NCO_OPTIONS</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'--fl_fmt=netcdf4'</span><span class="p">,</span> <span class="s1">'--no_tmp_fl'</span><span class="p">)</span>
+<span class="n">NCO_TUNING</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'--bfr_sz=33554432'</span><span class="p">,</span> <span class="s1">'--blk_sz=2048'</span><span class="p">,</span> <span class="s1">'--hdr_pad=10000'</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="ClimatologyCommands">
+<a class="viewcode-back" href="../../../../../developers_guide/ocean/generated/polaris.tasks.ocean.analysis.climatology_commands.ClimatologyCommands.html#polaris.tasks.ocean.analysis.climatology_commands.ClimatologyCommands">[docs]</a>
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ClimatologyCommands</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    The commands that compute a climatology, round by round</span>
+
+<span class="sd">    Attributes</span>
+<span class="sd">    ----------</span>
+<span class="sd">    rounds : list of list of list of str</span>
+<span class="sd">        The ``ncra`` commands of each round, in order.  The commands of a</span>
+<span class="sd">        round may run at once; each round needs the one before it to have</span>
+<span class="sd">        finished.</span>
+
+<span class="sd">    filenames : list of str</span>
+<span class="sd">        Every file the commands write, once each, in the order they are</span>
+<span class="sd">        first written</span>
+<span class="sd">    """</span>
+
+    <span class="n">rounds</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]]]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
+    <span class="n">filenames</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="climatology_commands">
+<a class="viewcode-back" href="../../../../../developers_guide/ocean/generated/polaris.tasks.ocean.analysis.climatology_commands.climatology_commands.html#polaris.tasks.ocean.analysis.climatology_commands.climatology_commands">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">climatology_commands</span><span class="p">(</span>
+    <span class="n">case</span><span class="p">,</span>
+    <span class="n">variables</span><span class="p">,</span>
+    <span class="n">start_year</span><span class="p">,</span>
+    <span class="n">end_year</span><span class="p">,</span>
+    <span class="n">input_dir</span><span class="p">,</span>
+    <span class="n">input_filenames</span><span class="p">,</span>
+    <span class="n">output_dir</span><span class="p">,</span>
+    <span class="n">seasons</span><span class="p">,</span>
+    <span class="n">attributes</span><span class="o">=</span><span class="p">(),</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Build the ``ncra`` commands ``ncclimo`` runs to compute a climatology of</span>
+<span class="sd">    monthly means</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    case : str</span>
+<span class="sd">        What ``ncclimo`` calls the case, which begins every output file name</span>
+
+<span class="sd">    variables : list of str</span>
+<span class="sd">        The variables to compute the climatology of, as the files name them</span>
+
+<span class="sd">    start_year : int</span>
+<span class="sd">        The first year of the climatology, inclusive</span>
+
+<span class="sd">    end_year : int</span>
+<span class="sd">        The last year of the climatology, inclusive</span>
+
+<span class="sd">    input_dir : str</span>
+<span class="sd">        The directory the input files are in</span>
+
+<span class="sd">    input_filenames : list of str</span>
+<span class="sd">        The monthly means, one per month in chronological order from January</span>
+<span class="sd">        of ``start_year``, relative to ``input_dir``.  Each is taken to be the</span>
+<span class="sd">        month its position says, as ``ncclimo`` takes it.</span>
+
+<span class="sd">    output_dir : str</span>
+<span class="sd">        The directory to write the climatology to</span>
+
+<span class="sd">    seasons : list of str</span>
+<span class="sd">        The seasons to compute beside the twelve monthly climatologies, e.g.</span>
+<span class="sd">        ``['ANN', 'DJF']``.  The seasons ``ANN`` is computed from are</span>
+<span class="sd">        computed too (see :py:func:`computed_seasons`).</span>
+
+<span class="sd">    attributes : sequence of tuple of str, optional</span>
+<span class="sd">        Global attributes to add to every file, as ``(name, value)``.</span>
+<span class="sd">        ``ncclimo`` adds ones of its own describing how it was run, which</span>
+<span class="sd">        Polaris replaces with its own.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    commands : polaris.tasks.ocean.analysis.climatology_commands.ClimatologyCommands</span>
+<span class="sd">        The commands, round by round, and the files they write</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If the files are not twelve for each year, or a season is not one</span>
+<span class="sd">        Polaris computes</span>
+<span class="sd">    """</span>  <span class="c1"># noqa: E501</span>
+    <span class="n">years</span> <span class="o">=</span> <span class="n">end_year</span> <span class="o">-</span> <span class="n">start_year</span> <span class="o">+</span> <span class="mi">1</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">input_filenames</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">12</span> <span class="o">*</span> <span class="n">years</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s1">'A climatology of years </span><span class="si">{</span><span class="n">start_year</span><span class="si">}</span><span class="s1">-</span><span class="si">{</span><span class="n">end_year</span><span class="si">}</span><span class="s1"> needs '</span>
+            <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="mi">12</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">years</span><span class="si">}</span><span class="s1"> monthly means, one per month, but was given '</span>
+            <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">input_filenames</span><span class="p">)</span><span class="si">}</span><span class="s1">.'</span>
+        <span class="p">)</span>
+    <span class="n">seasons</span> <span class="o">=</span> <span class="n">computed_seasons</span><span class="p">(</span><span class="n">seasons</span><span class="p">)</span>
+    <span class="n">unknown</span> <span class="o">=</span> <span class="p">[</span><span class="n">season</span> <span class="k">for</span> <span class="n">season</span> <span class="ow">in</span> <span class="n">seasons</span> <span class="k">if</span> <span class="n">season</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">SEASON_MONTHS</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">unknown</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s1">'Polaris does not compute the season(s) </span><span class="si">{</span><span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">unknown</span><span class="p">)</span><span class="si">}</span><span class="s1">.  '</span>
+            <span class="sa">f</span><span class="s1">'It computes </span><span class="si">{</span><span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">SEASON_MONTHS</span><span class="p">)</span><span class="si">}</span><span class="s1"> and the twelve months.'</span>
+        <span class="p">)</span>
+
+    <span class="n">years_averaged</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">start_year</span><span class="si">:</span><span class="s1">04d</span><span class="si">}</span><span class="s1">-</span><span class="si">{</span><span class="n">end_year</span><span class="si">:</span><span class="s1">04d</span><span class="si">}</span><span class="s1">'</span>
+    <span class="n">options</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="o">*</span><span class="n">NCO_OPTIONS</span><span class="p">,</span>
+        <span class="s1">'-v'</span><span class="p">,</span>
+        <span class="s1">','</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">variables</span><span class="p">),</span>
+        <span class="o">*</span><span class="n">NCO_TUNING</span><span class="p">,</span>
+    <span class="p">]</span>
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="p">(</span><span class="o">*</span><span class="n">attributes</span><span class="p">,</span> <span class="p">(</span><span class="s1">'yrs_averaged'</span><span class="p">,</span> <span class="n">years_averaged</span><span class="p">)):</span>
+        <span class="n">options</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span><span class="s1">'--gaa'</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s1">=</span><span class="si">{</span><span class="n">value</span><span class="si">}</span><span class="s1">'</span><span class="p">])</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">bounds</span><span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="n">last</span><span class="p">):</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s1">'--clm_bnd=</span><span class="si">{</span><span class="n">start_year</span><span class="si">:</span><span class="s1">04d</span><span class="si">}</span><span class="s1">,</span><span class="si">{</span><span class="n">end_year</span><span class="si">:</span><span class="s1">04d</span><span class="si">}</span><span class="s1">,</span><span class="si">{</span><span class="n">first</span><span class="si">}</span><span class="s1">,</span><span class="si">{</span><span class="n">last</span><span class="si">}</span><span class="s1">,0'</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">filename</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">first</span><span class="p">,</span> <span class="n">last</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+            <span class="n">output_dir</span><span class="p">,</span>
+            <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">case</span><span class="si">}</span><span class="s1">_</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s1">_</span><span class="si">{</span><span class="n">start_year</span><span class="si">:</span><span class="s1">04d</span><span class="si">}{</span><span class="n">first</span><span class="si">:</span><span class="s1">02d</span><span class="si">}</span><span class="s1">_'</span>
+            <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">end_year</span><span class="si">:</span><span class="s1">04d</span><span class="si">}{</span><span class="n">last</span><span class="si">:</span><span class="s1">02d</span><span class="si">}</span><span class="s1">_climo.nc'</span><span class="p">,</span>
+        <span class="p">)</span>
+
+    <span class="n">commands</span> <span class="o">=</span> <span class="n">ClimatologyCommands</span><span class="p">()</span>
+
+    <span class="n">months</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="n">monthly</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">month</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">13</span><span class="p">):</span>
+        <span class="n">months</span><span class="p">[</span><span class="n">month</span><span class="p">]</span> <span class="o">=</span> <span class="n">filename</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">month</span><span class="si">:</span><span class="s1">02d</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span> <span class="n">month</span><span class="p">,</span> <span class="n">month</span><span class="p">)</span>
+        <span class="n">monthly</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="p">[</span>
+                <span class="s1">'ncra'</span><span class="p">,</span>
+                <span class="n">bounds</span><span class="p">(</span><span class="n">month</span><span class="p">,</span> <span class="n">month</span><span class="p">),</span>
+                <span class="s1">'-O'</span><span class="p">,</span>
+                <span class="o">*</span><span class="n">options</span><span class="p">,</span>
+                <span class="s1">'-p'</span><span class="p">,</span>
+                <span class="n">input_dir</span><span class="p">,</span>
+                <span class="o">*</span><span class="n">input_filenames</span><span class="p">[</span><span class="n">month</span> <span class="o">-</span> <span class="mi">1</span> <span class="p">::</span> <span class="mi">12</span><span class="p">],</span>
+                <span class="n">months</span><span class="p">[</span><span class="n">month</span><span class="p">],</span>
+            <span class="p">]</span>
+        <span class="p">)</span>
+    <span class="n">commands</span><span class="o">.</span><span class="n">rounds</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">monthly</span><span class="p">)</span>
+
+    <span class="n">annual_from_seasons</span> <span class="o">=</span> <span class="nb">all</span><span class="p">(</span><span class="n">season</span> <span class="ow">in</span> <span class="n">seasons</span> <span class="k">for</span> <span class="n">season</span> <span class="ow">in</span> <span class="n">ANNUAL_SEASONS</span><span class="p">)</span>
+    <span class="n">season_filenames</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="n">seasonal</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">season</span> <span class="ow">in</span> <span class="n">seasons</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">season</span> <span class="o">==</span> <span class="s1">'ANN'</span> <span class="ow">and</span> <span class="n">annual_from_seasons</span><span class="p">:</span>
+            <span class="c1"># computed from the seasons in the next round, which ncclimo</span>
+            <span class="c1"># would overwrite this one with</span>
+            <span class="k">continue</span>
+        <span class="n">first</span><span class="p">,</span> <span class="n">last</span> <span class="o">=</span> <span class="n">_season_bounds</span><span class="p">(</span><span class="n">season</span><span class="p">)</span>
+        <span class="n">season_filenames</span><span class="p">[</span><span class="n">season</span><span class="p">]</span> <span class="o">=</span> <span class="n">filename</span><span class="p">(</span><span class="n">season</span><span class="p">,</span> <span class="n">first</span><span class="p">,</span> <span class="n">last</span><span class="p">)</span>
+        <span class="n">season_months</span> <span class="o">=</span> <span class="n">SEASON_MONTHS</span><span class="p">[</span><span class="n">season</span><span class="p">]</span>
+        <span class="n">seasonal</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="p">[</span>
+                <span class="s1">'ncra'</span><span class="p">,</span>
+                <span class="n">bounds</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">first</span><span class="si">:</span><span class="s1">02d</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">last</span><span class="si">:</span><span class="s1">02d</span><span class="si">}</span><span class="s1">'</span><span class="p">),</span>
+                <span class="s1">'-O'</span><span class="p">,</span>
+                <span class="s1">'-w'</span><span class="p">,</span>
+                <span class="n">_weights</span><span class="p">(</span><span class="n">DAYS_IN_MONTH</span><span class="p">[</span><span class="n">month</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">month</span> <span class="ow">in</span> <span class="n">season_months</span><span class="p">),</span>
+                <span class="o">*</span><span class="n">options</span><span class="p">,</span>
+                <span class="o">*</span><span class="p">[</span><span class="n">months</span><span class="p">[</span><span class="n">month</span><span class="p">]</span> <span class="k">for</span> <span class="n">month</span> <span class="ow">in</span> <span class="n">season_months</span><span class="p">],</span>
+                <span class="n">season_filenames</span><span class="p">[</span><span class="n">season</span><span class="p">],</span>
+            <span class="p">]</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="n">seasonal</span><span class="p">:</span>
+        <span class="n">commands</span><span class="o">.</span><span class="n">rounds</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">seasonal</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">annual_from_seasons</span><span class="p">:</span>
+        <span class="n">days</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="nb">sum</span><span class="p">(</span><span class="n">DAYS_IN_MONTH</span><span class="p">[</span><span class="n">month</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">month</span> <span class="ow">in</span> <span class="n">SEASON_MONTHS</span><span class="p">[</span><span class="n">season</span><span class="p">])</span>
+            <span class="k">for</span> <span class="n">season</span> <span class="ow">in</span> <span class="n">ANNUAL_SEASONS</span>
+        <span class="p">]</span>
+        <span class="n">commands</span><span class="o">.</span><span class="n">rounds</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="p">[</span>
+                <span class="p">[</span>
+                    <span class="s1">'ncra'</span><span class="p">,</span>
+                    <span class="n">bounds</span><span class="p">(</span><span class="s1">'01'</span><span class="p">,</span> <span class="s1">'12'</span><span class="p">),</span>
+                    <span class="s1">'-O'</span><span class="p">,</span>
+                    <span class="s1">'-w'</span><span class="p">,</span>
+                    <span class="n">_weights</span><span class="p">(</span><span class="n">days</span><span class="p">),</span>
+                    <span class="o">*</span><span class="n">options</span><span class="p">,</span>
+                    <span class="o">*</span><span class="p">[</span><span class="n">season_filenames</span><span class="p">[</span><span class="n">season</span><span class="p">]</span> <span class="k">for</span> <span class="n">season</span> <span class="ow">in</span> <span class="n">ANNUAL_SEASONS</span><span class="p">],</span>
+                    <span class="n">filename</span><span class="p">(</span><span class="s1">'ANN'</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">12</span><span class="p">),</span>
+                <span class="p">]</span>
+            <span class="p">]</span>
+        <span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">round_commands</span> <span class="ow">in</span> <span class="n">commands</span><span class="o">.</span><span class="n">rounds</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">command</span> <span class="ow">in</span> <span class="n">round_commands</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">command</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">commands</span><span class="o">.</span><span class="n">filenames</span><span class="p">:</span>
+                <span class="n">commands</span><span class="o">.</span><span class="n">filenames</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">command</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+    <span class="k">return</span> <span class="n">commands</span></div>
+
+
+
+<div class="viewcode-block" id="computed_seasons">
+<a class="viewcode-back" href="../../../../../developers_guide/ocean/generated/polaris.tasks.ocean.analysis.climatology_commands.computed_seasons.html#polaris.tasks.ocean.analysis.climatology_commands.computed_seasons">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">computed_seasons</span><span class="p">(</span><span class="n">seasons</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    The seasons a climatology computes, given the ones asked for</span>
+
+<span class="sd">    ``ANN`` is computed from ``MAM``, ``JJA``, ``SON`` and ``DJF``, so any of</span>
+<span class="sd">    them not asked for are computed too, after the ones that were.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    seasons : list of str</span>
+<span class="sd">        The seasons asked for</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    seasons : list of str</span>
+<span class="sd">        The seasons to compute, in upper case</span>
+<span class="sd">    """</span>
+    <span class="n">seasons</span> <span class="o">=</span> <span class="p">[</span><span class="n">season</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span> <span class="k">for</span> <span class="n">season</span> <span class="ow">in</span> <span class="n">seasons</span><span class="p">]</span>
+    <span class="k">if</span> <span class="s1">'ANN'</span> <span class="ow">in</span> <span class="n">seasons</span><span class="p">:</span>
+        <span class="n">seasons</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span>
+            <span class="n">season</span> <span class="k">for</span> <span class="n">season</span> <span class="ow">in</span> <span class="n">ANNUAL_SEASONS</span> <span class="k">if</span> <span class="n">season</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">seasons</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="n">seasons</span></div>
+
+
+
+<div class="viewcode-block" id="rename_commands">
+<a class="viewcode-back" href="../../../../../developers_guide/ocean/generated/polaris.tasks.ocean.analysis.climatology_commands.rename_commands.html#polaris.tasks.ocean.analysis.climatology_commands.rename_commands">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">rename_commands</span><span class="p">(</span><span class="n">filenames</span><span class="p">,</span> <span class="n">renames</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Build the commands that rename variables in each of some files in place</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    filenames : list of str</span>
+<span class="sd">        The files</span>
+
+<span class="sd">    renames : list of tuple of str</span>
+<span class="sd">        Each variable's name and the name to give it</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    commands : list of list of str</span>
+<span class="sd">        One ``ncrename`` command per file</span>
+<span class="sd">    """</span>
+    <span class="n">args</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'ncrename'</span><span class="p">,</span> <span class="s1">'-O'</span><span class="p">,</span> <span class="s1">'-h'</span><span class="p">]</span>
+    <span class="k">for</span> <span class="n">old</span><span class="p">,</span> <span class="n">new</span> <span class="ow">in</span> <span class="n">renames</span><span class="p">:</span>
+        <span class="n">args</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span><span class="s1">'-v'</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">old</span><span class="si">}</span><span class="s1">,</span><span class="si">{</span><span class="n">new</span><span class="si">}</span><span class="s1">'</span><span class="p">])</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">args</span> <span class="o">+</span> <span class="p">[</span><span class="n">filename</span><span class="p">]</span> <span class="k">for</span> <span class="n">filename</span> <span class="ow">in</span> <span class="n">filenames</span><span class="p">]</span></div>
+
+
+
+<div class="viewcode-block" id="write_plan">
+<a class="viewcode-back" href="../../../../../developers_guide/ocean/generated/polaris.tasks.ocean.analysis.climatology_commands.write_plan.html#polaris.tasks.ocean.analysis.climatology_commands.write_plan">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">write_plan</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="n">rounds</span><span class="p">,</span> <span class="n">rank_orders</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Write the commands a launch's ranks run, round by round</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    filename : str</span>
+<span class="sd">        The file to write</span>
+
+<span class="sd">    rounds : list of list of list of str</span>
+<span class="sd">        The commands of each round</span>
+
+<span class="sd">    rank_orders : list of list of int, optional</span>
+<span class="sd">        For each round, the ranks that take its commands, in the order they</span>
+<span class="sd">        take them: command ``i`` goes to rank ``order[i % len(order)]``, and</span>
+<span class="sd">        a rank not in the order runs nothing that round.  By default, every</span>
+<span class="sd">        rank takes them, in rank order.</span>
+<span class="sd">    """</span>
+    <span class="n">contents</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'rounds'</span><span class="p">:</span> <span class="n">rounds</span><span class="p">}</span>
+    <span class="k">if</span> <span class="n">rank_orders</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">rank_orders</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">rounds</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s1">'A plan of </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">rounds</span><span class="p">)</span><span class="si">}</span><span class="s1"> rounds needs a rank order for '</span>
+                <span class="sa">f</span><span class="s1">'each, not </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">rank_orders</span><span class="p">)</span><span class="si">}</span><span class="s1">.'</span>
+            <span class="p">)</span>
+        <span class="n">contents</span><span class="p">[</span><span class="s1">'rank_orders'</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="nb">list</span><span class="p">(</span><span class="n">order</span><span class="p">)</span> <span class="k">for</span> <span class="n">order</span> <span class="ow">in</span> <span class="n">rank_orders</span><span class="p">]</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="s1">'w'</span><span class="p">)</span> <span class="k">as</span> <span class="n">plan</span><span class="p">:</span>
+        <span class="n">json</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span><span class="n">contents</span><span class="p">,</span> <span class="n">plan</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="interleave_ranks">
+<a class="viewcode-back" href="../../../../../developers_guide/ocean/generated/polaris.tasks.ocean.analysis.climatology_commands.interleave_ranks.html#polaris.tasks.ocean.analysis.climatology_commands.interleave_ranks">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">interleave_ranks</span><span class="p">(</span><span class="n">ranks_per_node</span><span class="p">,</span> <span class="n">takers_per_node</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Order the ranks that take a round's commands a node at a time, so that</span>
+<span class="sd">    commands dealt out in that order go to each node in turn</span>
+
+<span class="sd">    A launch's ranks fill its nodes in order, so the ranks on the first node</span>
+<span class="sd">    are numbered first.  Dealt out in rank order, a round with fewer commands</span>
+<span class="sd">    than ranks would run them all on the first node.</span>
+
+<span class="sd">    A command that needs more memory than one rank declared runs on fewer of</span>
+<span class="sd">    a node's ranks, as many as the node's ranks' memory holds, and the rest</span>
+<span class="sd">    sit the round out.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    ranks_per_node : list of int</span>
+<span class="sd">        How many ranks are on each node of the launch, in the order the</span>
+<span class="sd">        launch numbers them</span>
+
+<span class="sd">    takers_per_node : list of int, optional</span>
+<span class="sd">        How many of each node's ranks take commands, all of them by default</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    rank_order : list of int</span>
+<span class="sd">        The ranks that take commands: the first on each node, then the</span>
+<span class="sd">        second on each node, and so on.  If no node's ranks take any, the</span>
+<span class="sd">        first rank of the node with the most ranks, alone.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">takers_per_node</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">takers_per_node</span> <span class="o">=</span> <span class="n">ranks_per_node</span>
+    <span class="n">starts</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">itertools</span><span class="o">.</span><span class="n">accumulate</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="o">*</span><span class="n">ranks_per_node</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]]))</span>
+    <span class="n">takers</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="nb">min</span><span class="p">(</span><span class="n">takers</span><span class="p">,</span> <span class="n">count</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">takers</span><span class="p">,</span> <span class="n">count</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">takers_per_node</span><span class="p">,</span> <span class="n">ranks_per_node</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="p">]</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="n">takers</span><span class="p">):</span>
+        <span class="n">most</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">ranks_per_node</span><span class="p">)),</span> <span class="n">key</span><span class="o">=</span><span class="n">ranks_per_node</span><span class="o">.</span><span class="fm">__getitem__</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">[</span><span class="n">starts</span><span class="p">[</span><span class="n">most</span><span class="p">]]</span>
+    <span class="k">return</span> <span class="p">[</span>
+        <span class="n">start</span> <span class="o">+</span> <span class="n">index</span>
+        <span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">takers</span><span class="p">))</span>
+        <span class="k">for</span> <span class="n">start</span><span class="p">,</span> <span class="n">count</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">starts</span><span class="p">,</span> <span class="n">takers</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">index</span> <span class="o">&lt;</span> <span class="n">count</span>
+    <span class="p">]</span></div>
+
+
+
+<div class="viewcode-block" id="run_rank">
+<a class="viewcode-back" href="../../../../../developers_guide/ocean/generated/polaris.tasks.ocean.analysis.climatology_commands.run_rank.html#polaris.tasks.ocean.analysis.climatology_commands.run_rank">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">run_rank</span><span class="p">(</span><span class="n">plan_filename</span><span class="p">,</span> <span class="n">round_index</span><span class="p">,</span> <span class="n">rank</span><span class="p">,</span> <span class="n">ranks</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Run one rank's share of the commands of one round of a plan</span>
+
+<span class="sd">    The commands are dealt out in turn to the ranks in the round's rank</span>
+<span class="sd">    order if the plan has one, and to every rank in rank order if not: the</span>
+<span class="sd">    rank at position ``p`` of ``n`` runs commands ``p``, ``p + n``,</span>
+<span class="sd">    ``p + 2n`` and so on, one after another.  Each is a serial NCO operator,</span>
+<span class="sd">    run on the rank's own core while the rank waits.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    plan_filename : str</span>
+<span class="sd">        The plan, as :py:func:`write_plan` wrote it</span>
+
+<span class="sd">    round_index : int</span>
+<span class="sd">        Which round to run</span>
+
+<span class="sd">    rank : int</span>
+<span class="sd">        This rank</span>
+
+<span class="sd">    ranks : int</span>
+<span class="sd">        How many ranks the launch has</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If the round's rank order is not of ranks of the launch, each once</span>
+
+<span class="sd">    subprocess.CalledProcessError</span>
+<span class="sd">        If a command fails</span>
+<span class="sd">    """</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">plan_filename</span><span class="p">)</span> <span class="k">as</span> <span class="n">plan</span><span class="p">:</span>
+        <span class="n">contents</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">plan</span><span class="p">)</span>
+    <span class="n">commands</span> <span class="o">=</span> <span class="n">contents</span><span class="p">[</span><span class="s1">'rounds'</span><span class="p">][</span><span class="n">round_index</span><span class="p">]</span>
+    <span class="k">if</span> <span class="s1">'rank_orders'</span> <span class="ow">in</span> <span class="n">contents</span><span class="p">:</span>
+        <span class="n">rank_order</span> <span class="o">=</span> <span class="n">contents</span><span class="p">[</span><span class="s1">'rank_orders'</span><span class="p">][</span><span class="n">round_index</span><span class="p">]</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">rank_order</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="n">ranks</span><span class="p">))</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">rank_order</span><span class="p">))</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">rank_order</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">all</span><span class="p">(</span>
+        <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">taker</span> <span class="o">&lt;</span> <span class="n">ranks</span> <span class="k">for</span> <span class="n">taker</span> <span class="ow">in</span> <span class="n">rank_order</span>
+    <span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s1">'The plan orders the ranks </span><span class="si">{</span><span class="n">rank_order</span><span class="si">}</span><span class="s1">, which are not ranks '</span>
+            <span class="sa">f</span><span class="s1">'of a launch of </span><span class="si">{</span><span class="n">ranks</span><span class="si">}</span><span class="s1">, each once.'</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="n">rank</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">rank_order</span><span class="p">:</span>
+        <span class="k">return</span>
+    <span class="n">position</span> <span class="o">=</span> <span class="n">rank_order</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="n">rank</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">args</span> <span class="ow">in</span> <span class="n">commands</span><span class="p">[</span><span class="n">position</span> <span class="p">::</span> <span class="nb">len</span><span class="p">(</span><span class="n">rank_order</span><span class="p">)]:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'rank </span><span class="si">{</span><span class="n">rank</span><span class="si">}</span><span class="s1">: </span><span class="si">{</span><span class="n">shlex</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">args</span><span class="p">)</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">check</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="launcher_rank">
+<a class="viewcode-back" href="../../../../../developers_guide/ocean/generated/polaris.tasks.ocean.analysis.climatology_commands.launcher_rank.html#polaris.tasks.ocean.analysis.climatology_commands.launcher_rank">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">launcher_rank</span><span class="p">(</span><span class="n">environ</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Find this process's rank in its launch, and how many ranks there are</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    environ : dict, optional</span>
+<span class="sd">        The environment to look in, ``os.environ`` if not given</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    rank : int</span>
+<span class="sd">        This process's rank, from zero</span>
+
+<span class="sd">    ranks : int</span>
+<span class="sd">        How many ranks the launch has, or 1 for a process no launcher</span>
+<span class="sd">        started</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">environ</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">environ</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">rank_variable</span><span class="p">,</span> <span class="n">size_variable</span> <span class="ow">in</span> <span class="n">RANK_VARIABLES</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">rank_variable</span> <span class="ow">in</span> <span class="n">environ</span> <span class="ow">and</span> <span class="n">size_variable</span> <span class="ow">in</span> <span class="n">environ</span><span class="p">:</span>
+            <span class="n">rank</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">environ</span><span class="p">[</span><span class="n">rank_variable</span><span class="p">])</span>
+            <span class="n">ranks</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">environ</span><span class="p">[</span><span class="n">size_variable</span><span class="p">])</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">rank</span> <span class="o">&lt;</span> <span class="n">ranks</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">rank_variable</span><span class="si">}</span><span class="s1">=</span><span class="si">{</span><span class="n">rank</span><span class="si">}</span><span class="s1"> is not a rank of a launch of '</span>
+                    <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">size_variable</span><span class="si">}</span><span class="s1">=</span><span class="si">{</span><span class="n">ranks</span><span class="si">}</span><span class="s1">.'</span>
+                <span class="p">)</span>
+            <span class="k">return</span> <span class="n">rank</span><span class="p">,</span> <span class="n">ranks</span>
+    <span class="k">return</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+<span class="w">    </span><span class="sd">"""Run this rank's share of one round of a plan"""</span>
+    <span class="n">parser</span> <span class="o">=</span> <span class="n">argparse</span><span class="o">.</span><span class="n">ArgumentParser</span><span class="p">(</span>
+        <span class="n">description</span><span class="o">=</span><span class="s1">'Run one rank of a launch computing a climatology'</span>
+    <span class="p">)</span>
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s1">'plan'</span><span class="p">,</span> <span class="n">help</span><span class="o">=</span><span class="s1">'the plan, as write_plan() wrote it'</span><span class="p">)</span>
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s1">'round'</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="nb">int</span><span class="p">,</span> <span class="n">help</span><span class="o">=</span><span class="s1">'which round to run'</span><span class="p">)</span>
+    <span class="n">args</span> <span class="o">=</span> <span class="n">parser</span><span class="o">.</span><span class="n">parse_args</span><span class="p">()</span>
+    <span class="n">rank</span><span class="p">,</span> <span class="n">ranks</span> <span class="o">=</span> <span class="n">launcher_rank</span><span class="p">()</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">run_rank</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">plan</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">round</span><span class="p">,</span> <span class="n">rank</span><span class="p">,</span> <span class="n">ranks</span><span class="p">)</span>
+    <span class="k">except</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">CalledProcessError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'rank </span><span class="si">{</span><span class="n">rank</span><span class="si">}</span><span class="s1">: </span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_season_bounds</span><span class="p">(</span><span class="n">season</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    The first and last month a season's climatology covers, as ``ncclimo``</span>
+<span class="sd">    puts them in its bounds and its file name</span>
+
+<span class="sd">    A season that crosses the end of the year, which is only ``DJF`` here,</span>
+<span class="sd">    takes its December from the same year as its January and February, so it</span>
+<span class="sd">    covers January to December of the range.</span>
+<span class="sd">    """</span>
+    <span class="n">months</span> <span class="o">=</span> <span class="n">SEASON_MONTHS</span><span class="p">[</span><span class="n">season</span><span class="p">]</span>
+    <span class="k">if</span> <span class="nb">list</span><span class="p">(</span><span class="n">months</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">months</span><span class="p">):</span>
+        <span class="k">return</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">12</span>
+    <span class="k">return</span> <span class="n">months</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">months</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_weights</span><span class="p">(</span><span class="n">days</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""The weights of ``ncra -w``, as ``ncclimo`` writes them"""</span>
+    <span class="k">return</span> <span class="s1">','</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">day</span><span class="p">)</span> <span class="k">for</span> <span class="n">day</span> <span class="ow">in</span> <span class="n">days</span><span class="p">)</span>
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">'__main__'</span><span class="p">:</span>
+    <span class="n">main</span><span class="p">()</span>
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Energy Exascale Earth System Model Project.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+   
+
+  <!-- Meta tags for JS to use -->
+  <meta name="doc-version" content="main">
+  <meta name="doc-site-root" content="../../../../../">
+
+  <!-- Create version switcher container -->
+  <script>
+    const sidebar = document.querySelector('.wy-side-nav-search');
+    if (sidebar) {
+      const versionDiv = document.createElement('div');
+      versionDiv.id = 'version-switcher';
+      versionDiv.style.marginTop = '1em';
+      sidebar.appendChild(versionDiv);
+    }
+  </script>
+
+  <!-- Load version-switcher.js using the correct relative path -->
+  <script src="../../../../../../shared/version-switcher.js"></script>
+
+
+</body>
+</html>

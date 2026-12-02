@@ -1,0 +1,6 @@
+﻿polaris.analysis.publish.publish\_provenance
+============================================
+
+.. currentmodule:: polaris.analysis.publish
+
+.. autofunction:: publish_provenance

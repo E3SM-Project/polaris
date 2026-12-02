@@ -475,18 +475,49 @@ window.runMermaid = runMermaid;</script>
            <div itemprop="articleBody">
              
   <h1>Source code for polaris.tasks.ocean.analysis.climatology</h1><div class="highlight"><pre>
-<span></span><span class="kn">import</span><span class="w"> </span><span class="nn">glob</span>
+<span></span><span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">xarray</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">xr</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">mpas_tools.logging</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_call</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">mache.parallel.placement</span><span class="w"> </span><span class="kn">import</span> <span class="n">split_cores_by_node</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">polaris.ocean.model.layer_mass</span><span class="w"> </span><span class="kn">import</span> <span class="n">MASS_THICKNESS_VARIABLES</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">polaris.parallel</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_memory_per_node</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">polaris.tasks.ocean.analysis.analysis_step</span><span class="w"> </span><span class="kn">import</span> <span class="n">AnalysisStep</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">polaris.tasks.ocean.analysis.ncclimo</span><span class="w"> </span><span class="kn">import</span> <span class="n">NCCLIMO_PROCESSES</span><span class="p">,</span> <span class="n">run_ncclimo</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">polaris.tasks.ocean.analysis.climatology_commands</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">climatology_commands</span><span class="p">,</span>
+    <span class="n">interleave_ranks</span><span class="p">,</span>
+    <span class="n">rename_commands</span><span class="p">,</span>
+    <span class="n">write_plan</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">polaris.tasks.ocean.analysis.sim_files</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">SimulationFiles</span><span class="p">,</span>
+    <span class="n">check_month_covered</span><span class="p">,</span>
     <span class="n">time_mean_suffix</span><span class="p">,</span>
 <span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">polaris.version</span><span class="w"> </span><span class="kn">import</span> <span class="n">__version__</span>
+
+<span class="c1"># Each monthly climatology is one ``ncra``, run by a rank of its own, so</span>
+<span class="c1"># twelve is as many as can run at once</span>
+<span class="n">CLIMATOLOGY_RANKS</span> <span class="o">=</span> <span class="mi">12</span>
+
+<span class="c1"># The commands each rank runs, round by round, written just before the launch</span>
+<span class="n">PLAN_FILENAME</span> <span class="o">=</span> <span class="s1">'climatology_plan.json'</span>
+
+<span class="c1"># What one ``ncra`` of a climatology holds at its peak, beyond</span>
+<span class="c1"># ``NCRA_MEMORY_BASE``, as a multiple of one month of the variables it</span>
+<span class="c1"># averages, held as doubles.  A monthly climatology averages one month's</span>
+<span class="c1"># files over the years.  A season or the annual mean is weighted by the days</span>
+<span class="c1"># in each month or season, which holds more.  Measured on a 4,016,105-cell,</span>
+<span class="c1"># 80-layer Omega mesh, where one month of the default variables is 19.2 GiB,</span>
+<span class="c1"># a monthly climatology peaked at 45.9 GiB (2.3) whether it averaged 3, 12</span>
+<span class="c1"># or 30 files, and a season of 3 months and the annual mean of 4 seasons both</span>
+<span class="c1"># at 65.2 GiB (3.3).  The factors leave a margin.</span>
+<span class="n">NCRA_MEMORY_FACTOR</span> <span class="o">=</span> <span class="mi">3</span>
+<span class="n">NCRA_WEIGHTED_MEMORY_FACTOR</span> <span class="o">=</span> <span class="mi">4</span>
+
+<span class="c1"># What one ``ncra`` holds in MiB whatever the size of the data</span>
+<span class="n">NCRA_MEMORY_BASE</span> <span class="o">=</span> <span class="mi">1024</span>
 
 <span class="c1"># The vertical geometry every map that slices at an elevation needs, and that</span>
 <span class="c1"># the partial layers at a heat content range boundary need.  Both models write</span>
@@ -563,10 +594,29 @@ window.runMermaid = runMermaid;</script>
 <span class="k">class</span><span class="w"> </span><span class="nc">Climatology</span><span class="p">(</span><span class="n">AnalysisStep</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    A step that computes monthly, seasonal and annual climatologies of the</span>
-<span class="sd">    simulation's monthly-mean output with ``ncclimo``</span>
+<span class="sd">    simulation's monthly-mean output with the ``ncra`` commands ``ncclimo``</span>
+<span class="sd">    runs</span>
 
 <span class="sd">    The climatology is shared: every field group of ``climatology_maps`` reads</span>
 <span class="sd">    it, so it runs once for a range no matter how many products want it.</span>
+
+<span class="sd">    The step is an MPI launch with a rank per month, and each rank runs its</span>
+<span class="sd">    share of the commands, so the months can be computed on more than one</span>
+<span class="sd">    node.  At high resolution, one month's ``ncra`` needs a large share of a</span>
+<span class="sd">    node's memory, and twelve at once need more than a node has.  The step</span>
+<span class="sd">    declares what its ranks need, from the size of the monthly means, so</span>
+<span class="sd">    that the scheduler gives it the nodes to hold them.</span>
+
+<span class="sd">    Attributes</span>
+<span class="sd">    ----------</span>
+<span class="sd">    rank_memory : int or None</span>
+<span class="sd">        What one rank's ``ncra`` of a monthly climatology holds at its peak,</span>
+<span class="sd">        in MiB, estimated at setup</span>
+
+<span class="sd">    weighted_memory : int or None</span>
+<span class="sd">        What one ``ncra`` of a season or the annual mean holds at its peak,</span>
+<span class="sd">        in MiB, estimated at setup.  Only as many run on a node as its ranks'</span>
+<span class="sd">        memory holds.</span>
 <span class="sd">    """</span>
 
     <span class="c1"># the climatology is what the maps are plotted from, not something a</span>
@@ -599,46 +649,200 @@ window.runMermaid = runMermaid;</script>
             <span class="n">subdir</span><span class="o">=</span><span class="n">subdir</span><span class="p">,</span>
             <span class="n">start_year</span><span class="o">=</span><span class="n">start_year</span><span class="p">,</span>
             <span class="n">end_year</span><span class="o">=</span><span class="n">end_year</span><span class="p">,</span>
-            <span class="n">ntasks</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
-            <span class="n">cpus_per_task</span><span class="o">=</span><span class="n">NCCLIMO_PROCESSES</span><span class="p">,</span>
-        <span class="p">)</span></div>
+            <span class="n">ntasks</span><span class="o">=</span><span class="n">CLIMATOLOGY_RANKS</span><span class="p">,</span>
+            <span class="n">min_tasks</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+            <span class="n">cpus_per_task</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">rank_memory</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">weighted_memory</span> <span class="o">=</span> <span class="kc">None</span></div>
 
 
 <div class="viewcode-block" id="Climatology.setup">
 <a class="viewcode-back" href="../../../../../developers_guide/ocean/generated/polaris.tasks.ocean.analysis.climatology.Climatology.setup.html#polaris.tasks.ocean.analysis.climatology.Climatology.setup">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">setup</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Link the monthly means the climatology is computed from</span>
+<span class="sd">        Link the monthly means the climatology is computed from, and declare</span>
+<span class="sd">        the memory computing it needs</span>
 <span class="sd">        """</span>
         <span class="n">sim_files</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_sim_files</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">add_sim_input_files</span><span class="p">(</span>
-            <span class="n">sim_files</span><span class="o">.</span><span class="n">monthly_mean_files</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">start_year</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">end_year</span><span class="p">)</span>
-        <span class="p">)</span></div>
+        <span class="n">monthly_means</span> <span class="o">=</span> <span class="n">sim_files</span><span class="o">.</span><span class="n">monthly_mean_files</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">start_year</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">end_year</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">add_sim_input_files</span><span class="p">(</span><span class="n">monthly_means</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_declare_memory</span><span class="p">(</span><span class="n">monthly_means</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">path</span><span class="p">)</span>
+        <span class="c1"># one launch per round, worked out just before the launches from</span>
+        <span class="c1"># what the simulation wrote</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">args</span> <span class="o">=</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_round_args</span><span class="p">(</span><span class="n">index</span><span class="p">)</span> <span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">4</span><span class="p">)]</span></div>
 
 
-<div class="viewcode-block" id="Climatology.run">
-<a class="viewcode-back" href="../../../../../developers_guide/ocean/generated/polaris.tasks.ocean.analysis.climatology.Climatology.run.html#polaris.tasks.ocean.analysis.climatology.Climatology.run">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<div class="viewcode-block" id="Climatology.constrain_resources">
+<a class="viewcode-back" href="../../../../../developers_guide/ocean/generated/polaris.tasks.ocean.analysis.climatology.Climatology.constrain_resources.html#polaris.tasks.ocean.analysis.climatology.Climatology.constrain_resources">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">constrain_resources</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">available_resources</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Compute the climatology with ``ncclimo``</span>
+<span class="sd">        Constrain the ranks, and the memory they need, to what is available</span>
+
+<span class="sd">        Each rank runs one ``ncra`` at a time, so a launch with fewer ranks</span>
+<span class="sd">        than twelve needs that many ranks' memory rather than twelve's.</span>
+<span class="sd">        """</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">constrain_resources</span><span class="p">(</span><span class="n">available_resources</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">rank_memory</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">memory</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">rank_memory</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">ntasks</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">memory_budget</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">memory</span></div>
+
+
+<div class="viewcode-block" id="Climatology.runtime_setup">
+<a class="viewcode-back" href="../../../../../developers_guide/ocean/generated/polaris.tasks.ocean.analysis.climatology.Climatology.runtime_setup.html#polaris.tasks.ocean.analysis.climatology.Climatology.runtime_setup">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">runtime_setup</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Work out the commands that compute the climatology, and the launches</span>
+<span class="sd">        that run them</span>
 
 <span class="sd">        Omega names each field of a monthly mean for the field and the</span>
-<span class="sd">        period, ``Temperature_TimeMean1Month``, and ``ncclimo`` keeps the</span>
-<span class="sd">        names it is given, so the suffix is stripped from every file it</span>
-<span class="sd">        writes.  The climatology then carries each field's own name, which</span>
-<span class="sd">        is what the rest of Polaris translates and derives from.</span>
+<span class="sd">        period, ``Temperature_TimeMean1Month``, and ``ncra`` keeps the names</span>
+<span class="sd">        it is given, so the suffix is stripped from every file once the</span>
+<span class="sd">        climatology is complete.  The climatology then carries each field's</span>
+<span class="sd">        own name, which is what the rest of Polaris translates and derives</span>
+<span class="sd">        from.</span>
 <span class="sd">        """</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">runtime_setup</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_fit_ranks_to_a_node</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">log_inputs</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="n">filename</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">input_filenames</span><span class="p">):</span>
+            <span class="n">check_month_covered</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">work_path</span><span class="p">(</span><span class="n">filename</span><span class="p">),</span>
+                <span class="n">year</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">start_year</span> <span class="o">+</span> <span class="n">index</span> <span class="o">//</span> <span class="mi">12</span><span class="p">,</span>
+                <span class="n">month</span><span class="o">=</span><span class="n">index</span> <span class="o">%</span> <span class="mi">12</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span>
+            <span class="p">)</span>
         <span class="n">seasons</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">getlist</span><span class="p">(</span><span class="s1">'ocean_analysis_climatology'</span><span class="p">,</span> <span class="s1">'seasons'</span><span class="p">)</span>
         <span class="n">sim_files</span> <span class="o">=</span> <span class="n">SimulationFiles</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="p">,</span> <span class="n">log</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">)</span>
         <span class="n">suffix</span> <span class="o">=</span> <span class="n">time_mean_suffix</span><span class="p">(</span><span class="n">sim_files</span><span class="o">.</span><span class="n">monthly_mean_stream</span><span class="p">())</span>
         <span class="n">variables</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_native_variables</span><span class="p">(</span><span class="n">suffix</span><span class="p">)</span>
-        <span class="n">run_ncclimo</span><span class="p">(</span>
-            <span class="bp">self</span><span class="p">,</span> <span class="p">[</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">variable</span><span class="si">}{</span><span class="n">suffix</span><span class="si">}</span><span class="s1">'</span> <span class="k">for</span> <span class="n">variable</span> <span class="ow">in</span> <span class="n">variables</span><span class="p">],</span> <span class="n">seasons</span>
+        <span class="n">commands</span> <span class="o">=</span> <span class="n">climatology_commands</span><span class="p">(</span>
+            <span class="n">case</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'ocean_analysis'</span><span class="p">,</span> <span class="s1">'simulation_name'</span><span class="p">),</span>
+            <span class="n">variables</span><span class="o">=</span><span class="p">[</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">variable</span><span class="si">}{</span><span class="n">suffix</span><span class="si">}</span><span class="s1">'</span> <span class="k">for</span> <span class="n">variable</span> <span class="ow">in</span> <span class="n">variables</span><span class="p">],</span>
+            <span class="n">start_year</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">start_year</span><span class="p">,</span>
+            <span class="n">end_year</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">end_year</span><span class="p">,</span>
+            <span class="n">input_dir</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">work_path</span><span class="p">(),</span>
+            <span class="n">input_filenames</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">input_filenames</span><span class="p">),</span>
+            <span class="n">output_dir</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">work_path</span><span class="p">(),</span>
+            <span class="n">seasons</span><span class="o">=</span><span class="n">seasons</span><span class="p">,</span>
+            <span class="n">attributes</span><span class="o">=</span><span class="p">[</span>
+                <span class="p">(</span><span class="s1">'climo_script'</span><span class="p">,</span> <span class="s1">'polaris'</span><span class="p">),</span>
+                <span class="p">(</span><span class="s1">'climo_version'</span><span class="p">,</span> <span class="n">__version__</span><span class="p">),</span>
+            <span class="p">],</span>
         <span class="p">)</span>
+        <span class="n">rounds</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">commands</span><span class="o">.</span><span class="n">rounds</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">suffix</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_strip_suffix</span><span class="p">(</span><span class="n">variables</span><span class="p">,</span> <span class="n">suffix</span><span class="p">)</span></div>
+            <span class="n">renames</span> <span class="o">=</span> <span class="p">[</span>
+                <span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">variable</span><span class="si">}{</span><span class="n">suffix</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span> <span class="n">variable</span><span class="p">)</span> <span class="k">for</span> <span class="n">variable</span> <span class="ow">in</span> <span class="n">variables</span>
+            <span class="p">]</span>
+            <span class="n">rounds</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">rename_commands</span><span class="p">(</span><span class="n">commands</span><span class="o">.</span><span class="n">filenames</span><span class="p">,</span> <span class="n">renames</span><span class="p">))</span>
+        <span class="n">write_plan</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">work_path</span><span class="p">(</span><span class="n">PLAN_FILENAME</span><span class="p">),</span>
+            <span class="n">rounds</span><span class="p">,</span>
+            <span class="n">rank_orders</span><span class="o">=</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_rank_order</span><span class="p">(</span><span class="n">commands</span><span class="p">)</span> <span class="k">for</span> <span class="n">commands</span> <span class="ow">in</span> <span class="n">rounds</span><span class="p">],</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">args</span> <span class="o">=</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_round_args</span><span class="p">(</span><span class="n">index</span><span class="p">)</span> <span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">rounds</span><span class="p">))]</span></div>
 
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_round_args</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">index</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""The command each rank of one round's launch runs"""</span>
+        <span class="k">return</span> <span class="p">[</span>
+            <span class="n">sys</span><span class="o">.</span><span class="n">executable</span><span class="p">,</span>
+            <span class="s1">'-m'</span><span class="p">,</span>
+            <span class="s1">'polaris.tasks.ocean.analysis.climatology_commands'</span><span class="p">,</span>
+            <span class="n">PLAN_FILENAME</span><span class="p">,</span>
+            <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">index</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span>
+        <span class="p">]</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_rank_order</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">commands</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        The ranks that take one round's commands, in the order they take</span>
+<span class="sd">        them</span>
+
+<span class="sd">        They are taken a node at a time, where the launch spans nodes, so</span>
+<span class="sd">        that a round of fewer commands than ranks is spread over them rather</span>
+<span class="sd">        than run on the first.  A season or the annual mean needs more than</span>
+<span class="sd">        one rank's memory, so only as many of a node's ranks take them as</span>
+<span class="sd">        the node's ranks' memory holds.</span>
+<span class="sd">        """</span>
+        <span class="n">placement</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">placement</span>
+        <span class="k">if</span> <span class="n">placement</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">ranks_per_node</span> <span class="o">=</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">ntasks</span><span class="p">]</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">by_node</span> <span class="o">=</span> <span class="n">split_cores_by_node</span><span class="p">(</span>
+                <span class="n">placement</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">ntasks</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">cpus_per_task</span>
+            <span class="p">)</span>
+            <span class="n">ranks_per_node</span> <span class="o">=</span> <span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">tasks</span><span class="p">)</span> <span class="k">for</span> <span class="n">tasks</span> <span class="ow">in</span> <span class="n">by_node</span><span class="p">]</span>
+        <span class="n">weighted</span> <span class="o">=</span> <span class="nb">any</span><span class="p">(</span>
+            <span class="n">command</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="s1">'ncra'</span> <span class="ow">and</span> <span class="s1">'-w'</span> <span class="ow">in</span> <span class="n">command</span> <span class="k">for</span> <span class="n">command</span> <span class="ow">in</span> <span class="n">commands</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">weighted</span> <span class="ow">or</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">rank_memory</span> <span class="ow">or</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">weighted_memory</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">interleave_ranks</span><span class="p">(</span><span class="n">ranks_per_node</span><span class="p">)</span>
+        <span class="n">takers_per_node</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">count</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">rank_memory</span> <span class="o">//</span> <span class="bp">self</span><span class="o">.</span><span class="n">weighted_memory</span>
+            <span class="k">for</span> <span class="n">count</span> <span class="ow">in</span> <span class="n">ranks_per_node</span>
+        <span class="p">]</span>
+        <span class="k">return</span> <span class="n">interleave_ranks</span><span class="p">(</span><span class="n">ranks_per_node</span><span class="p">,</span> <span class="n">takers_per_node</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_fit_ranks_to_a_node</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Run only as many ranks as one node's memory holds, where nothing</span>
+<span class="sd">        spreads them over nodes</span>
+
+<span class="sd">        A step that ``polaris parallel`` placed has nodes enough for its</span>
+<span class="sd">        memory.  Without a placement, as under ``polaris serial``, a launch</span>
+<span class="sd">        goes on as few nodes as its ranks need, which for twelve is one, so</span>
+<span class="sd">        only as many run as fit there and each runs more of the months.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">placement</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">rank_memory</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="n">system</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">component</span><span class="o">.</span><span class="n">parallel_system</span>
+        <span class="n">node_memory</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">system</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">get_memory_per_node</span><span class="p">(</span><span class="n">system</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">node_memory</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="n">fits</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">node_memory</span> <span class="o">//</span> <span class="bp">self</span><span class="o">.</span><span class="n">rank_memory</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">fits</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">ntasks</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s1">'running </span><span class="si">{</span><span class="n">fits</span><span class="si">}</span><span class="s1"> of </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">ntasks</span><span class="si">}</span><span class="s1"> ranks, which is as many as '</span>
+                <span class="sa">f</span><span class="s2">"one node's memory holds"</span>
+            <span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">ntasks</span> <span class="o">=</span> <span class="n">fits</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">memory</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">rank_memory</span> <span class="o">*</span> <span class="n">fits</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">memory_budget</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">memory</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_declare_memory</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Declare the memory the step's ranks need, from the size of one month</span>
+<span class="sd">        of the variables they average</span>
+
+<span class="sd">        Each rank declares what a monthly climatology needs.  A season or</span>
+<span class="sd">        the annual mean needs more, so fewer of them run at once on a node</span>
+<span class="sd">        (see :py:meth:`_rank_order`).</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        filename : str</span>
+<span class="sd">            The path to one of the monthly means</span>
+<span class="sd">        """</span>
+        <span class="n">sim_files</span> <span class="o">=</span> <span class="n">SimulationFiles</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="p">,</span> <span class="n">log</span><span class="o">=</span><span class="k">lambda</span> <span class="n">message</span><span class="p">:</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="n">suffix</span> <span class="o">=</span> <span class="n">time_mean_suffix</span><span class="p">(</span><span class="n">sim_files</span><span class="o">.</span><span class="n">monthly_mean_stream</span><span class="p">())</span>
+        <span class="k">with</span> <span class="n">xr</span><span class="o">.</span><span class="n">open_dataset</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="n">decode_times</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="k">as</span> <span class="n">ds</span><span class="p">:</span>
+            <span class="n">present</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_select_variables</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">ds</span><span class="o">.</span><span class="n">variables</span><span class="p">),</span> <span class="n">suffix</span><span class="p">)</span>
+            <span class="n">values</span> <span class="o">=</span> <span class="mi">0</span>
+            <span class="k">for</span> <span class="n">variable</span> <span class="ow">in</span> <span class="n">present</span><span class="p">:</span>
+                <span class="n">sizes</span> <span class="o">=</span> <span class="n">ds</span><span class="p">[</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">variable</span><span class="si">}{</span><span class="n">suffix</span><span class="si">}</span><span class="s1">'</span><span class="p">]</span><span class="o">.</span><span class="n">sizes</span>
+                <span class="n">values</span> <span class="o">+=</span> <span class="n">math</span><span class="o">.</span><span class="n">prod</span><span class="p">(</span>
+                    <span class="n">size</span> <span class="k">for</span> <span class="n">dim</span><span class="p">,</span> <span class="n">size</span> <span class="ow">in</span> <span class="n">sizes</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">dim</span> <span class="o">!=</span> <span class="s1">'time'</span>
+                <span class="p">)</span>
+        <span class="n">month</span> <span class="o">=</span> <span class="mi">8</span> <span class="o">*</span> <span class="n">values</span> <span class="o">/</span> <span class="mi">2</span><span class="o">**</span><span class="mi">20</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">rank_memory</span> <span class="o">=</span> <span class="n">NCRA_MEMORY_BASE</span> <span class="o">+</span> <span class="n">math</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span>
+            <span class="n">NCRA_MEMORY_FACTOR</span> <span class="o">*</span> <span class="n">month</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">weighted_memory</span> <span class="o">=</span> <span class="n">NCRA_MEMORY_BASE</span> <span class="o">+</span> <span class="n">math</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span>
+            <span class="n">NCRA_WEIGHTED_MEMORY_FACTOR</span> <span class="o">*</span> <span class="n">month</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">set_resources</span><span class="p">(</span><span class="n">memory</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">rank_memory</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">ntasks</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_native_variables</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">suffix</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
@@ -651,25 +855,9 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        suffix : str</span>
 <span class="sd">            What the files append to each field's name</span>
 <span class="sd">        """</span>
-        <span class="n">variables</span> <span class="o">=</span> <span class="n">get_climatology_variables</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="p">)</span>
-        <span class="n">native</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">component</span><span class="o">.</span><span class="n">map_var_list_to_native_model</span><span class="p">(</span><span class="n">variables</span><span class="p">)</span>
-        <span class="c1"># the mass-like thickness has no MPAS-Ocean name to be mapped from,</span>
-        <span class="c1"># so it joins the list already spelled the way the files spell it</span>
-        <span class="n">pairs</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">variables</span><span class="p">,</span> <span class="n">native</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
-        <span class="n">pairs</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">MASS_THICKNESS_VARIABLE</span><span class="p">,</span> <span class="n">MASS_THICKNESS_VARIABLE</span><span class="p">))</span>
-
-        <span class="n">written</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_variables_written</span><span class="p">()</span>
-        <span class="n">pairs</span> <span class="o">=</span> <span class="n">_drop_unneeded_for_reconstruction</span><span class="p">(</span><span class="n">pairs</span><span class="p">,</span> <span class="n">written</span><span class="p">,</span> <span class="n">suffix</span><span class="p">)</span>
-        <span class="n">present</span> <span class="o">=</span> <span class="p">[</span>
-            <span class="n">native</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">native</span> <span class="ow">in</span> <span class="n">pairs</span> <span class="k">if</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">native</span><span class="si">}{</span><span class="n">suffix</span><span class="si">}</span><span class="s1">'</span> <span class="ow">in</span> <span class="n">written</span>
-        <span class="p">]</span>
-        <span class="n">missing</span> <span class="o">=</span> <span class="p">[</span>
-            <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">polaris</span><span class="si">}</span><span class="s1"> (</span><span class="si">{</span><span class="n">native</span><span class="si">}{</span><span class="n">suffix</span><span class="si">}</span><span class="s1">)'</span>
-            <span class="k">if</span> <span class="n">native</span> <span class="o">!=</span> <span class="n">polaris</span>
-            <span class="k">else</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">polaris</span><span class="si">}{</span><span class="n">suffix</span><span class="si">}</span><span class="s1">'</span>
-            <span class="k">for</span> <span class="n">polaris</span><span class="p">,</span> <span class="n">native</span> <span class="ow">in</span> <span class="n">pairs</span>
-            <span class="k">if</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">native</span><span class="si">}{</span><span class="n">suffix</span><span class="si">}</span><span class="s1">'</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">written</span>
-        <span class="p">]</span>
+        <span class="n">present</span><span class="p">,</span> <span class="n">missing</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_select_variables</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_variables_written</span><span class="p">(),</span> <span class="n">suffix</span>
+        <span class="p">)</span>
         <span class="k">if</span> <span class="n">missing</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
                 <span class="sa">f</span><span class="s1">'The simulation did not write </span><span class="si">{</span><span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">missing</span><span class="p">)</span><span class="si">}</span><span class="s1">, so '</span>
@@ -686,14 +874,46 @@ window.runMermaid = runMermaid;</script>
         <span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s1">'climatology variables: </span><span class="si">{</span><span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">present</span><span class="p">)</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">present</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_strip_suffix</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">variables</span><span class="p">,</span> <span class="n">suffix</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""Rename the variables of every climatology file in place"""</span>
-        <span class="n">args</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'ncrename'</span><span class="p">,</span> <span class="s1">'-O'</span><span class="p">,</span> <span class="s1">'-h'</span><span class="p">]</span>
-        <span class="k">for</span> <span class="n">variable</span> <span class="ow">in</span> <span class="n">variables</span><span class="p">:</span>
-            <span class="n">args</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span><span class="s1">'-v'</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">variable</span><span class="si">}{</span><span class="n">suffix</span><span class="si">}</span><span class="s1">,</span><span class="si">{</span><span class="n">variable</span><span class="si">}</span><span class="s1">'</span><span class="p">])</span>
-        <span class="n">filenames</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">glob</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">work_path</span><span class="p">(</span><span class="s1">'*_climo.nc'</span><span class="p">)))</span>
-        <span class="k">for</span> <span class="n">filename</span> <span class="ow">in</span> <span class="n">filenames</span><span class="p">:</span>
-            <span class="n">check_call</span><span class="p">(</span><span class="n">args</span> <span class="o">+</span> <span class="p">[</span><span class="n">filename</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_select_variables</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">written</span><span class="p">,</span> <span class="n">suffix</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get the variables the climatology is computed for that the</span>
+<span class="sd">        simulation wrote, and describe the ones it did not</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        written : set of str</span>
+<span class="sd">            The variables in the monthly means</span>
+
+<span class="sd">        suffix : str</span>
+<span class="sd">            What the files append to each field's name</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        present : list of str</span>
+<span class="sd">            The variables, under the names the model gives the fields</span>
+
+<span class="sd">        missing : list of str</span>
+<span class="sd">            How to name each one the simulation did not write in a log</span>
+<span class="sd">        """</span>
+        <span class="n">variables</span> <span class="o">=</span> <span class="n">get_climatology_variables</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="p">)</span>
+        <span class="n">native</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">component</span><span class="o">.</span><span class="n">map_var_list_to_native_model</span><span class="p">(</span><span class="n">variables</span><span class="p">)</span>
+        <span class="c1"># the mass-like thickness has no MPAS-Ocean name to be mapped from,</span>
+        <span class="c1"># so it joins the list already spelled the way the files spell it</span>
+        <span class="n">pairs</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">variables</span><span class="p">,</span> <span class="n">native</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+        <span class="n">pairs</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">MASS_THICKNESS_VARIABLE</span><span class="p">,</span> <span class="n">MASS_THICKNESS_VARIABLE</span><span class="p">))</span>
+
+        <span class="n">pairs</span> <span class="o">=</span> <span class="n">_drop_unneeded_for_reconstruction</span><span class="p">(</span><span class="n">pairs</span><span class="p">,</span> <span class="n">written</span><span class="p">,</span> <span class="n">suffix</span><span class="p">)</span>
+        <span class="n">present</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">native</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">native</span> <span class="ow">in</span> <span class="n">pairs</span> <span class="k">if</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">native</span><span class="si">}{</span><span class="n">suffix</span><span class="si">}</span><span class="s1">'</span> <span class="ow">in</span> <span class="n">written</span>
+        <span class="p">]</span>
+        <span class="n">missing</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">polaris</span><span class="si">}</span><span class="s1"> (</span><span class="si">{</span><span class="n">native</span><span class="si">}{</span><span class="n">suffix</span><span class="si">}</span><span class="s1">)'</span>
+            <span class="k">if</span> <span class="n">native</span> <span class="o">!=</span> <span class="n">polaris</span>
+            <span class="k">else</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">polaris</span><span class="si">}{</span><span class="n">suffix</span><span class="si">}</span><span class="s1">'</span>
+            <span class="k">for</span> <span class="n">polaris</span><span class="p">,</span> <span class="n">native</span> <span class="ow">in</span> <span class="n">pairs</span>
+            <span class="k">if</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">native</span><span class="si">}{</span><span class="n">suffix</span><span class="si">}</span><span class="s1">'</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">written</span>
+        <span class="p">]</span>
+        <span class="k">return</span> <span class="n">present</span><span class="p">,</span> <span class="n">missing</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_variables_written</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""Get the names of the variables in the monthly means"""</span>

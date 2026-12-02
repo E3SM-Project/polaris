@@ -1,6 +1,0 @@
-﻿polaris.tasks.ocean.analysis.climatology.Climatology.run
-========================================================
-
-.. currentmodule:: polaris.tasks.ocean.analysis.climatology
-
-.. automethod:: Climatology.run

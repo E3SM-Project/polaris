@@ -24,6 +24,7 @@
       ~PublishStep.constrain_resources
       ~PublishStep.output_path
       ~PublishStep.process_inputs_and_outputs
+      ~PublishStep.provenance_sources
       ~PublishStep.run
       ~PublishStep.runtime_setup
       ~PublishStep.set_resources
