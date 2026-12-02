@@ -219,31 +219,103 @@ def test_remove(tmp_path):
 
 def test_plan_polaris_worktrees(tmp_path):
     clone = _polaris_clone(tmp_path)
-    done = _polaris_worktree(clone, 'omega-pr-test/5')
-    cited = _polaris_worktree(clone, 'omega-pr-test/5-baseline')
-    # another PR's, and a developer's, are never listed
-    _polaris_worktree(clone, 'omega-pr-test/50')
+    merged = _polaris_worktree(clone, 'omega-pr-test/5')
+    baseline = _polaris_worktree(clone, 'omega-pr-test/5-baseline')
+    quiet = _polaris_worktree(clone, 'omega-pr-test/6')
+    active = _polaris_worktree(clone, 'omega-pr-test/7')
+    unknown = _polaris_worktree(clone, 'omega-pr-test/8')
+    update = _polaris_worktree(clone, 'polaris-pr-test/5')
+    # a developer's worktree is never listed
     _polaris_worktree(clone, 'add-feature')
-    branches = ['omega-pr-test/5', 'omega-pr-test/5-baseline']
+    states = {
+        (pr_test_cleanup.OMEGA_REPO, 5): ('MERGED', NOW),
+        (pr_test_cleanup.OMEGA_REPO, 6): ('OPEN', OLD),
+        (pr_test_cleanup.OMEGA_REPO, 7): ('OPEN', NOW),
+        (pr_test_cleanup.POLARIS_REPO, 5): ('OPEN', OLD),
+    }
 
     entries = pr_test_cleanup.plan_polaris_worktrees(
-        str(clone), branches, {os.path.join(cited, 'notes.txt')}, []
-    )
-
-    keep = {entry.path: entry.keep for entry in entries}
-    # recent, but listed all the same, since testing is done
-    assert keep == {done: None, cited: f'cited: {cited}/notes.txt'}
-
-    run = _run(str(tmp_path / 'work_base'), 'pr5-1111111', jobs=[('s', '41')])
-    entries = pr_test_cleanup.plan_polaris_worktrees(
-        done, branches, set(), [run], is_active=lambda job_id: True
+        str(clone),
+        str(tmp_path / 'work_base'),
+        {os.path.join(baseline, 'notes.txt')},
+        keep_days=3,
+        pr_state=lambda repo, number: states.get((repo, number)),
+        now=NOW,
     )
 
     keep = {entry.path: entry.keep for entry in entries}
     assert keep == {
-        done: 'the checkout cleanup runs from',
-        cited: 'job 41 is queued or running',
+        # merged, so removed however recent
+        merged: None,
+        baseline: f'cited: {baseline}/notes.txt',
+        quiet: None,
+        active: 'E3SM-Project/Omega#7 is open and was updated in the last '
+        '3 days',
+        unknown: 'the state of E3SM-Project/Omega#8 could not be read',
+        update: None,
     }
+
+
+def test_plan_polaris_worktrees_keeps_those_in_use(tmp_path):
+    clone = _polaris_clone(tmp_path)
+    current = _polaris_worktree(clone, 'omega-pr-test/5')
+    running = _polaris_worktree(clone, 'polaris-pr-test/6')
+    work_base = str(tmp_path / 'work_base')
+    _run(work_base, 'polaris-pr6-1111111', jobs=[('suite', '41')])
+
+    entries = pr_test_cleanup.plan_polaris_worktrees(
+        current,
+        work_base,
+        set(),
+        keep_days=3,
+        pr_state=lambda repo, number: ('MERGED', OLD),
+        now=NOW,
+        is_active=lambda job_id: job_id == '41',
+    )
+
+    keep = {entry.path: entry.keep for entry in entries}
+    assert keep == {
+        current: 'the checkout cleanup runs from',
+        running: 'job 41 is queued or running',
+    }
+
+
+def test_plan_cleanup_ignores_recency_of_merged_prs_runs(tmp_path):
+    work_base = str(tmp_path)
+    merged = _run(work_base, 'pr1-1111111', recent=True)
+    open_pr = _run(work_base, 'pr2-2222222', recent=True)
+    states = {1: ('MERGED', NOW), 2: ('OPEN', OLD)}
+
+    entries = pr_test_cleanup.plan_cleanup(
+        work_base,
+        set(),
+        keep_days=3,
+        polaris_hashes=[],
+        now=NOW,
+        pr_state=lambda repo, number: states[number],
+    )
+
+    keep = {entry.path: entry.keep for entry in entries}
+    assert keep[merged] is None
+    assert keep[open_pr] == 'modified recently'
+
+
+def test_pull_request_states_reads_each_once(monkeypatch):
+    calls = []
+
+    def get_pull_request(repo, number):
+        calls.append(number)
+        if number == 2:
+            raise pr_test_cleanup.GitHubError('rate limited')
+        return {'state': 'MERGED', 'updatedAt': '2026-10-02T00:00:00Z'}
+
+    monkeypatch.setattr(pr_test_cleanup, 'get_pull_request', get_pull_request)
+    states = pr_test_cleanup.PullRequestStates()
+
+    assert states('E3SM-Project/Omega', 1) == ('MERGED', 1790899200.0)
+    assert states('E3SM-Project/Omega', 1) == ('MERGED', 1790899200.0)
+    assert states('E3SM-Project/Omega', 2) is None
+    assert calls == [1, 2]
 
 
 def test_remove_polaris_worktree(tmp_path):

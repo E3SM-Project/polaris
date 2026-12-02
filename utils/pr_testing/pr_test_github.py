@@ -117,11 +117,11 @@ def get_pull_request(repo: str, number: int) -> Dict[str, Any]:
     Returns
     -------
     pull_request : dict
-        ``state``, ``isDraft``, ``title``, ``url``, ``headRefOid`` and
-        ``baseRefName``
+        ``state``, ``isDraft``, ``title``, ``url``, ``headRefOid``,
+        ``baseRefName`` and ``updatedAt``, an ISO 8601 time
     """
     if gh_usable():
-        fields = 'state,isDraft,title,url,headRefOid,baseRefName'
+        fields = 'state,isDraft,title,url,headRefOid,baseRefName,updatedAt'
         output = gh(['pr', 'view', str(number), '-R', repo, '--json', fields])
         return json.loads(output)
 
@@ -139,6 +139,7 @@ def get_pull_request(repo: str, number: int) -> Dict[str, Any]:
         'url': pr['html_url'],
         'headRefOid': pr['head']['sha'],
         'baseRefName': pr['base']['ref'],
+        'updatedAt': pr['updated_at'],
     }
 
 

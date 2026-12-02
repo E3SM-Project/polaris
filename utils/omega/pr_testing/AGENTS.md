@@ -296,10 +296,10 @@ can be submitted the moment it is set up.
    ```bash
    omega_pr_test.py post --pr <number> <local work_base>/<path>
    ```
-6. Once it is posted, ask to clean up the machine, with `--pr <number>`,
-   as [Cleaning up](#cleaning-up) says.  Do this by default, every time:
-   each throw-away Polaris worktree takes several gigabytes, often in the
-   home directory, and they fill home quotas within a few PRs.
+6. Once it is posted, ask to clean up the machine, as [Cleaning
+   up](#cleaning-up) says.  Do this by default, every time: each
+   throw-away Polaris worktree takes several gigabytes, often in the home
+   directory, and they fill home quotas within a few PRs.
 
 If a row cannot be run, for example because its queue is down, add
 `--not-run "<reason>"` to `report`, which reports the rows without results
@@ -405,20 +405,18 @@ apply, with these differences:
 
 The last step of testing on each machine, once its comment is posted, and
 whenever else the requester asks.  Always ask first: show what would be
-removed, and remove it only with the requester's permission.  If they
-expect the PR's head to move soon, they may keep its worktrees for the
-rerun.
+removed, and remove it only with the requester's permission.
 
-`cleanup` keeps anything an open Omega or Polaris PR cites, or that
-contains such a path, anything in `work_base` modified in the last three
-days (it may be in use), runs and baselines whose jobs are still queued or
-running, baselines for the current Polaris commit, and the baselines and
-worktrees that kept runs use.  With `--pr <number>`, it also lists the
-throw-away Polaris worktrees made for that PR (see [Before testing on a
-machine](#before-testing-on-a-machine)), however recent, unless its jobs
-are still queued or running, and removes their branches with them.  Run
-it from the `[machines]` checkout, not from one of those worktrees.  It
-touches nothing else; leave anything else alone.
+What a merged or closed PR left behind goes, however recent: its runs in
+`work_base`, and its throw-away Polaris worktrees (see [Before testing on
+a machine](#before-testing-on-a-machine)) with their branches.  An open
+PR's runs are kept if they were modified in the last three days, and its
+worktrees if the PR was updated in the last three days.  `cleanup` also
+keeps anything an open Omega or Polaris PR cites, or that contains such a
+path, anything with a job still queued or running, baselines for the
+current Polaris commit, and the baselines and Omega worktrees that kept
+runs use.  Run it from the `[machines]` checkout, not from a throw-away
+worktree.  It touches nothing else; leave anything else alone.
 
 1. Where `gh` is logged in, list the paths that open PRs cite:
    ```bash
@@ -429,11 +427,10 @@ touches nothing else; leave anything else alone.
 2. Copy it, unchanged, to `work_base` on each machine you clean up over
    ssh.
 3. On each machine, and on the requester's computer, list what would be
-   removed, with `--pr` for the PR you just tested, and with `--branches`
-   on the requester's computer, the test branches of merged and closed
-   PRs on the fork:
+   removed, and with `--branches` on the requester's computer, the test
+   branches of merged and closed PRs on the fork:
    ```bash
-   omega_pr_test.py cleanup [--pr <number>] [--branches]
+   omega_pr_test.py cleanup [--branches]
    ```
    Put each list in your reply.  With permission, run the same command
    again with `--delete`.

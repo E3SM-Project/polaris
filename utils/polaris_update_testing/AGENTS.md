@@ -235,10 +235,10 @@ be submitted as soon as it is set up.
 3. Once it is posted, ask to clean up the machine, as the Omega utility's
    AGENTS.md says under Cleaning up.  This utility has no `cleanup` of
    its own; from the checkout on the `[machines]` line, run the Omega
-   utility's, which lists the PR's throw-away worktree, several gigabytes
-   that are often in the home directory:
+   utility's, which also lists the throw-away `polaris-pr-test/<number>`
+   worktrees, several gigabytes each and often in the home directory:
    ```bash
-   ./utils/omega/pr_testing/omega_pr_test.py cleanup --polaris-pr <number>
+   ./utils/omega/pr_testing/omega_pr_test.py cleanup
    ```
    Remove it, with `--delete`, only with the requester's permission.
 

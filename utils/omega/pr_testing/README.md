@@ -57,15 +57,16 @@ its rows.  An agent on every machine also works, but is discouraged.
    for the PR's current head.  Given the test branch, it lists the rows to
    test from each machine.
 7. **`cleanup`** (each machine), the last step of testing there, lists
-   the old runs, baselines and Omega worktrees in `work_base`, and with
-   `--pr <number>`, the throw-away Polaris worktrees made for the PR,
-   which take several gigabytes each, often in your home directory.  It
-   removes them with `--delete`, which agents pass only with your
-   permission.  It keeps anything an open Omega or Polaris PR cites, which
-   **`cited`** lists on your computer, anything in `work_base` modified in
-   the last few days, and anything with a job still queued or running.
-   With `--branches` on your computer, it also deletes the test branches
-   of PRs that have merged or closed.
+   the old runs, baselines and Omega worktrees in `work_base`, and the
+   throw-away Polaris worktrees testers made beside the checkout, which
+   take several gigabytes each, often in your home directory.  It removes
+   them with `--delete`, which agents pass only with your permission.
+   Whatever a merged or closed PR left goes, however recent; an open PR's
+   runs and worktrees stay for a few days after it or they last changed.
+   It keeps anything an open Omega or Polaris PR cites, which **`cited`**
+   lists on your computer, and anything with a job still queued or
+   running.  With `--branches` on your computer, it also deletes the test
+   branches of PRs that have merged or closed.
 
 ## Setup
 
@@ -137,7 +138,7 @@ omega_pr_test.py status --pr 553
 omega_pr_test.py cited
 omega_pr_test.py cleanup --branches
 # copy <work_base>/cited_paths.txt to work_base on each machine, then there
-omega_pr_test.py cleanup --pr 553
+omega_pr_test.py cleanup
 # ...and once the lists look right, run each again with --delete
 ```
 
