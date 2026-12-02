@@ -54,6 +54,9 @@ footer dd { margin: 0; overflow-wrap: anywhere; }
 {% for label, value in provenance %}
 <dt>{{ label }}</dt><dd>{{ value }}</dd>
 {% endfor %}
+{% for file in provenance_files %}
+<dt>{{ file.label }}</dt><dd><a href="{{ prefix }}{{ file.path }}">{{ file.name }}</a></dd>
+{% endfor %}
 </dl>
 </footer>
 </body>

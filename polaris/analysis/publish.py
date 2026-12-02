@@ -20,6 +20,10 @@ PLOTS_DIRNAME = 'plots'
 #: The merged manifest at the root of the staging tree
 MERGED_FILENAME = 'manifest.json'
 
+#: The subdirectory of the staging tree holding the files that record what
+#: produced each publication, one subdirectory per publication
+PROVENANCE_DIRNAME = 'provenance'
+
 
 def published_basename(product, filename):
     """
@@ -184,6 +188,58 @@ def publish(
     )
     write_merged_manifest(published, output_path)
     return published, unwritten + missing
+
+
+def publish_provenance(sources, output_path, stamp, logger=None):
+    """
+    Publish the files that record what produced a publication
+
+    The files are copied into a directory of their own, named for the
+    publication, rather than over the files of an earlier one.  Gallery pages
+    an earlier publication left in the same directory must go on linking to
+    the config files that produced them, not to the ones of a later
+    publication.
+
+    Parameters
+    ----------
+    sources : list of tuple of str
+        The files to publish, each as ``(label, source, name)``: how the
+        page labels it, where it is now, and the name to publish it under
+
+    output_path : str
+        The directory the analysis is published into
+
+    stamp : str
+        The name of the directory the files are published into, unique to
+        this publication, such as the time it was made
+
+    logger : logging.Logger, optional
+        A logger for naming any file that is not on disk and so was not
+        published
+
+    Returns
+    -------
+    files : list of dict
+        One entry per published file, each with its ``label``, its ``name``
+        and its ``path`` relative to ``output_path``, in the order of
+        ``sources``
+    """
+    directory = os.path.join(PROVENANCE_DIRNAME, stamp)
+    os.makedirs(os.path.join(output_path, directory), exist_ok=True)
+
+    files = []
+    for label, source, name in sources:
+        if not os.path.isfile(source):
+            if logger is not None:
+                logger.warning(
+                    f'the {label} is not on disk, so it was not published: '
+                    f'{source}'
+                )
+            continue
+        path = os.path.join(directory, name)
+        shutil.copyfile(source, os.path.join(output_path, path))
+        files.append({'label': label, 'name': name, 'path': path})
+    return files
 
 
 def write_merged_manifest(published, output_path):

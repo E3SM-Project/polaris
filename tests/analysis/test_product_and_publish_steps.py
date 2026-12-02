@@ -5,8 +5,12 @@ import os
 from polaris import Component
 from polaris.analysis.manifest import FRAGMENT_FILENAME
 from polaris.analysis.product_step import ProductStep
-from polaris.analysis.publish import MERGED_FILENAME, PLOTS_DIRNAME
-from polaris.analysis.publish_step import PublishStep
+from polaris.analysis.publish import (
+    MERGED_FILENAME,
+    PLOTS_DIRNAME,
+    PROVENANCE_DIRNAME,
+)
+from polaris.analysis.publish_step import USER_CONFIGS_DIRNAME, PublishStep
 from polaris.analysis.site import INDEX_FILENAME
 from polaris.config import PolarisConfigParser
 from tests.analysis.test_publish import write_plot
@@ -122,3 +126,59 @@ def test_a_publish_step_reads_its_options_from_its_own_section(tmp_path):
     names = os.listdir(os.path.join(output_path, PLOTS_DIRNAME))
     assert any(name.endswith('.nc') for name in names)
     assert os.path.exists(os.path.join(output_path, INDEX_FILENAME))
+
+
+def test_the_config_files_are_published_with_the_gallery(tmp_path):
+    """The user's config file is copied at setup, since only setup knows it,
+    and published with the combined config and the setup provenance."""
+    component = Component(name='stand_in')
+    publish = PublishStep(
+        component=component,
+        subdir='a/publish',
+        product_steps=[],
+        section=SECTION,
+    )
+
+    user_config = tmp_path / 'my_run.cfg'
+    user_config.write_text(f'[{SECTION}]\nsimulation_name = my_run\n')
+    config = _config(tmp_path)
+    config.add_user_config(str(user_config))
+    # as setup does for a command-line flag, which records this test module
+    # as its source, and that is not a config file to publish
+    config.set(SECTION, 'copy_netcdf', 'False', user=True)
+
+    base_work_dir = str(tmp_path / 'work')
+    publish.config = config
+    publish.base_work_dir = base_work_dir
+    publish.work_dir = os.path.join(base_work_dir, publish.path)
+    publish.logger = logging.getLogger('test_product_and_publish_steps')
+    publish.setup()
+
+    snapshot = os.path.join(publish.work_dir, USER_CONFIGS_DIRNAME)
+    assert os.listdir(snapshot) == ['my_run.cfg']
+    # the published copy is the one made at setup, not the file as it is
+    # when the step runs
+    user_config.write_text('# edited after setup\n')
+
+    publish.config_filename = 'publish.cfg'
+    with open(publish.work_path('publish.cfg'), 'w') as out:
+        out.write('# the combined config\n')
+    with open(os.path.join(base_work_dir, 'provenance'), 'w') as out:
+        out.write('command: polaris setup\n')
+
+    publish.run()
+
+    output_path = str(tmp_path / 'output')
+    (stamp,) = os.listdir(os.path.join(output_path, PROVENANCE_DIRNAME))
+    published_path = os.path.join(output_path, PROVENANCE_DIRNAME, stamp)
+    assert sorted(os.listdir(published_path)) == [
+        'my_run.cfg',
+        'provenance.txt',
+        'publish.cfg',
+    ]
+    with open(os.path.join(published_path, 'my_run.cfg')) as published:
+        assert 'simulation_name = my_run' in published.read()
+    with open(os.path.join(output_path, INDEX_FILENAME)) as index:
+        text = index.read()
+    for name in ['my_run.cfg', 'provenance.txt', 'publish.cfg']:
+        assert f'href="{PROVENANCE_DIRNAME}/{stamp}/{name}"' in text

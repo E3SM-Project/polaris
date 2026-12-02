@@ -1,3 +1,5 @@
+import os
+
 from polaris.analysis.publish_step import PublishStep
 from polaris.tasks.ocean.analysis.sim_files import year_range_key
 
@@ -52,3 +54,21 @@ class Publish(PublishStep):
             self.config.getint(section, 'start_year'),
             self.config.getint(section, 'end_year'),
         )
+
+    def provenance_sources(self):
+        """
+        Get the files that record what produced the results, adding the
+        simulation's own Omega configuration to those of every analysis
+
+        Returns
+        -------
+        sources : list of tuple of str
+            Each file as ``(label, source, name)``
+        """
+        sources = super().provenance_sources()
+        filename = self.config.get('ocean_analysis', 'omega_config_filename')
+        if filename:
+            sources.append(
+                ('simulation config', filename, os.path.basename(filename))
+            )
+        return sources
