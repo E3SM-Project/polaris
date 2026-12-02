@@ -34,6 +34,10 @@ class ReportError(Exception):
     """A row's results are not ready to report"""
 
 
+class EarlierCommentError(ValueError):
+    """There is already a Testing comment for the machine on the PR"""
+
+
 @dataclass
 class RowResult:
     """
@@ -513,7 +517,11 @@ def write_comment(text: str, path: str) -> None:
 
 
 def post_file(
-    repo: str, pull_request: int, path: str, prefix: str
+    repo: str,
+    pull_request: int,
+    path: str,
+    prefix: str,
+    update: bool = False,
 ) -> Tuple[str, bool]:
     """
     Post a Testing comment that a utility wrote, perhaps on another
@@ -524,8 +532,11 @@ def post_file(
 
     A PR has one Testing comment for each machine.  If the user ``gh`` is
     logged in as already has a utility comment on the PR for any of the
-    same machines, from an earlier run or an earlier head of the PR, the
-    latest such comment is updated in place rather than a new one posted.
+    same machines, from an earlier run or an earlier head of the PR,
+    nothing is posted: the earlier comment's body is written beside the
+    new one, for whoever posts to combine the two as makes sense, and
+    the combined comment then replaces the earlier one's body with
+    ``update``.
 
     Parameters
     ----------
@@ -540,6 +551,10 @@ def post_file(
 
     prefix : str
         The utility's marker prefix
+
+    update : bool, optional
+        Whether to replace the body of the earlier comment for the same
+        machine, once it has been combined into this one
 
     Returns
     -------
@@ -565,9 +580,21 @@ def post_file(
     existing = None
     if github.gh_usable():
         existing = find_machine_comment(repo, pull_request, prefix, marker)
-    if existing is not None:
-        return github.update_comment(repo, existing['id'], path), True
-    return github.post_comment(repo, pull_request, path), False
+    if existing is None:
+        return github.post_comment(repo, pull_request, path), False
+    if not update:
+        earlier = f'{os.path.splitext(path)[0]}.earlier.md'
+        with open(earlier, 'w', encoding='utf-8') as f:
+            f.write(existing['body'])
+        machines = ', '.join(sorted(get_marker_machines(marker)))
+        raise EarlierCommentError(
+            f'Nothing was posted.  You already have a Testing comment for '
+            f'{machines} on PR {pull_request}: {existing["url"]}\n'
+            f'Its body is in {earlier}.  Combine what still matters from it '
+            f"with {path}, keeping the new comment's marker first, then "
+            f'post again with --update to replace its body.'
+        )
+    return github.update_comment(repo, existing['id'], path), True
 
 
 def find_machine_comment(

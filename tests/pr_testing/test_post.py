@@ -50,6 +50,22 @@ def test_post_without_an_earlier_comment(github, tmp_path):
     assert github['updated'] == []
 
 
+def test_post_stops_at_the_machine_comment(github, tmp_path):
+    path = _write(tmp_path, _body(5, 'chrysalis/intel'))
+    earlier = _body(5, 'chrysalis/gnu', 'chrysalis/intel')
+    github['comments'] = [
+        _comment(1, 'me', _body(5, 'chrysalis/intel')),
+        _comment(2, 'me', _body(5, 'lint')),
+        _comment(3, 'me', earlier),
+    ]
+
+    with pytest.raises(pr_test_report.EarlierCommentError, match='--update'):
+        pr_test_report.post_file(REPO, 5, path, PREFIX)
+    assert (tmp_path / 'report.earlier.md').read_text() == earlier
+    assert github['posted'] == []
+    assert github['updated'] == []
+
+
 def test_post_updates_the_machine_comment(github, tmp_path):
     path = _write(tmp_path, _body(5, 'chrysalis/intel'))
     github['comments'] = [
@@ -58,7 +74,7 @@ def test_post_updates_the_machine_comment(github, tmp_path):
         _comment(3, 'me', _body(5, 'chrysalis/gnu', 'chrysalis/intel')),
     ]
 
-    assert pr_test_report.post_file(REPO, 5, path, PREFIX) == (
+    assert pr_test_report.post_file(REPO, 5, path, PREFIX, update=True) == (
         f'{POSTED}-3',
         True,
     )
@@ -73,7 +89,7 @@ def test_post_updates_the_lint_comment(github, tmp_path):
         _comment(2, 'me', _body(5, 'lint')),
     ]
 
-    assert pr_test_report.post_file(REPO, 5, path, PREFIX) == (
+    assert pr_test_report.post_file(REPO, 5, path, PREFIX, update=True) == (
         f'{POSTED}-2',
         True,
     )

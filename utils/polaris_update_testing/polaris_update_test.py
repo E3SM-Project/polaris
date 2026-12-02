@@ -139,7 +139,9 @@ def _report(args):
 
 
 def _post(args):
-    url, updated = post_file(UPSTREAM, args.pr, args.comment, MARKER_PREFIX)
+    url, updated = post_file(
+        UPSTREAM, args.pr, args.comment, MARKER_PREFIX, update=args.update
+    )
     print(f'{"Updated" if updated else "Posted"} {url}')
 
 
@@ -336,11 +338,18 @@ def _parse_args():
         'post',
         help='Post a Testing comment that report wrote, such as one copied '
         'from a machine without gh.  If you already have a comment on the PR '
-        'for the same machine, it is updated instead.  Agents run this only '
-        "with the requester's permission.",
+        'for the same machine, it posts nothing and saves that comment for '
+        'you to combine with this one; then pass --update.  Agents run this '
+        "only with the requester's permission.",
     )
     post.add_argument('--pr', type=int, required=True, help='The Polaris PR')
     post.add_argument('comment', help="The comment's file")
+    post.add_argument(
+        '--update',
+        action='store_true',
+        help='Replace the body of your earlier comment for the same machine '
+        'with this one, once you have combined the two',
+    )
     post.set_defaults(func=_post)
 
     status = subparsers.add_parser(
