@@ -14,6 +14,8 @@ import pytest
 
 from polaris import Component, Step
 from polaris.parallel import launching_step_command
+from polaris.run.allocation import NodeResources
+from polaris.run.residents import _reserve_serially
 
 
 def _make_step(**kwargs):
@@ -520,3 +522,133 @@ def test_a_pickled_step_still_constrains_the_same_way():
     # the budget describes the four tasks it ended up with, not the eight
     # it asked for
     assert restored.memory_budget == 4 * 253000 // 64
+
+
+class _HandsOut(Step):
+    """A step that hands out pieces of its work."""
+
+    def run_pieces(self, pieces):
+        pieces.map(print, [1])
+
+
+def _hands_out(**kwargs):
+    return _HandsOut(component=Component(name='ocean'), name='step', **kwargs)
+
+
+def test_a_step_hands_out_work_by_overriding_run_pieces():
+    assert _hands_out(cores=4).hands_out_work
+    assert not _make_step(cores=4).hands_out_work
+
+
+def test_a_step_that_hands_out_work_may_span_nodes_by_default():
+    assert _hands_out(cores=4).may_span_nodes
+    assert not _hands_out(cores=4, may_span_nodes=False).may_span_nodes
+
+
+def test_a_step_that_hands_out_work_may_take_more_than_a_node():
+    step = _hands_out(cores=100, min_cores=10)
+    step.constrain_resources(_resources(cores=128, cores_per_node=64))
+    assert step.cores == 100
+
+
+def test_a_step_that_hands_out_work_cannot_also_launch():
+    step = _hands_out(cores=4)
+    step.args = [['echo']]
+    with pytest.raises(ValueError, match='cannot also have a command'):
+        step.constrain_resources(_resources())
+
+
+def test_a_step_that_hands_out_work_cannot_ask_for_gpus_yet():
+    step = _hands_out(cores=4, gpus=1)
+    with pytest.raises(ValueError, match='not supported yet'):
+        step.constrain_resources(_resources(gpus=4))
+
+
+def test_a_step_that_hands_out_work_survives_pickling():
+    step = pickle.loads(pickle.dumps(_hands_out(cores=4)))
+    assert step.hands_out_work
+    assert step.may_span_nodes
+
+
+def test_a_step_that_does_not_hand_out_work_says_so_if_asked_to():
+    with pytest.raises(NotImplementedError, match='override run_pieces'):
+        _make_step().run_pieces(None)
+
+
+def test_a_step_that_hands_out_work_needs_its_pieces_memory_on_fewer_cores():
+    """Its memory is one piece's peak times its cores, so on half the cores
+    it runs half as many pieces and needs half the memory."""
+    step = _hands_out(cores=12, min_cores=1, memory=12000)
+    step.constrain_resources(
+        _resources(cores=6, cores_per_node=64, memory_per_node=256000)
+    )
+    assert step.cores == 6
+    assert step.memory_budget == 6000
+    # what it declared is unchanged, since that is what it is held to
+    assert step.memory == 12000
+
+
+def test_any_other_step_needs_what_it_declared_on_fewer_cores():
+    step = _make_step(ntasks=12, min_tasks=1, memory=12000)
+    step.constrain_resources(
+        _resources(cores=6, cores_per_node=64, memory_per_node=256000)
+    )
+    assert step.ntasks == 6
+    assert step.memory_budget == 12000
+
+
+def test_a_pieces_memory_is_for_the_cores_it_was_declared_with():
+    """A step that declares its memory with its cores and then changes its
+    cores alone keeps what one piece needs."""
+    step = _hands_out(cores=4)
+    step.set_resources(cores=12, memory=12000)
+    step.set_resources(cores=24)
+    assert step.memory_for_cores(24) == 24000
+    assert step.memory_for_cores(5) == 5000
+
+
+def test_a_pieces_memory_is_rounded_up():
+    step = _hands_out(cores=3, memory=1000)
+    assert step.memory_for_cores(1) == 334
+
+
+def test_a_step_that_declared_no_memory_needs_none_on_any_cores():
+    assert _hands_out(cores=12).memory_for_cores(6) is None
+
+
+def _serial_nodes(count, memory):
+    return [
+        NodeResources(
+            name=f'node{index}',
+            cores=64,
+            gpus=0,
+            memory=memory,
+            memory_source='config',
+            memory_total=None,
+            memory_configured=memory,
+        )
+        for index in range(count)
+    ]
+
+
+def test_a_serial_run_hands_out_as_many_pieces_as_memory_holds():
+    """One node with room for six of twelve pieces runs six at a time; two
+    run all twelve."""
+    step = _hands_out(cores=12, min_cores=1, memory=1800)
+    step.logger = logging.getLogger('test_step_resources')
+    reservation = _reserve_serially(step, _serial_nodes(1, 1000), 'node0')
+    assert step.cores == 6
+    assert sum(reservation.memory.values()) == 900
+
+    step = _hands_out(cores=12, min_cores=1, memory=1800)
+    step.logger = logging.getLogger('test_step_resources')
+    _reserve_serially(step, _serial_nodes(2, 1000), 'node0')
+    assert step.cores == 12
+
+
+def test_a_serial_run_without_memory_for_one_piece_is_an_error():
+    step = _hands_out(cores=12, min_cores=1, memory=24000)
+    step.logger = logging.getLogger('test_step_resources')
+    with pytest.raises(RuntimeError, match='this allocation does not have'):
+        _reserve_serially(step, _serial_nodes(1, 1000), 'node0')
+    assert step.cores == 12

@@ -151,8 +151,11 @@ Some attributes are available after calling the base class' constructor
 
 : the memory the step says it needs, in MB, or `None` if it has not said.
   A declared figure is a ceiling as well as a claim on machines that enforce
-  one, so declare a peak with margin rather than a typical value.  This
-  replaces the former `max_memory` placeholder
+  one, so declare a peak with margin rather than a typical value.  For a step
+  that hands out work, it is one piece's peak times its cores, and on fewer
+  cores it is that many pieces' worth (see
+  {py:meth}`polaris.Step.memory_for_cores()`).  This replaces the former
+  `max_memory` placeholder
 
 `self.min_memory`
 
@@ -796,6 +799,15 @@ already resolves them to absolute paths in `self.inputs` and `self.outputs`.
 
 See {ref}`dev-task-parallelism` for this and the other properties a step needs
 in order to run concurrently with other steps.
+
+(dev-step-run-pieces)=
+
+### run_pieces() in place of run()
+
+A step whose work is a loop over independent items can override
+`run_pieces()` instead of `run()`, and hand out each item as a piece of work
+that runs on a core of its own, on any node of the allocation.  See
+{ref}`dev-handing-out-work`.
 
 (dev-step-inputs-outputs)=
 

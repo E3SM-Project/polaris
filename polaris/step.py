@@ -108,6 +108,11 @@ class Step:
         enforce, so a step author should declare a peak with margin rather
         than a typical value.
 
+        For a step that hands out work, it is what the step's pieces hold
+        at once on the cores the step had when it declared the figure: one
+        piece's peak times those cores.  A step given fewer cores runs fewer
+        pieces at once and is budgeted that many pieces' worth.
+
     memory_budget : int or None
         the memory in MB to account for this step: what it declared, or its
         proportional share of a node if it declared nothing.  Resolved when
@@ -131,20 +136,31 @@ class Step:
         launcher spreads its ranks; false for a step that runs in one
         process, which has no way to reach another node.
 
-        This is not the same question as whether a step uses MPI.  A single
-        process that hands its work to a distributed pool spans nodes
-        perfectly well, and one that does its work in its own threads
-        cannot; both are "not MPI".  Nothing in Polaris sets this true today
-        beyond the MPI default.
+        This is not the same question as whether a step uses MPI.  A step
+        that hands out pieces of its work spans nodes perfectly well, and
+        one that does its work in its own threads cannot; both are "not
+        MPI".  It defaults to true for both an MPI step and a step that
+        hands out work.
+
+    hands_out_work : bool
+        whether this step runs by handing out pieces of its work, which it
+        says by overriding ``run_pieces()`` in place of ``run()``
 
     placement : mache.parallel.ResourcePlacement or None
         the part of the allocation this step is confined to -- which nodes,
         which cores on each and how many GPUs -- or ``None`` to run on the
         whole allocation, as steps have always done.
 
-        Nothing assigns this yet.  Deciding which subset a step should get
-        needs a scheduler, and there is not one: the only caller is the
-        serial path, which assigns no placement.
+        ``polaris parallel`` assigns it from the step's reservation; the
+        serial path assigns none.
+
+    residents : polaris.run.residents.ResidentDirectory or None
+        how to reach the residents that fork the pieces of a step that hands
+        out work, assigned by whatever runs the step, or ``None``
+
+    reserved_memory : dict of int or None
+        the memory in MiB reserved for the step on each node of its
+        placement, by node, assigned by whatever runs the step, or ``None``
 
     input_data : list of dict
         a list of dict used to define input files typically to be
@@ -412,7 +428,12 @@ class Step:
         self.memory = memory
         self.min_memory = min_memory
         self.memory_budget = None
+        # the cores a declared memory figure was declared for, which is what
+        # scales it for a step that hands out work and is given fewer cores
+        self._memory_cores = self.cores if memory is not None else None
         self.placement = None
+        self.residents = None
+        self.reserved_memory = None
 
         self.path = os.path.join(self.component.name, self.subdir)
 
@@ -527,17 +548,28 @@ class Step:
         bool : whether this step's cores and GPUs may come from several nodes
 
         Defaults to whether the step has more than one MPI task, since a
-        launcher spreading ranks is the one mechanism Polaris has today for
-        reaching another node.  A step that delegates to a distributed pool
-        will set this itself; nothing does in Phase A.
+        launcher spreading ranks reaches other nodes, or hands out work,
+        since its pieces are forked on whichever nodes its cores are on.
         """
         if self._may_span_nodes is not None:
             return self._may_span_nodes
+        if self.hands_out_work:
+            return True
         return self.ntasks is not None and self.ntasks > 1
 
     @may_span_nodes.setter
     def may_span_nodes(self, value):
         self._may_span_nodes = value
+
+    @property
+    def hands_out_work(self):
+        """
+        bool : whether this step runs by handing out pieces of its work
+
+        A step says so by overriding :py:meth:`run_pieces`, which is then
+        called in place of :py:meth:`run`.
+        """
+        return type(self).run_pieces is not Step.run_pieces
 
     @property
     def gpus(self):
@@ -688,6 +720,38 @@ class Step:
             self.memory = memory
         if min_memory is not None:
             self.min_memory = min_memory
+        if memory is not None:
+            # the figure is for the cores the step has once this call has
+            # set them, so that a later change to the cores alone keeps what
+            # one piece of a step that hands out work needs
+            self._memory_cores = self.cores
+
+    def memory_for_cores(self, cores):
+        """
+        The memory a step that declared a figure needs on a number of cores
+
+        A step that hands out work runs one piece per core, so what it holds
+        at once grows and shrinks with its cores: its declared figure is
+        for the cores it had when it declared it, and on fewer it needs that
+        many pieces' worth, rounded up.  Any other step's figure is for the
+        step as a whole and does not change with its cores.
+
+        Parameters
+        ----------
+        cores : int
+            The cores the step would be given
+
+        Returns
+        -------
+        memory : int or None
+            The memory in MB, or ``None`` if the step declared none
+        """
+        if self.memory is None:
+            return None
+        declared_cores = getattr(self, '_memory_cores', None)
+        if not self.hands_out_work or not declared_cores:
+            return self.memory
+        return -(-self.memory * cores // declared_cores)
 
     def constrain_resources(self, available_resources):
         """
@@ -714,6 +778,9 @@ class Step:
                 'Please switch to a compute node.'
             )
 
+        if self.hands_out_work:
+            self._check_handing_out_work(declared_gpus)
+
         self._constrain_cores(available_resources)
         # GPUs before memory, because running out of GPUs can cut the task
         # count again and the memory budget has to describe the cores the
@@ -725,6 +792,27 @@ class Step:
             available_resources, declared_ntasks, declared_gpus
         )
         self._constrain_memory(available_resources)
+
+    def _check_handing_out_work(self, declared_gpus):
+        """
+        Refuse what a step that hands out work cannot also do.
+
+        Its pieces are forked rather than launched, so a command, which is
+        launched, would be a second way of running the same step.  GPUs are
+        refused until handing out GPU work has been tested on the machines
+        that have them, since a child given no GPUs on PALS can see every
+        device on its node.
+        """
+        if self.args is not None:
+            raise ValueError(
+                f'Step {self.name} hands out work, so it cannot also have a '
+                f'command to launch.'
+            )
+        if declared_gpus > 0:
+            raise ValueError(
+                f'Step {self.name} hands out work and asks for '
+                f'{declared_gpus} GPUs, which is not supported yet.'
+            )
 
     def _constrain_cores(self, available_resources):
         """
@@ -806,7 +894,7 @@ class Step:
         memory_per_node = available_resources.get('memory_per_node')
 
         if self.memory is not None:
-            self.memory_budget = self.memory
+            self.memory_budget = self.memory_for_cores(self.cores)
         elif memory_per_node and cores_per_node:
             self.memory_budget = self.cores * memory_per_node // cores_per_node
 
@@ -910,6 +998,27 @@ class Step:
         the main work.
         """
         pass
+
+    def run_pieces(self, pieces):
+        """
+        Run the step by handing out pieces of its work, in place of
+        :py:meth:`run`.
+
+        A step that overrides this hands out work.  Its ``cores`` are where
+        the pieces run, one piece to a core at a time, and they may come from
+        several nodes.  Each piece runs in a child forked for it on the node
+        its core is on, so it starts with Polaris imported and none of this
+        step's own setup: what it needs has to travel with it, as the rules
+        in :ref:`dev-task-parallelism` describe.
+
+        Parameters
+        ----------
+        pieces : polaris.run.pieces.Pieces
+            What hands out the work, as ``pieces.map(function, items)``
+        """
+        raise NotImplementedError(
+            f'Step {self.path} must override run_pieces() to hand out work.'
+        )
 
     def work_path(self, *filenames):
         """

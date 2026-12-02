@@ -18,7 +18,7 @@ of the allocation it was placed on, so what is decided here is the size of
 that part.
 """
 
-from typing import Dict, Optional
+from typing import Collection, Dict, Optional
 
 import numpy as np
 
@@ -78,7 +78,9 @@ class StepWidths:
             if step.path in self._floors:
                 self._ceilings[step.path] = _snapshot(step)
 
-    def reserve(self, pool: ResourcePool, step) -> Optional[Reservation]:
+    def reserve(
+        self, pool: ResourcePool, step, elsewhere: Collection[str] = ()
+    ) -> Optional[Reservation]:
         """
         Give a step as much as is free up to its target, if that is at
         least its width.
@@ -91,6 +93,11 @@ class StepWidths:
         step : polaris.Step
             The step to try to start
 
+        elsewhere : collection of str, optional
+            The nodes other than the scheduler's a step that launches
+            nothing may be forked on, as for
+            :py:meth:`polaris.run.pool.ResourcePool.reserve`
+
         Returns
         -------
         reservation : polaris.run.pool.Reservation or None
@@ -99,28 +106,30 @@ class StepWidths:
         """
         ceiling = self._ceilings.get(step.path)
         if ceiling is None:
-            return pool.reserve(step)
+            return pool.reserve(step, elsewhere)
 
         _restore(step, ceiling)
         target = step.cores
         floor = min(self._floors[step.path], target)
         if floor >= target:
-            return pool.reserve(step)
+            return pool.reserve(step, elsewhere)
 
-        highest = min(target, pool.free_cores(step.may_span_nodes))
+        highest = min(target, pool.free_cores(step.may_span_nodes, elsewhere))
         if highest < floor:
             return None
 
         # the most that fits is usually all that is free, so that is tried
         # first; otherwise the nodes' shapes or memory decide, and the
         # largest size between the width and that which fits is searched for
-        if self._resize(step, ceiling, highest) and pool.fits(step):
-            return pool.reserve(step)
+        if self._resize(step, ceiling, highest) and pool.fits(step, elsewhere):
+            return pool.reserve(step, elsewhere)
         best = None
         low, high = floor, highest - 1
         while low <= high:
             middle = (low + high) // 2
-            if self._resize(step, ceiling, middle) and pool.fits(step):
+            if self._resize(step, ceiling, middle) and pool.fits(
+                step, elsewhere
+            ):
                 best = middle
                 low = middle + 1
             else:
@@ -129,7 +138,7 @@ class StepWidths:
             _restore(step, ceiling)
             return None
         self._resize(step, ceiling, best)
-        return pool.reserve(step)
+        return pool.reserve(step, elsewhere)
 
     def _resize(self, step, ceiling, cores) -> bool:
         """Size a step to at most ``cores``, or say that it cannot be."""
