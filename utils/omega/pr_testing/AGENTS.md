@@ -386,15 +386,21 @@ directly, so the requester does not have to copy prompts between them.
 It needs Remote Control on in both sessions:
 
 1. The requester runs `/remote-control` in the initiator's session and in
-   the tester's.  If `ListAgents` says Remote Control is off, suggest it.
-   Naming the tester's session helps the initiator find it, for example
-   with `/rename frontier-omega-tester`.
+   the tester's, or starts the tester with
+   `claude --remote-control frontier-omega-tester`.  It needs a claude.ai
+   login, not an API key.  If `ListAgents` says Remote Control is off,
+   suggest it.  Naming the tester's session helps the initiator find it,
+   for example with `/rename frontier-omega-tester`.
 2. Each agent finds the other with `ListAgents` and sends with
    `SendMessage`, using the name it lists.  Make the first line of each
    message say what it is about, since the other side may see only that.
 3. A message can be accepted without being read, and nothing reports a
-   refusal, so silence is not agreement.  If a message goes unanswered,
-   give the requester the prompt to paste instead.
+   refusal, so silence is not agreement.  A message to a session listed
+   as offline arrives only when it reconnects.  When the two sessions
+   run in different permission modes, the receiving one may hold a
+   message for the requester to approve there, and a held message
+   expires after a few minutes.  If a message goes unanswered, give the
+   requester the prompt to paste instead.
 
 Use it for what the requester would otherwise relay:
 
