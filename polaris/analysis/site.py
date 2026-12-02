@@ -97,6 +97,7 @@ def generate_site(published, output_path, simulation_name, provenance=None):
                     **shared,
                 )
             )
+    _remove_stale_galleries(galleries_path, filenames)
     return filenames
 
 
@@ -127,6 +128,18 @@ def gallery_filename(group, gallery, key=None):
     if key is not None:
         parts.append(key)
     return f'{"_".join(parts)}.html'
+
+
+def _remove_stale_galleries(galleries_path, filenames):
+    """
+    Remove the gallery pages an earlier run wrote and this one did not, so
+    that no page is left showing products that are no longer published
+    """
+    written = {os.path.abspath(filename) for filename in filenames}
+    for name in os.listdir(galleries_path):
+        path = os.path.abspath(os.path.join(galleries_path, name))
+        if name.endswith('.html') and path not in written:
+            os.remove(path)
 
 
 def _build_groups(published):

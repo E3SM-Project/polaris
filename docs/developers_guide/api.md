@@ -297,6 +297,8 @@ seaice/api
    PublishStep
    PublishStep.run
    PublishStep.output_path
+   PublishStep.site_dirname
+   PublishStep.site_path
 ```
 
 #### analysis.thumbnail

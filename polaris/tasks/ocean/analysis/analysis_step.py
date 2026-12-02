@@ -132,7 +132,7 @@ class AnalysisStep(ProductStep, OceanIOStep):
         sim_files = SimulationFiles(self.config)
         print(
             f'{self.name} ({self.start_year}-{self.end_year}): simulation at '
-            f'{sim_files.simulation_path} '
+            f'{", ".join(sim_files.simulation_paths)} '
             f'(from {sim_files.simulation_path_source})'
         )
         return sim_files
@@ -170,14 +170,25 @@ class AnalysisStep(ProductStep, OceanIOStep):
         """
         Symlink a list of simulation files into the step's work directory
 
+        A file covering a year can be in more than one of the simulation's
+        directories under the same name, each copy holding part of the year,
+        so the second copy is linked as ``<name>.2.nc`` and so on.
+
         Parameters
         ----------
         sim_files : list of polaris.tasks.ocean.analysis.sim_files.SimFile
             The files to link, as returned by the methods of
             :py:class:`~polaris.tasks.ocean.analysis.sim_files.SimulationFiles`
         """
+        copies: dict = {}
         for sim_file in sim_files:
-            self.add_sim_input_file(sim_file.path)
+            basename = os.path.basename(sim_file.path)
+            copies[basename] = copies.get(basename, 0) + 1
+            filename = None
+            if copies[basename] > 1:
+                stem, suffix = os.path.splitext(basename)
+                filename = f'{stem}.{copies[basename]}{suffix}'
+            self.add_sim_input_file(sim_file.path, filename)
 
     def read_fields(self, filename, fields, suffix=''):
         """

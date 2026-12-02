@@ -99,7 +99,7 @@ def year_range_key(start_year, end_year):
 
 
 def expand_template(
-    template, start_year, end_year, simulation_path=None, month_offset=0
+    template, start_year, end_year, simulation_paths=None, month_offset=0
 ):
     """
     Expand a file-name template over a range of years
@@ -109,10 +109,20 @@ def expand_template(
     with neither gives a single file, which is the case for the analysis
     output Omega writes to one file for a whole run.
 
+    A relative template is looked for in each of ``simulation_paths`` in
+    turn, since the output of a run in progress is partly archived and
+    partly still in the run directory.  A file named for a month is taken
+    from the first directory that has it.  A file covering a year or the
+    whole run is taken from every directory that has it, in the order of
+    ``simulation_paths``: a restart part way through the year leaves the
+    months before it in a file of the same name that the archiving moved
+    away, so each copy holds only part of the year.
+
     Parameters
     ----------
     template : str
-        The file-name template, absolute or relative to ``simulation_path``
+        The file-name template, absolute or relative to
+        ``simulation_paths``
 
     start_year : int
         The first year to expand over, inclusive
@@ -120,8 +130,8 @@ def expand_template(
     end_year : int
         The last year to expand over, inclusive
 
-    simulation_path : str, optional
-        The directory a relative template is resolved against
+    simulation_paths : str or list of str, optional
+        The directories a relative template is looked for in, in order
 
     month_offset : int, optional
         The number of months after the one a file covers that it is named
@@ -133,18 +143,18 @@ def expand_template(
     Returns
     -------
     sim_files : list of SimFile
-        The expanded files, in chronological order
+        The expanded files, in chronological order.  A file that is in none
+        of the directories is given in the first, so that it is reported as
+        missing there.
     """
     _check_template(template)
 
-    if not os.path.isabs(template):
-        if simulation_path is None:
-            raise ValueError(
-                f'The file-name template "{template}" is relative but no '
-                f'simulation_path was given to resolve it against.'
-            )
-        template = os.path.join(simulation_path, template)
-    template = os.path.abspath(template)
+    if not os.path.isabs(template) and not simulation_paths:
+        raise ValueError(
+            f'The file-name template "{template}" is relative but no '
+            f'simulation_path was given to resolve it against.'
+        )
+    directories = _search_directories(template, simulation_paths)
 
     if start_year > end_year:
         raise ValueError(
@@ -157,26 +167,51 @@ def expand_template(
     if not has_year:
         # a template with no date in it describes a single file covering the
         # whole run
-        return [SimFile(path=template, year=None, month=None)]
+        return _locate(template, directories, year=None, month=None)
 
     sim_files = []
     for year in range(start_year, end_year + 1):
         if not has_month:
-            path = template.replace('$Y', f'{year:04d}')
-            sim_files.append(SimFile(path=path, year=year, month=None))
+            name = template.replace('$Y', f'{year:04d}')
+            sim_files.extend(_locate(name, directories, year=year, month=None))
             continue
         for month in range(1, 13):
             named_year, named_month = _shift_month(year, month, month_offset)
-            path = template.replace('$Y', f'{named_year:04d}').replace(
+            name = template.replace('$Y', f'{named_year:04d}').replace(
                 '$M', f'{named_month:02d}'
             )
-            sim_files.append(SimFile(path=path, year=year, month=month))
+            sim_files.extend(
+                _locate(name, directories, year=year, month=month)
+            )
 
     return sim_files
 
 
+def find_file(filename, simulation_paths):
+    """
+    Find a single file in the first of the simulation's directories that has
+    it
+
+    Parameters
+    ----------
+    filename : str
+        The file name, absolute or relative to ``simulation_paths``
+
+    simulation_paths : str or list of str
+        The directories a relative name is looked for in, in order
+
+    Returns
+    -------
+    path : str
+        The absolute path to the file, or to where it would be in the first
+        directory if it is in none of them
+    """
+    directories = _search_directories(filename, simulation_paths)
+    return _locate(filename, directories, year=None, month=None)[0].path
+
+
 def check_files_exist(
-    sim_files, description, source, template=None, simulation_path=None
+    sim_files, description, source, template=None, simulation_paths=None
 ):
     """
     Check that every expanded file exists, reporting the missing years and
@@ -201,8 +236,8 @@ def check_files_exist(
         says which years the simulation did write, which is usually the
         answer the reader wants.
 
-    simulation_path : str, optional
-        The directory a relative template is resolved against
+    simulation_paths : str or list of str, optional
+        The directories a relative template is looked for in
 
     Raises
     ------
@@ -218,7 +253,7 @@ def check_files_exist(
     ]
     lines.extend(_describe_missing(missing))
     lines.append(f'They are named by {source}.')
-    available = _years_available(template, simulation_path)
+    available = _years_available(template, simulation_paths)
     if available:
         first, last = available[0], available[-1]
         gaps = len(available) < last - first + 1
@@ -293,7 +328,7 @@ def check_month_covered(filename, year, month):
         )
 
 
-def _years_available(template, simulation_path):
+def _years_available(template, simulation_paths):
     """
     Find the years the simulation actually wrote, for the error message
 
@@ -305,18 +340,51 @@ def _years_available(template, simulation_path):
     """
     if template is None or '$Y' not in template:
         return []
-    if not os.path.isabs(template) and simulation_path is not None:
-        template = os.path.join(simulation_path, template)
-    pattern = template.replace('$Y', '[0-9]' * 4).replace('$M', '[0-9]' * 2)
-    matcher = re.escape(template)
-    matcher = matcher.replace(re.escape('$Y'), r'(?P<year>[0-9]{4})')
-    matcher = matcher.replace(re.escape('$M'), r'[0-9]{2}')
     years = set()
-    for path in glob(pattern):
-        found = re.fullmatch(matcher, path)
-        if found:
-            years.add(int(found.group('year')))
+    for directory in _search_directories(template, simulation_paths):
+        full = template
+        if directory is not None:
+            full = os.path.join(directory, template)
+        pattern = full.replace('$Y', '[0-9]' * 4).replace('$M', '[0-9]' * 2)
+        matcher = re.escape(full)
+        matcher = matcher.replace(re.escape('$Y'), r'(?P<year>[0-9]{4})')
+        matcher = matcher.replace(re.escape('$M'), r'[0-9]{2}')
+        for path in glob(pattern):
+            found = re.fullmatch(matcher, path)
+            if found:
+                years.add(int(found.group('year')))
     return sorted(years)
+
+
+def _search_directories(filename, simulation_paths):
+    """
+    The directories a file name is looked for in: none for an absolute
+    name, and otherwise each of the simulation's directories in order
+    """
+    if os.path.isabs(filename) or not simulation_paths:
+        return [None]
+    if isinstance(simulation_paths, str):
+        simulation_paths = [simulation_paths]
+    return [os.path.abspath(path) for path in simulation_paths]
+
+
+def _locate(name, directories, year, month):
+    """
+    Find a file in the directories it may be in: only the first copy of a
+    file named for a month, and every copy of any other
+    """
+    candidates = [
+        os.path.abspath(
+            name if directory is None else os.path.join(directory, name)
+        )
+        for directory in directories
+    ]
+    found = [path for path in candidates if os.path.exists(path)]
+    if not found:
+        found = candidates[:1]
+    elif month is not None:
+        found = found[:1]
+    return [SimFile(path=path, year=year, month=month) for path in found]
 
 
 class AnalysisStream(NamedTuple):
@@ -553,11 +621,11 @@ class SimulationFiles:
     omega_config : OmegaConfig
         The simulation's Omega configuration
 
-    simulation_path : str
-        The directory that relative file names are resolved against
+    simulation_paths : list of str
+        The directories relative file names are looked for in, in order
 
     simulation_path_source : str
-        Where ``simulation_path`` came from, for reporting
+        Where ``simulation_paths`` came from, for reporting
 
     simulation_name : str
         A short name for the simulation, used in plot titles and file names
@@ -592,7 +660,7 @@ class SimulationFiles:
                 'Omega run always writes one.'
             )
         self.omega_config = read_omega_config(omega_config_filename)
-        self.simulation_path = self._resolve_simulation_path()
+        self.simulation_paths = self._resolve_simulation_paths()
         self.simulation_name = section.get('simulation_name')
 
     def mesh_filename(self):
@@ -787,18 +855,18 @@ class SimulationFiles:
         streams = self.omega_config.analysis_streams(MOC_GROUP_NAME)
         return _preferred_analysis_stream(streams)
 
-    def _resolve_simulation_path(self):
-        """Get the directory that relative file names are resolved against"""
-        simulation_path = self.config.get(
+    def _resolve_simulation_paths(self):
+        """Get the directories relative file names are looked for in"""
+        simulation_paths = self.config.getlist(
             'ocean_analysis', 'simulation_path'
-        ).strip()
-        if simulation_path:
+        )
+        if simulation_paths:
             source = '[ocean_analysis] simulation_path'
         else:
-            simulation_path = os.path.dirname(self.omega_config.filename)
+            simulation_paths = [os.path.dirname(self.omega_config.filename)]
             source = 'the directory of the Omega configuration file'
         self.simulation_path_source = source
-        return os.path.abspath(simulation_path)
+        return [os.path.abspath(path) for path in simulation_paths]
 
     def _resolve_stream_path(self, option_name, stream_name, description):
         """
@@ -899,7 +967,7 @@ class SimulationFiles:
             template=template,
             start_year=start_year,
             end_year=end_year,
-            simulation_path=self.simulation_path,
+            simulation_paths=self.simulation_paths,
             month_offset=month_offset,
         )
         check_files_exist(
@@ -907,15 +975,13 @@ class SimulationFiles:
             description=description,
             source=source,
             template=template,
-            simulation_path=self.simulation_path,
+            simulation_paths=self.simulation_paths,
         )
         return sim_files
 
     def _absolute(self, filename):
-        """Resolve a file name against the simulation path"""
-        if not os.path.isabs(filename):
-            filename = os.path.join(self.simulation_path, filename)
-        return os.path.abspath(filename)
+        """Find a file in the first of the simulation's directories"""
+        return find_file(filename, self.simulation_paths)
 
 
 def _exists(sim_file):

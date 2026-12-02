@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import stat
 
 import pytest
 from PIL import Image
@@ -20,14 +21,19 @@ from tests.ocean.analysis.test_analysis_tasks import (
 PUBLISH_SUBDIR = 'analysis/publish'
 
 
-def _make_component():
+def _make_component(climatology=(1, 10), time_series=(1, 10)):
     """The analysis tasks, set up for years 1 to 10 of both ranges"""
     component = Ocean()
     add_analysis_tasks(component)
-    _set_range(component, 'ocean_analysis_climatology', 1, 10)
-    _set_range(component, 'ocean_analysis_time_series', 1, 10)
+    _set_range(component, 'ocean_analysis_climatology', *climatology)
+    _set_range(component, 'ocean_analysis_time_series', *time_series)
     _configure(component, TASK_SUBDIRS)
     return component
+
+
+def _site_path(tmp_path, ts='0001-0010', climo='0001-0010'):
+    """Where an analysis of the given ranges is published"""
+    return str(tmp_path / 'output' / f'ts_{ts}_climo_{climo}')
 
 
 def _publish_step(component):
@@ -160,7 +166,7 @@ def _run_product_step(base_work_dir, step, seasons):
         )
 
 
-def _ready_to_run(component, tmp_path, plotted):
+def _ready_to_run(component, tmp_path, plotted, output_path=None):
     """Set the publish step up the way ``polaris setup`` would have
 
     Every step it depends on runs and writes a fragment; the ones not named
@@ -169,9 +175,9 @@ def _ready_to_run(component, tmp_path, plotted):
     """
     step = _publish_step(component)
     base_work_dir = str(tmp_path / 'work')
-    step.config.set(
-        'ocean_analysis', 'output_path', str(tmp_path / 'output'), user=True
-    )
+    if output_path is None:
+        output_path = str(tmp_path / 'output')
+    step.config.set('ocean_analysis', 'output_path', output_path, user=True)
     step.base_work_dir = base_work_dir
     step.work_dir = os.path.join(base_work_dir, step.path)
     step.logger = logging.getLogger('test_publish_step')
@@ -192,7 +198,7 @@ def test_the_step_publishes_the_fragments_of_the_steps_it_depends_on(
     tmp_path,
 ):
     component = _make_component()
-    output_path = str(tmp_path / 'output')
+    site_path = _site_path(tmp_path)
     # every other step ran and wrote an empty fragment, which is not an error
     step = _ready_to_run(
         component, tmp_path, {'analysis/moc/0001-0010': ['ANN']}
@@ -200,23 +206,23 @@ def test_the_step_publishes_the_fragments_of_the_steps_it_depends_on(
 
     step.run()
 
-    with open(os.path.join(output_path, MERGED_FILENAME)) as data:
+    with open(os.path.join(site_path, MERGED_FILENAME)) as data:
         published = json.load(data)['products']
     assert len(published) == 1
     assert published[0]['plot'] == os.path.join(
         PLOTS_DIRNAME, 'climatology_maps_moc_ANN_0001-0010.png'
     )
     # the thumbnail and the gallery are made from what was published
-    assert os.path.exists(os.path.join(output_path, published[0]['thumbnail']))
-    assert os.path.exists(os.path.join(output_path, INDEX_FILENAME))
-    assert os.listdir(os.path.join(output_path, GALLERIES_DIRNAME)) == [
+    assert os.path.exists(os.path.join(site_path, published[0]['thumbnail']))
+    assert os.path.exists(os.path.join(site_path, INDEX_FILENAME))
+    assert os.listdir(os.path.join(site_path, GALLERIES_DIRNAME)) == [
         'climatology_maps_moc_0001-0010.html'
     ]
 
 
 def test_the_step_reads_the_thumbnail_options_from_the_config(tmp_path):
     component = _make_component()
-    output_path = str(tmp_path / 'output')
+    site_path = _site_path(tmp_path)
     step = _ready_to_run(
         component, tmp_path, {'analysis/moc/0001-0010': ['ANN']}
     )
@@ -228,10 +234,10 @@ def test_the_step_reads_the_thumbnail_options_from_the_config(tmp_path):
 
     step.run()
 
-    thumbnails = os.listdir(os.path.join(output_path, THUMBNAILS_DIRNAME))
+    thumbnails = os.listdir(os.path.join(site_path, THUMBNAILS_DIRNAME))
     assert thumbnails == ['climatology_maps_moc_ANN_0001-0010.webp']
     with Image.open(
-        os.path.join(output_path, THUMBNAILS_DIRNAME, thumbnails[0])
+        os.path.join(site_path, THUMBNAILS_DIRNAME, thumbnails[0])
     ) as image:
         # the stand-in plot is larger than the box, so this is the box at
         # the scale asked for rather than the default
@@ -241,7 +247,7 @@ def test_the_step_reads_the_thumbnail_options_from_the_config(tmp_path):
 @pytest.mark.parametrize('copy_netcdf', [False, True])
 def test_the_step_reads_copy_netcdf_from_the_config(tmp_path, copy_netcdf):
     component = _make_component()
-    output_path = str(tmp_path / 'output')
+    site_path = _site_path(tmp_path)
     step = _ready_to_run(
         component, tmp_path, {'analysis/moc/0001-0010': ['ANN']}
     )
@@ -251,7 +257,7 @@ def test_the_step_reads_copy_netcdf_from_the_config(tmp_path, copy_netcdf):
 
     step.run()
 
-    names = os.listdir(os.path.join(output_path, PLOTS_DIRNAME))
+    names = os.listdir(os.path.join(site_path, PLOTS_DIRNAME))
     assert ('climatology_maps_moc_ANN_0001-0010.nc' in names) == copy_netcdf
 
 
@@ -260,14 +266,14 @@ def test_a_suite_that_made_nothing_publishes_an_empty_gallery(tmp_path):
     This is the state a suite whose steps make nothing yet really reaches: a
     step that wrote no fragment at all stops publish before it runs."""
     component = _make_component()
-    output_path = str(tmp_path / 'output')
+    site_path = _site_path(tmp_path)
     step = _ready_to_run(component, tmp_path, {})
 
     step.run()
 
-    with open(os.path.join(output_path, MERGED_FILENAME)) as data:
+    with open(os.path.join(site_path, MERGED_FILENAME)) as data:
         assert json.load(data)['products'] == []
-    assert os.path.exists(os.path.join(output_path, INDEX_FILENAME))
+    assert os.path.exists(os.path.join(site_path, INDEX_FILENAME))
 
 
 def test_the_output_path_defaults_to_the_work_directory(tmp_path):
@@ -276,3 +282,77 @@ def test_the_output_path_defaults_to_the_work_directory(tmp_path):
     step.base_work_dir = str(tmp_path)
 
     assert step.output_path() == os.path.join(str(tmp_path), 'analysis_output')
+
+
+def test_the_gallery_directory_is_named_as_zppy_names_mpas_analysis():
+    """``ts_<years>_climo_<years>``, so the two sit side by side on a web
+    portal and read the same way."""
+    component = _make_component(climatology=(21, 40), time_series=(1, 60))
+    step = _publish_step(component)
+    assert step.site_dirname() == 'ts_0001-0060_climo_0021-0040'
+
+
+def test_another_range_is_published_beside_the_first(tmp_path):
+    """Analyzing more of a simulation adds a gallery rather than replacing
+    the one already published."""
+    output_path = str(tmp_path / 'output')
+    first = _ready_to_run(
+        _make_component(),
+        tmp_path / 'first',
+        {'analysis/moc/0001-0010': ['ANN']},
+        output_path=output_path,
+    )
+    first.run()
+    second = _ready_to_run(
+        _make_component(climatology=(11, 20), time_series=(1, 20)),
+        tmp_path / 'second',
+        {'analysis/moc/0011-0020': ['ANN']},
+        output_path=output_path,
+    )
+    second.run()
+
+    assert sorted(os.listdir(output_path)) == [
+        'ts_0001-0010_climo_0001-0010',
+        'ts_0001-0020_climo_0011-0020',
+    ]
+    for site_path, key in [
+        (_site_path(tmp_path), '0001-0010'),
+        (_site_path(tmp_path, ts='0001-0020', climo='0011-0020'), '0011-0020'),
+    ]:
+        with open(os.path.join(site_path, INDEX_FILENAME)) as page:
+            assert f'climatology_maps_moc_{key}.html' in page.read()
+        assert os.listdir(os.path.join(site_path, PLOTS_DIRNAME)) == [
+            f'climatology_maps_moc_ANN_{key}.png'
+        ]
+
+
+def test_what_is_published_can_be_read_by_everyone(tmp_path):
+    """A web server reads the tree as nobody in particular, so a umask that
+    keeps files private would otherwise leave the portal refusing them."""
+    output_path = str(tmp_path / 'www' / 'case' / 'output')
+    step = _ready_to_run(
+        _make_component(),
+        tmp_path,
+        {'analysis/moc/0001-0010': ['ANN']},
+        output_path=output_path,
+    )
+    umask = os.umask(0o077)
+    try:
+        step.run()
+    finally:
+        os.umask(umask)
+
+    site_path = step.site_path()
+    paths = [site_path]
+    for root, dirnames, filenames in os.walk(site_path):
+        paths.extend(os.path.join(root, name) for name in dirnames)
+        paths.extend(os.path.join(root, name) for name in filenames)
+    # and every directory the step made on the way to it
+    paths.extend([output_path, os.path.dirname(output_path)])
+    for path in paths:
+        mode = os.stat(path).st_mode
+        assert mode & stat.S_IROTH, path
+        if os.path.isdir(path):
+            assert mode & stat.S_IXOTH, path
+    # but not a directory that was there already
+    assert not os.stat(str(tmp_path)).st_mode & stat.S_IWOTH

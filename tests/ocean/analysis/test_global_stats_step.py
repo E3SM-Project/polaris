@@ -24,7 +24,9 @@ MOCKUP_FIELDS = [
 MOCKUP_STATS = ['SpatialMean', 'SpatialMin', 'SpatialMax', 'SpatialStdDev']
 
 
-def write_stats_file(path, fields=None, stats=None, days=730):
+def write_stats_file(
+    path, fields=None, stats=None, days=730, start='0001-01-01'
+):
     """Write a global statistics file shaped like the ones Omega writes."""
     if fields is None:
         fields = MOCKUP_FIELDS
@@ -32,7 +34,7 @@ def write_stats_file(path, fields=None, stats=None, days=730):
         stats = MOCKUP_STATS
 
     time = xr.date_range(
-        start='0001-01-01',
+        start=start,
         periods=days,
         freq='D',
         calendar='noleap',
@@ -143,6 +145,31 @@ def test_the_time_axis_is_in_simulation_years(tmp_path):
     assert years[-1] - years[0] == pytest.approx(
         729.0 / days_per_year('noleap')
     )
+
+
+def test_a_year_split_by_a_restart_is_read_once_in_order(tmp_path):
+    """A restart leaves the start of a year in the archive and the rest in
+    the run directory, and one that went back in time writes some days in
+    both.  The copies may be linked in either order."""
+    step = make_step(tmp_path, start_year=1, end_year=1, fields='Temperature')
+    write_stats_file(
+        str(tmp_path / 'stats.0001.nc'), fields=['Temperature'], days=200
+    )
+    write_stats_file(
+        str(tmp_path / 'stats.0001.2.nc'),
+        fields=['Temperature'],
+        days=184,
+        start='0001-07-01',
+    )
+    step.input_filenames = ['stats.0001.2.nc', 'stats.0001.nc']
+    step.runtime_setup()
+    step.run()
+
+    filename = next(o for o in step.outputs if o.endswith('.nc'))
+    with xr.open_dataset(filename) as ds:
+        years = ds['simulationYears'].values
+    assert len(years) == days_per_year('noleap')
+    assert np.all(np.diff(years) > 0)
 
 
 def test_a_field_the_simulation_did_not_write_is_skipped(tmp_path):

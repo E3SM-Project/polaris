@@ -72,6 +72,11 @@ def publish(
     size of the analysis; a product whose data file is not copied is
     published without one.
 
+    The staging tree belongs to one analysis, and the merged manifest
+    defines what is in it, so any plot, data file or thumbnail it no longer
+    names is removed: one published by an earlier run, for a product no
+    longer made, or before ``copy_data`` was turned off.
+
     Parameters
     ----------
     fragment_filenames : list of str
@@ -84,7 +89,7 @@ def publish(
         missing stops it before it runs.
 
     output_path : str
-        The root of the staging tree
+        The root of the staging tree for this analysis
 
     logger : logging.Logger, optional
         A logger for reporting what was published, which steps published
@@ -165,6 +170,8 @@ def publish(
         quality=thumbnail_quality,
     )
 
+    removed = _remove_unpublished(published, output_path)
+
     _report(
         published=published,
         fragment_count=len(fragment_filenames),
@@ -172,6 +179,7 @@ def publish(
         unwritten=unwritten,
         missing=missing,
         rendered=rendered,
+        removed=removed,
         logger=logger,
     )
     write_merged_manifest(published, output_path)
@@ -223,9 +231,6 @@ def _publish_product(
     for key, (source, basename) in targets.items():
         destination = os.path.join(plots_path, basename)
         if key == 'data' and not copy_data:
-            # a data file published by an earlier run would otherwise stay
-            # in the tree with nothing linking to it
-            _remove(destination)
             entry[key] = None
             continue
         _copy(source, destination)
@@ -297,8 +302,37 @@ def _add_thumbnails(
     return rendered
 
 
+def _remove_unpublished(published, output_path):
+    """
+    Remove the plots, data files and thumbnails the merged manifest no longer
+    names, which an earlier publish of the same analysis left behind
+    """
+    kept = set()
+    for entry in published:
+        for key in ('plot', 'data', 'thumbnail'):
+            if entry.get(key) is not None:
+                kept.add(os.path.normpath(entry[key]))
+    removed = 0
+    for dirname in (PLOTS_DIRNAME, THUMBNAILS_DIRNAME):
+        for name in sorted(os.listdir(os.path.join(output_path, dirname))):
+            relative = os.path.join(dirname, name)
+            path = os.path.join(output_path, relative)
+            if relative in kept or os.path.isdir(path):
+                continue
+            _remove(path)
+            removed += 1
+    return removed
+
+
 def _report(
-    published, fragment_count, empty, unwritten, missing, rendered, logger
+    published,
+    fragment_count,
+    empty,
+    unwritten,
+    missing,
+    rendered,
+    removed,
+    logger,
 ):
     """Say what was published, and name anything that was not"""
     if logger is None:
@@ -307,6 +341,11 @@ def _report(
         f'published {len(published)} products from {fragment_count} '
         f'manifests, rendering {rendered} thumbnails'
     )
+    if removed:
+        logger.info(
+            f'removed {removed} files that an earlier publish left and that '
+            f'are no longer published'
+        )
     if empty:
         # a step that ran and made nothing is an absence in the gallery, so
         # the log is the only place it is named at all

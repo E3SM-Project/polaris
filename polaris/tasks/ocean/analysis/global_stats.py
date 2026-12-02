@@ -103,7 +103,8 @@ class GlobalStatsTimeSeries(AnalysisStep):
 
     def _open_stats(self):
         """
-        Open the global statistics files as one series
+        Open the global statistics files as one series, in time order and
+        with each instant once
 
         The variables keep the names Omega gave them, since those are the
         names the analysis builds and looks for.
@@ -113,6 +114,10 @@ class GlobalStatsTimeSeries(AnalysisStep):
             combine='nested',
             concat_dim='time',
         )
+        # a year can be in two files, the months before a restart in the
+        # archive and the rest in the run directory, and a restart that went
+        # back in time writes some instants twice
+        ds = ds.sortby('time').drop_duplicates('time')
         if 'Scalar' in ds.dims:
             # Omega writes each global statistic as a field of one point
             ds = ds.isel(Scalar=0)

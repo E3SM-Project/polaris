@@ -274,3 +274,22 @@ def test_publishing_nothing_still_generates_a_page(tmp_path):
     index = _read(os.path.join(output_path, INDEX_FILENAME))
     assert 'No products were published.' in index
     assert '0 products' in index
+
+
+def test_a_gallery_no_longer_published_loses_its_page(tmp_path):
+    work_dir = str(tmp_path / 'work')
+    output_path, _ = _publish_and_generate(
+        tmp_path,
+        [
+            _make_step(work_dir, 'maps/temperature'),
+            _make_step(work_dir, 'maps/salinity', gallery='salinity'),
+        ],
+    )
+
+    _, filenames = _publish_and_generate(
+        tmp_path, [_make_step(work_dir, 'maps/temperature')]
+    )
+
+    pages = os.listdir(os.path.join(output_path, GALLERIES_DIRNAME))
+    assert pages == ['climatology_maps_temperature_0021-0040.html']
+    assert len(filenames) == 2
