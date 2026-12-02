@@ -72,6 +72,7 @@
    climatology_commands.climatology_commands
    climatology_commands.rename_commands
    climatology_commands.write_plan
+   climatology_commands.interleave_ranks
    climatology_commands.run_rank
    climatology_commands.launcher_rank
 

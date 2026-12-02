@@ -2,12 +2,14 @@ import math
 import sys
 
 import xarray as xr
+from mache.parallel.placement import split_cores_by_node
 
 from polaris.ocean.model.layer_mass import MASS_THICKNESS_VARIABLES
 from polaris.parallel import get_memory_per_node
 from polaris.tasks.ocean.analysis.analysis_step import AnalysisStep
 from polaris.tasks.ocean.analysis.climatology_commands import (
     climatology_commands,
+    interleave_ranks,
     rename_commands,
     write_plan,
 )
@@ -232,7 +234,11 @@ class Climatology(AnalysisStep):
                 (f'{variable}{suffix}', variable) for variable in variables
             ]
             rounds.append(rename_commands(commands.filenames, renames))
-        write_plan(self.work_path(PLAN_FILENAME), rounds)
+        write_plan(
+            self.work_path(PLAN_FILENAME),
+            rounds,
+            rank_order=self._rank_order(),
+        )
         self.args = [self._round_args(index) for index in range(len(rounds))]
 
     def _round_args(self, index):
@@ -244,6 +250,20 @@ class Climatology(AnalysisStep):
             PLAN_FILENAME,
             f'{index}',
         ]
+
+    def _rank_order(self):
+        """
+        The order the ranks take each round's commands in: a node at a time,
+        where the launch spans nodes, so that a round of fewer commands than
+        ranks is spread over them rather than run on the first
+        """
+        placement = self.placement
+        if placement is None or len(placement.nodes) < 2:
+            return None
+        by_node = split_cores_by_node(
+            placement, self.ntasks, self.cpus_per_task
+        )
+        return interleave_ranks([len(tasks) for tasks in by_node])
 
     def _fit_ranks_to_a_node(self):
         """

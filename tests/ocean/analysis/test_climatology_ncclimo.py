@@ -18,6 +18,7 @@ The files are named and their variables spelled the way Omega's
 file named for the month after the one it averages.
 """
 
+import json
 import logging
 import math
 import os
@@ -26,6 +27,7 @@ import shutil
 import numpy as np
 import pytest
 import xarray as xr
+from mache.parallel import ResourcePlacement
 
 from polaris.config import PolarisConfigParser
 from polaris.tasks.ocean import Ocean
@@ -199,6 +201,31 @@ def test_fewer_ranks_need_fewer_ranks_memory(tmp_path):
     )
     assert step.ntasks == 6
     assert step.memory == step.memory_budget == 6 * step.rank_memory
+
+
+def test_a_step_on_two_nodes_spreads_its_rounds_over_them(tmp_path):
+    """Twelve ranks placed six to a node take each round's commands a node
+    at a time, so the five commands of the seasons go to both nodes."""
+    _write_monthly_means(str(tmp_path))
+    config = _config(tmp_path)
+    sim_files = SimulationFiles(config, log=lambda message: None)
+    step = _climatology_step()
+    step.work_dir = str(tmp_path)
+    step.config = config
+    step.logger = logging.getLogger(__name__)
+    step.input_filenames = [
+        os.path.basename(sim_file.path)
+        for sim_file in sim_files.monthly_mean_files(START_YEAR, END_YEAR)
+    ]
+    step.placement = ResourcePlacement(
+        nodes=('node0', 'node1'),
+        cores=(tuple(range(6)), tuple(range(6))),
+        gpus=0,
+    )
+    step.runtime_setup()
+    with open(tmp_path / PLAN_FILENAME) as plan:
+        rank_order = json.load(plan)['rank_order']
+    assert rank_order == [0, 6, 1, 7, 2, 8, 3, 9, 4, 10, 5, 11]
 
 
 @pytest.fixture(scope='module')

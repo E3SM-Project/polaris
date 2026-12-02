@@ -8,9 +8,11 @@ so its memory is that of all the months it computes at once.  At high
 resolution that is more than a node holds.  Built here, the commands can be
 run by the ranks of a launch, one command at a time each, on as many nodes as
 the launch spans, while the climatology stays the one ``ncclimo`` computes:
-the same commands, with the same options, on the same files.  A test runs
-``ncclimo`` without letting it compute anything and compares the commands it
-would run with these, so that the two cannot drift apart.
+the same commands, with the same options, on the same files.  The one
+command left out is one whose file ``ncclimo`` writes again later (see
+below).  A test runs ``ncclimo`` without letting it compute anything and
+compares the commands it would run with these, so that the two cannot drift
+apart.
 
 Run as a module, this is what each rank of such a launch runs::
 
@@ -25,21 +27,30 @@ A climatology is computed in three rounds, each needing the one before:
 2. each season asked for, a day-weighted average of the monthly
    climatologies of its months, ``ANN`` being the season of all twelve; and
 3. if ``MAM``, ``JJA``, ``SON`` and ``DJF`` were all asked for, the annual
-   climatology again, as a day-weighted average of those four, which
-   replaces the ``ANN`` of the second round.
+   climatology, as a day-weighted average of those four.
+
+``ncclimo`` computes ``ANN`` in the second round even when the third will
+replace it.  That is the costliest command of a climatology, since it reads
+all twelve months, and its file is overwritten, so it is left out here.
+
+A round with fewer commands than there are ranks would leave the ranks on
+the last nodes idle, and put all its work on the first, so a plan can say
+which rank takes each command: ``rank_order`` deals them out a node at a
+time (see :py:func:`interleave_ranks`).
 
 Every year in the range contributes its own December, so no data outside the
 range are needed: ``ncclimo``'s seasonally discontinuous December.
 """
 
 import argparse
+import itertools
 import json
 import os
 import shlex
 import subprocess
 import sys
 from dataclasses import dataclass, field
-from typing import Dict, List, Tuple
+from typing import Any, Dict, List, Tuple
 
 # the days in each month of the noleap calendar, which ``ncclimo`` weights
 # months by whatever the simulation's calendar
@@ -218,9 +229,14 @@ def climatology_commands(
         )
     commands.rounds.append(monthly)
 
+    annual_from_seasons = all(season in seasons for season in ANNUAL_SEASONS)
     season_filenames: Dict[str, str] = {}
     seasonal = []
     for season in seasons:
+        if season == 'ANN' and annual_from_seasons:
+            # computed from the seasons in the next round, which is what
+            # ncclimo would overwrite this one with
+            continue
         first, last = _season_bounds(season)
         season_filenames[season] = filename(season, first, last)
         season_months = SEASON_MONTHS[season]
@@ -239,7 +255,7 @@ def climatology_commands(
     if seasonal:
         commands.rounds.append(seasonal)
 
-    if all(season in season_filenames for season in ANNUAL_SEASONS):
+    if annual_from_seasons:
         days = [
             sum(DAYS_IN_MONTH[month - 1] for month in SEASON_MONTHS[season])
             for season in ANNUAL_SEASONS
@@ -289,7 +305,7 @@ def rename_commands(filenames, renames):
     return [args + [filename] for filename in filenames]
 
 
-def write_plan(filename, rounds):
+def write_plan(filename, rounds, rank_order=None):
     """
     Write the commands a launch's ranks run, round by round
 
@@ -300,18 +316,58 @@ def write_plan(filename, rounds):
 
     rounds : list of list of list of str
         The commands of each round
+
+    rank_order : list of int, optional
+        The order the ranks take the commands of a round in: command ``i``
+        goes to rank ``rank_order[i % len(rank_order)]``.  By default, the
+        ranks take them in rank order.
     """
+    contents: Dict[str, Any] = {'rounds': rounds}
+    if rank_order is not None:
+        contents['rank_order'] = list(rank_order)
     with open(filename, 'w') as plan:
-        json.dump({'rounds': rounds}, plan, indent=1)
+        json.dump(contents, plan, indent=1)
+
+
+def interleave_ranks(ranks_per_node):
+    """
+    Order a launch's ranks a node at a time, so that commands dealt out in
+    that order go to each node in turn
+
+    A launch's ranks fill its nodes in order, so the ranks on the first node
+    are numbered first.  Dealt out in rank order, a round with fewer commands
+    than ranks would run them all on the first node.
+
+    Parameters
+    ----------
+    ranks_per_node : list of int
+        How many ranks are on each node of the launch, in the order the
+        launch numbers them
+
+    Returns
+    -------
+    rank_order : list of int
+        Every rank once: the first on each node, then the second on each
+        node, and so on
+    """
+    starts = list(itertools.accumulate([0, *ranks_per_node[:-1]]))
+    return [
+        start + index
+        for index in range(max(ranks_per_node, default=0))
+        for start, count in zip(starts, ranks_per_node, strict=True)
+        if index < count
+    ]
 
 
 def run_rank(plan_filename, round_index, rank, ranks):
     """
     Run one rank's share of the commands of one round of a plan
 
-    The commands are dealt out in turn, so rank ``r`` of ``n`` runs commands
-    ``r``, ``r + n``, ``r + 2n`` and so on, one after another.  Each is a
-    serial NCO operator, run on the rank's own core while the rank waits.
+    The commands are dealt out in turn, in the plan's ``rank_order`` if it
+    has one and in rank order if not: the rank at position ``p`` of ``n``
+    runs commands ``p``, ``p + n``, ``p + 2n`` and so on, one after another.
+    Each is a serial NCO operator, run on the rank's own core while the rank
+    waits.
 
     Parameters
     ----------
@@ -329,12 +385,23 @@ def run_rank(plan_filename, round_index, rank, ranks):
 
     Raises
     ------
+    ValueError
+        If the plan's ``rank_order`` is not an order of the launch's ranks
+
     subprocess.CalledProcessError
         If a command fails
     """
     with open(plan_filename) as plan:
-        commands = json.load(plan)['rounds'][round_index]
-    for args in commands[rank::ranks]:
+        contents = json.load(plan)
+    commands = contents['rounds'][round_index]
+    rank_order = contents.get('rank_order', list(range(ranks)))
+    if sorted(rank_order) != list(range(ranks)):
+        raise ValueError(
+            f'The plan orders the ranks {rank_order}, which is not an order '
+            f'of the {ranks} ranks of this launch.'
+        )
+    position = rank_order.index(rank)
+    for args in commands[position::ranks]:
         print(f'rank {rank}: {shlex.join(args)}', flush=True)
         subprocess.run(args, check=True)
 

@@ -11,7 +11,9 @@ asked for each set of seasons and its commands are compared with Polaris's.
 The two are allowed to differ only in what says which program made the
 climatology: the ``climo_*`` global attributes, which ``ncclimo`` fills in
 about itself and Polaris about itself, and the debug level ``ncclimo`` passes
-on to every command when asked to print rather than run them.
+on to every command when asked to print rather than run them.  Polaris also
+leaves out any command whose file a later one writes again, which is the
+annual mean from the months when the four seasons are computed too.
 """
 
 import os
@@ -24,6 +26,7 @@ import pytest
 from polaris.tasks.ocean.analysis.climatology_commands import (
     SEASON_MONTHS,
     climatology_commands,
+    interleave_ranks,
     launcher_rank,
     run_rank,
     write_plan,
@@ -105,11 +108,31 @@ def test_a_season_polaris_does_not_compute_is_refused(tmp_path):
         )
 
 
-def test_every_file_written_is_listed_once(tmp_path):
-    """The annual mean is written twice by the default seasons, once from
-    the months and again from the seasons, and is listed once."""
+def test_every_file_is_written_once(tmp_path):
+    """With the four seasons, the annual mean is computed from them and not
+    from the months first, as ncclimo would and then overwrite."""
+    commands = _commands(tmp_path, ['ANN', 'DJF', 'MAM', 'JJA', 'SON'])
+    written = [command[-1] for rounds in commands.rounds for command in rounds]
+    assert len(written) == len(set(written)) == 12 + 5
+    assert written == commands.filenames
+    annual = commands.rounds[-1]
+    assert len(annual) == 1
+    assert '_ANN_' in annual[0][-1]
+    assert annual[0][annual[0].index('-w') + 1] == '92,92,91,90'
+
+
+def test_the_annual_mean_alone_is_from_the_months(tmp_path):
+    commands = _commands(tmp_path, ['ANN', 'DJF'])
+    assert len(commands.rounds) == 2
+    annual = [c for c in commands.rounds[1] if '_ANN_' in c[-1]]
+    assert len(annual) == 1
+    assert annual[0][annual[0].index('-w') + 1].count(',') == 11
+
+
+def _commands(tmp_path, seasons):
+    """The commands of a climatology of the synthetic monthly means"""
     input_dir, output_dir, filenames = _monthly_means(tmp_path)
-    commands = climatology_commands(
+    return climatology_commands(
         case=CASE,
         variables=VARIABLES,
         start_year=START_YEAR,
@@ -117,10 +140,8 @@ def test_every_file_written_is_listed_once(tmp_path):
         input_dir=input_dir,
         input_filenames=filenames,
         output_dir=output_dir,
-        seasons=['ANN', 'DJF', 'MAM', 'JJA', 'SON'],
+        seasons=seasons,
     )
-    assert len(commands.filenames) == 12 + 5
-    assert len(set(commands.filenames)) == len(commands.filenames)
 
 
 def _monthly_means(tmp_path):
@@ -174,7 +195,16 @@ def _ncclimo_commands(input_dir, output_dir, filenames, seasons):
         if line.startswith('ncra ')
     ]
     assert commands, f'ncclimo printed no ncra commands:\n{output}'
-    return commands
+    return _without_overwritten(commands)
+
+
+def _without_overwritten(commands):
+    """The commands without any whose file a later command writes again"""
+    return [
+        command
+        for index, command in enumerate(commands)
+        if all(later[-1] != command[-1] for later in commands[index + 1 :])
+    ]
 
 
 def _comparable(command):
@@ -212,6 +242,40 @@ def test_each_rank_runs_every_nth_command(tmp_path):
     assert sorted(os.listdir(marks)) == ['1', '3']
     run_rank(plan, 0, 0, 2)
     assert sorted(os.listdir(marks)) == ['1', '3']
+
+
+def test_a_plan_can_spread_a_round_over_the_nodes(tmp_path):
+    """Three commands on two nodes of two ranks go to both nodes."""
+    plan = str(tmp_path / 'plan.json')
+    marks = tmp_path / 'marks'
+    marks.mkdir()
+    commands = [['touch', str(marks / f'{index}')] for index in range(3)]
+    order = interleave_ranks([2, 2])
+    assert order == [0, 2, 1, 3]
+    write_plan(plan, [commands], rank_order=order)
+    run_rank(plan, 0, 2, 4)
+    assert os.listdir(marks) == ['1']
+    run_rank(plan, 0, 3, 4)
+    assert os.listdir(marks) == ['1']
+
+
+@pytest.mark.parametrize(
+    'ranks_per_node, expected',
+    [
+        ([6, 6], [0, 6, 1, 7, 2, 8, 3, 9, 4, 10, 5, 11]),
+        ([3, 1, 2], [0, 3, 4, 1, 5, 2]),
+        ([4], [0, 1, 2, 3]),
+    ],
+)
+def test_ranks_are_interleaved_a_node_at_a_time(ranks_per_node, expected):
+    assert interleave_ranks(ranks_per_node) == expected
+
+
+def test_a_rank_order_for_another_launch_is_an_error(tmp_path):
+    plan = str(tmp_path / 'plan.json')
+    write_plan(plan, [[['true']]], rank_order=[0, 2, 1, 3])
+    with pytest.raises(ValueError, match='not an order'):
+        run_rank(plan, 0, 0, 2)
 
 
 def test_a_rank_that_fails_a_command_raises(tmp_path):

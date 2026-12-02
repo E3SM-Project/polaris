@@ -1232,9 +1232,14 @@ more than a node holds.  Each rank runs its share of the commands of a round
 --- the months, then the seasons, then the annual mean from the seasons ---
 with one launch per round through the step's command (see
 {ref}`dev-step-launch-rule`), and finds its rank from what the launcher sets
-in its environment.  A test runs `ncclimo` without letting it compute
-anything and compares the commands it prints with these, so that the two
-cannot drift apart.  The step declares one `ncra`'s peak memory for each
+in its environment.  The ranks take a round's commands a node at a time
+({py:func}`polaris.tasks.ocean.analysis.climatology_commands.interleave_ranks`),
+so that a round with fewer commands than ranks is spread over the nodes.  A
+test runs `ncclimo` without letting it compute anything and compares the
+commands it prints with these, so that the two cannot drift apart.  The one
+difference allowed is that the annual mean is computed once, from the
+seasons, where `ncclimo` first computes it from all twelve months and then
+overwrites it.  The step declares one `ncra`'s peak memory for each
 rank, estimated at setup from the size of one month of the variables it
 averages.
 
