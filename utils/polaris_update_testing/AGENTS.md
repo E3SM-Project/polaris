@@ -269,6 +269,12 @@ With a baseline, it goes on:
 The baseline runs from a second checkout of main on E3SM-Project/polaris.
 ```
 
+With Claude Code's Remote Control on in both sessions, the initiator can
+send this prompt, and later updates, to the agent on the machine itself,
+and that agent can report back.  See [Talking with the
+tester](../omega/pr_testing/AGENTS.md#talking-with-the-tester) in the
+Omega utility's AGENTS.md, which applies here too.
+
 The requester also tells that agent which kind of environment to deploy,
 if any.
 

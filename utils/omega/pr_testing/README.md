@@ -11,6 +11,12 @@ machine's commands over ssh through the connections you open by logging
 in.  Frontier does not allow such connections, so an agent on Frontier tests
 its rows.  An agent on every machine also works, but is discouraged.
 
+If you use Claude Code, run `/remote-control` in both sessions: the one on
+your computer and the one on Frontier.  The two agents can then message
+each other, so the agent on your computer can hand off a new test branch
+and the agent on Frontier can say when its comment is posted, without you
+copying prompts between them.
+
 ## How it works
 
 1. **`init`** (your computer) merges the PR into its base branch and pushes
