@@ -16,22 +16,26 @@ with Fortran tools: a nearest-neighbour map, then smoothing within a fixed
 radius. Each unified mesh so far (u01, u04 and u05) uses one map, smoothed
 within 50 km, for both liquid and solid runoff.
 
-That map concentrates Antarctic ice runoff far too much. These meshes have
-no ice-shelf cavities, so their ocean ends at the ice-shelf front. On u01, a
-narrow embayment in the front of the Ross Ice Shelf has 1,470 km² of ocean
-and receives the capped snow of about 620,000 km² of ice sheet. In the
-v4arc ne256 run it received about 60 m/yr of ice runoff. The ocean melts
-that ice, frazil forms, and sea ice builds to as much as 100 m thick.
+That map concentrates ice runoff far too much, above all in Antarctica.
+These meshes have no ice-shelf cavities, so their ocean ends at the
+ice-shelf front. On u01, a narrow embayment in the front of the Ross Ice
+Shelf has 1,470 km² of ocean and receives the capped snow of about
+620,000 km² of ice sheet. In the v4arc ne256 run it received about 60 m/yr
+of ice runoff. The ocean melts that ice, frazil forms, and sea ice builds
+to as much as 100 m thick.
 MPAS-Seaice crashed there, with ice moving at 10 to 18 m/s
 ([E3SM-Project/E3SM#9214](https://github.com/E3SM-Project/E3SM/issues/9214)).
 That is several times the upper bound of about 3 m/s that Andrew Roberts
 suggests for sea-ice CFL estimates; GPS and buoy arrays have recorded
 drift of about 2 m/s. Across Antarctica, the thickest sea ice in the run
-sits at hot spots of the same kind.
+sits at hot spots of the same kind. The Northern Hemisphere has weaker
+ones: Sermilik Fjord in East Greenland received about 30 m/yr of ice
+runoff and built sea ice 22 m thick, and the hemisphere's thickest ice,
+39 m, is in Southeast Alaska next to an ice-runoff hot spot.
 
-The new map spreads Antarctic snow-capping runoff through the ocean only
-as far as needed to keep its concentration under a limit. Everywhere else
-it is the river map. The step is written in Python and runs in the
+The new map spreads snow-capping runoff through the ocean only as far as
+needed to keep its concentration under a limit. The step is written in
+Python and runs in the
 [component-inputs workflow](e3sm_init_component_inputs.md).
 
 River runoff keeps its current map. Nothing in the coupled runs so far
@@ -43,10 +47,11 @@ fits this split: inside an equatorial band, it turns capped snow into
 surface runoff, which MOSART routes with the rivers.
 
 Success means a conservative snow-capping map for each of u01, u04 and u05
-whose Antarctic concentration stays under the configured limit, with a
+whose concentration stays under the configured limit everywhere, with a
 diagnostic that shows it. A coupled run with these maps should not build
 tens of meters of sea ice at runoff hot spots, and its sea ice should stay
-under about 3 m/s there. A run with data icebergs should be unaffected.
+under about 3 m/s there. Where data icebergs replace ice runoff, the map
+should have no effect.
 
 ## Background
 
@@ -59,8 +64,10 @@ the cell per unit of the cell's own area.
 
 1. ELM caps snow at 1 m water equivalent. Snowfall beyond the cap becomes
    ice runoff.
-2. MOSART treats every Antarctic cell as its own outlet, so Antarctic ice
-   runoff is not routed.
+2. MOSART sends ice runoff straight to the outlet of its basin. Every
+   Antarctic cell is its own outlet, so Antarctic ice runoff is not
+   routed. Greenland drains to about 4,300 outlets, with catchments of up
+   to 211,000 km².
 3. The coupler maps runoff to the nearest ocean cell, then smooths it with
    a Gaussian (standard deviation 100 km) cut off at 50 km.
 4. The ocean adds ice runoff as surface freshwater and takes its latent
@@ -84,6 +91,7 @@ interior. Measured on u01, where "Ross inlet" is the embayment above:
 | Ross inlet, maximum | 881 | 11 |
 | 69.9°S, 39.1°E (worst in Antarctica) | 1,016 | 17 |
 | McMurdo Sound | 825 | 30 |
+| 81.0°N, 22.3°W (worst in Greenland) | 153 | |
 
 \* An estimate: the current field re-spread within 250 km of straight-line
 distance, with a 1,250 km e-folding scale, as E3SM v3's maps did poleward
@@ -94,8 +102,9 @@ of 58°.
 1. What concentration limit suits snow-capping runoff? With an observed
    reference runoff (question 3), the limit could instead be in physical
    units: a maximum latent cooling (W/m²). In the v4arc run, ice runoff
-   cooled the Ross embayment by 630 W/m² on average, and nine of the ten
-   strongest hot spots of latent cooling were Antarctic.
+   cooled the Ross embayment by 630 W/m² on average. Nine of the ten
+   strongest hot spots of latent cooling were Antarctic; the tenth, at
+   354 W/m², was in Sermilik Fjord.
 2. Until unified meshes have data icebergs, should Antarctic runoff follow
    an iceberg-melt climatology within its footprint? E3SM v3 used the
    Merino et al. (2016) climatology with data icebergs. Polaris has no such
@@ -105,9 +114,6 @@ of 58°.
    or a climatology from a previous run? The map stays linear either way.
 4. Should the step also map JRA55-do ice runoff for G cases? u01 has a
    JRA025 map built the same way as its runoff-model map.
-5. Should Greenland's snow-capping runoff be spread too? B cases have no
-   Greenland data icebergs, so doing so would change runs with Antarctic
-   data icebergs.
 
 ## Requirements
 
@@ -135,18 +141,19 @@ Date last modified: 2026/12/02
 
 Contributors: Xylar Asay-Davis, Claude
 
-For a reference runoff field, no ocean cell receives Antarctic
-snow-capping runoff at a concentration factor above a configurable limit.
+For a reference runoff field, no ocean cell receives snow-capping runoff
+at a concentration factor above a configurable limit.
 Runoff from a small catchment stays near where it enters the ocean.
 
-### Requirement: Runs with data icebergs are unaffected.
+### Requirement: The map has no effect where data icebergs replace ice runoff.
 
 Date last modified: 2026/12/02
 
 Contributors: Xylar Asay-Davis, Claude
 
-With data icebergs on, the ocean receives the same runoff, to round-off,
-with the snow-capping map as with the river map.
+With data icebergs on, the ocean still removes all Antarctic ice runoff,
+and the map moves no other ice runoff into the region where it is
+removed.
 
 ### Requirement: Polaris builds the map for each unified mesh.
 
@@ -239,25 +246,21 @@ linear in the runoff the model produces.
 > ocean: a half-disc of about 140 km radius on a straight coast. A 100 km²
 > catchment needs no spreading at all.
 
-### Algorithm Design: Runs with data icebergs are unaffected.
+### Algorithm Design: The map has no effect where data icebergs replace ice runoff.
 
 Date last modified: 2026/12/02
 
 Contributors: Xylar Asay-Davis, Claude
 
-1. **Antarctic sources.** Antarctic sources are the runoff cells south of
-   60°S, the cells DROF removes. The steps above build only their columns
-   of the map.
-2. **Other sources.** Every other column is copied from the river map.
-3. **Removal latitude.** Antarctic footprints only include ocean cells
-   south of 57°S, where MPAS-Ocean removes ice runoff when data icebergs
-   are on.
+Each footprint stays on the same side of 57°S as its entry cell. South of
+57°S, MPAS-Ocean removes ice runoff when data icebergs are on.
 
-> **Rationale.** With data icebergs, everything the new columns deliver is
-> removed, and the removed total is unchanged because the map conserves.
-> The rest of the runoff field is the river map's. The Antarctic Peninsula
-> reaches about 63°S, some 670 km south of 57°S, well beyond the
-> footprints that the limit calls for.
+> **Rationale.** Antarctic runoff enters the ocean south of 57°S and stays
+> there, so the ocean removes all of it, and conservation keeps the
+> removed total unchanged. The Antarctic Peninsula reaches about 63°S,
+> some 670 km south of 57°S, well beyond the footprints that the limit
+> calls for. E3SM has no data icebergs in the Northern Hemisphere, so runs
+> with Antarctic data icebergs still need the map there.
 
 ### Algorithm Design: Polaris builds the map for each unified mesh.
 
@@ -270,8 +273,7 @@ The inputs are:
 - the culled ocean mesh: cell centers, areas, `cellsOnCell` and `dcEdge`;
 - the runoff grid and its land mask: the MOSART parameter file, or a SCRIP
   file of the culled land mesh;
-- the reference runoff;
-- the river map, named by `ROF2OCN_LIQ_RMAPNAME`.
+- the reference runoff.
 
 The output is a mapping file in the layout CIME already reads (`S`, `row`,
 `col`, `area_a`, `area_b`, `frac_a`, `frac_b` and the grid coordinates), so
@@ -327,7 +329,6 @@ A `[snow_capping_runoff_map]` config section holds the options:
 [snow_capping_runoff_map]
 max_concentration = ...
 min_radius_km = ...
-antarctic_source_latitude = -60.
 iceberg_removal_latitude = -57.
 reference_runoff = uniform
 ```
@@ -374,25 +375,24 @@ that no weight crosses the barrier.
 
 ### Testing and Validation: Runoff concentration is bounded.
 
-Date last modified: 2026/11/30
+Date last modified: 2026/12/02
 
 Contributors: Xylar Asay-Davis, Claude
 
 - A unit test checks that a one-cell catchment stays in its entry cell and
   that a large one stays under the limit.
 - On u01, the maximum concentration factor stays under the limit, against
-  881 in the Ross inlet and 1,016 at the worst hot spot today.
+  881 in the Ross inlet, 1,016 at the worst hot spot in Antarctica and 153
+  in Greenland today.
 
-### Testing and Validation: Runs with data icebergs are unaffected.
+### Testing and Validation: The map has no effect where data icebergs replace ice runoff.
 
 Date last modified: 2026/12/02
 
 Contributors: Xylar Asay-Davis, Claude
 
-On u01, every non-Antarctic column of the built map matches the river
-map, and every Antarctic footprint lies south of 57°S. Applied to the
-reference runoff and zeroed south of 57°S, the two maps give the same
-field.
+On u01, no footprint crosses 57°S, and every runoff cell south of 60°S
+enters the ocean south of 57°S.
 
 ### Testing and Validation: Polaris builds the map for each unified mesh.
 
@@ -402,7 +402,8 @@ Contributors: Xylar Asay-Davis, Claude
 
 The step runs for u01, u04 and u05. The E3SM team then runs a coupled case
 with the new maps, ideally from a restart before sea ice piled up in the
-Ross inlet, and checks sea-ice thickness and speed at the old hot spots.
+Ross inlet, and checks sea-ice thickness and speed at the old hot spots,
+including Sermilik Fjord and Southeast Alaska.
 
 The case's sea-ice dynamics time step should keep ice at 3 m/s within the
 shortest sea-ice edge. On u01 that edge is 1.42 km, so the step can be at
