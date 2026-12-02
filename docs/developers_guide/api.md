@@ -270,6 +270,7 @@ seaice/api
 
    publish
    published_basename
+   publish_provenance
    write_merged_manifest
 ```
 
@@ -295,7 +296,9 @@ seaice/api
    :toctree: generated/
 
    PublishStep
+   PublishStep.setup
    PublishStep.run
+   PublishStep.provenance_sources
    PublishStep.output_path
    PublishStep.site_dirname
    PublishStep.site_path

@@ -1378,6 +1378,16 @@ component's tasks can use them:
   directory `ts_<years>_climo_<years>`, as zppy does, so that each pair of
   ranges gets a gallery of its own.
 
+The publish step also publishes the files that record what produced the
+results, with {py:func}`polaris.analysis.publish.publish_provenance`, and
+every page's footer links to them: the user's config files, the combined
+config and the setup provenance, plus whatever a subclass adds by overriding
+{py:meth}`polaris.analysis.publish_step.PublishStep.provenance_sources()`.
+The ocean analysis adds the simulation's Omega configuration.  The user's
+config files are copied in the step's `setup()`, since at run time the step
+reads its options back from the combined config, which names the file each
+option came from but does not hold the file itself.
+
 A step describes what it made as it makes it, and writes no fragment itself:
 
 ```python

@@ -162,7 +162,8 @@ direction, sign it instead with:
 *Drafted by @<user> and <agent> together*
 ```
 
-Name the agent, not the vendor: `Claude Code`, `Codex`, and so on.
+Name the agent, not the vendor: `Claude Code`, `Codex`, and so on. Add no
+other attribution, such as a `Generated with Claude Code` line.
 
 ## Supported machines
 

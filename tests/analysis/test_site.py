@@ -3,6 +3,7 @@ import re
 
 from polaris.analysis import Manifest, generate_site, publish
 from polaris.analysis.manifest import FRAGMENT_FILENAME
+from polaris.analysis.publish import PROVENANCE_DIRNAME, publish_provenance
 from polaris.analysis.site import GALLERIES_DIRNAME, INDEX_FILENAME
 from tests.analysis.test_publish import SEASONS, write_plot
 
@@ -293,3 +294,95 @@ def test_a_gallery_no_longer_published_loses_its_page(tmp_path):
     pages = os.listdir(os.path.join(output_path, GALLERIES_DIRNAME))
     assert pages == ['climatology_maps_temperature_0021-0040.html']
     assert len(filenames) == 2
+
+
+def _provenance_sources(tmp_path):
+    """A user config and a setup provenance file, as a step would list them"""
+    sources = []
+    for label, name in [
+        ('user config', 'my_run.cfg'),
+        ('setup provenance', 'provenance.txt'),
+    ]:
+        source = str(tmp_path / 'sources' / name)
+        os.makedirs(os.path.dirname(source), exist_ok=True)
+        with open(source, 'w') as out:
+            out.write(f'{label}\n')
+        sources.append((label, source, name))
+    return sources
+
+
+def test_every_page_links_to_the_provenance_files(tmp_path):
+    """The config files are linked from the footer of every page, and the
+    links resolve from the landing page and from a gallery page alike."""
+    work_dir = str(tmp_path / 'work')
+    fragment = _make_step(work_dir, 'maps/0021-0040', seasons=['ANN'])
+    output_path = str(tmp_path / 'output')
+    published, _ = publish([fragment], output_path)
+    files = publish_provenance(
+        _provenance_sources(tmp_path), output_path, stamp='20261201T120000'
+    )
+
+    filenames = generate_site(
+        published,
+        output_path,
+        simulation_name='QU240',
+        provenance=PROVENANCE,
+        provenance_files=files,
+    )
+
+    assert len(filenames) == 2
+    for filename in filenames:
+        text = _read(filename)
+        for name in ['my_run.cfg', 'provenance.txt']:
+            hrefs = [href for href in _hrefs(text) if href.endswith(name)]
+            assert len(hrefs) == 1
+            resolved = os.path.join(os.path.dirname(filename), hrefs[0])
+            assert os.path.exists(resolved), f'{hrefs[0]} from {filename}'
+        assert '<dt>user config</dt>' in text
+        assert '<dt>setup provenance</dt>' in text
+
+
+def test_each_publication_keeps_its_own_provenance_files(tmp_path):
+    """A later publication into the same directory must not change what the
+    pages an earlier one left there link to."""
+    output_path = str(tmp_path / 'output')
+    sources = _provenance_sources(tmp_path)
+    first = publish_provenance(sources, output_path, stamp='first')
+    with open(sources[0][1], 'w') as out:
+        out.write('changed\n')
+    second = publish_provenance(sources, output_path, stamp='second')
+
+    assert first[0]['path'] == os.path.join(
+        PROVENANCE_DIRNAME, 'first', 'my_run.cfg'
+    )
+    assert second[0]['path'] != first[0]['path']
+    assert _read(os.path.join(output_path, first[0]['path'])) == (
+        'user config\n'
+    )
+    assert _read(os.path.join(output_path, second[0]['path'])) == 'changed\n'
+
+
+def test_a_provenance_file_that_is_not_on_disk_is_left_out(tmp_path):
+    sources = _provenance_sources(tmp_path)
+    sources.append(('simulation config', str(tmp_path / 'gone.yml'), 'x'))
+
+    files = publish_provenance(sources, str(tmp_path / 'output'), 'stamp')
+
+    assert [file['label'] for file in files] == [
+        'user config',
+        'setup provenance',
+    ]
+
+
+def test_a_given_generated_time_is_kept(tmp_path):
+    """The publish step names the provenance directory for the time it
+    passes, so the page has to show that time rather than its own."""
+    provenance = dict(PROVENANCE)
+    provenance['generated'] = '2026-12-01T12:00:00'
+    output_path = str(tmp_path / 'output')
+    os.makedirs(output_path)
+
+    filenames = generate_site([], output_path, 'QU240', provenance=provenance)
+
+    text = _read(filenames[0])
+    assert '<dt>generated</dt><dd>2026-12-01T12:00:00</dd>' in text

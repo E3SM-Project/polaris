@@ -1,16 +1,23 @@
 import grp
 import os
+import shutil
+from datetime import datetime
 
 from mache.permissions import update_permissions
 
 from polaris import Step
 from polaris.analysis.manifest import FRAGMENT_FILENAME
-from polaris.analysis.publish import publish
+from polaris.analysis.publish import publish, publish_provenance
 from polaris.analysis.site import generate_site
+from polaris.provenance import get_path as get_provenance_path
 from polaris.provenance import get_summary
 
 #: The subdirectory the fragments are linked into, one per step
 FRAGMENTS_DIRNAME = 'fragments'
+
+#: The subdirectory holding the copies of the user's config files made at
+#: setup
+USER_CONFIGS_DIRNAME = 'user_configs'
 
 
 class PublishStep(Step):
@@ -50,6 +57,13 @@ class PublishStep(Step):
     else under ``output_path``: it removes what it no longer publishes from
     there, and makes it readable by everyone so that a web server can serve
     it.
+
+    Every page links to the files that record what produced it: the user's
+    config files, the combined config, the setup provenance and whatever a
+    subclass adds in :py:meth:`provenance_sources()`.  Each publication puts
+    them in a directory of its own in the analysis's directory, so that pages
+    an earlier publication left there go on linking to the files that
+    produced them.
 
     Attributes
     ----------
@@ -119,11 +133,24 @@ class PublishStep(Step):
             copy_data=section.getboolean('copy_netcdf'),
         )
 
+        # one time names the directory the provenance files go in and is the
+        # "generated" time on the pages that link to them
+        now = datetime.now()
+        provenance = get_summary(config=self.config)
+        provenance['generated'] = now.isoformat(timespec='seconds')
+        provenance_files = publish_provenance(
+            sources=_unique_names(self.provenance_sources()),
+            output_path=site_path,
+            stamp=now.strftime('%Y%m%dT%H%M%S'),
+            logger=self.logger,
+        )
+
         generate_site(
             published=published,
             output_path=site_path,
             simulation_name=section.get('simulation_name'),
-            provenance=get_summary(config=self.config),
+            provenance=provenance,
+            provenance_files=provenance_files,
         )
         self._make_readable(
             site_path=site_path,
@@ -161,6 +188,63 @@ class PublishStep(Step):
         if dirname is None:
             return output_path
         return os.path.join(output_path, dirname)
+
+    def setup(self):
+        """
+        Keep a copy of the user's config files, which only setup knows about
+
+        At run time the step reads its options back from the combined config
+        file, which records which user config file set each option but not
+        the file itself.  The copy is what is published, so the pages show
+        the file as it was when the analysis was set up.
+        """
+        snapshot_path = os.path.join(self.work_dir, USER_CONFIGS_DIRNAME)
+        if os.path.isdir(snapshot_path):
+            shutil.rmtree(snapshot_path)
+        os.makedirs(snapshot_path)
+        for name, source in _unique_basenames(_user_config_files(self.config)):
+            shutil.copyfile(source, os.path.join(snapshot_path, name))
+
+    def provenance_sources(self):
+        """
+        Get the files that record what produced the results, which every page
+        links to
+
+        A subclass adds its own, such as the configuration of the simulation
+        that was analyzed, to what this returns.
+
+        Returns
+        -------
+        sources : list of tuple of str
+            Each file as ``(label, source, name)``: how a page labels it,
+            where it is, and the name to publish it under.  A file that is
+            not on disk is reported and left out when it is published.
+        """
+        sources = []
+        snapshot_path = os.path.join(self.work_dir, USER_CONFIGS_DIRNAME)
+        if os.path.isdir(snapshot_path):
+            for name in sorted(os.listdir(snapshot_path)):
+                sources.append(
+                    ('user config', os.path.join(snapshot_path, name), name)
+                )
+        if self.config_filename:
+            # the step's config as it was set up, with the file each option
+            # came from
+            sources.append(
+                (
+                    'combined config',
+                    self.work_path(self.config_filename),
+                    os.path.basename(self.config_filename),
+                )
+            )
+        sources.append(
+            (
+                'setup provenance',
+                get_provenance_path(self.base_work_dir),
+                'provenance.txt',
+            )
+        )
+        return sources
 
     def output_path(self):
         """
@@ -254,3 +338,55 @@ def _publish_group(config, path):
     if config.has_option('e3sm_unified', 'group'):
         return config.get('e3sm_unified', 'group')
     return grp.getgrgid(os.stat(path).st_gid).gr_name
+
+
+def _user_config_files(config):
+    """
+    The user config files that set any option, in the order they first set
+    one
+    """
+    filenames: dict = {}
+    for section in config.sections():
+        for option in config.options(section):
+            try:
+                explained = config.explain(section, option)
+            except KeyError:
+                continue
+            source = explained['source']
+            # an option set in code with ``user=True``, such as one from a
+            # command-line flag, has the Python file that set it as its source
+            if (
+                explained['layer'] == 'user'
+                and not source.endswith('.py')
+                and os.path.isfile(source)
+            ):
+                filenames.setdefault(os.path.abspath(source), None)
+    return list(filenames)
+
+
+def _unique_basenames(filenames):
+    """Pair each file with a name to copy it to that no other file has"""
+    names = _deduplicate([os.path.basename(name) for name in filenames])
+    return list(zip(names, filenames, strict=True))
+
+
+def _unique_names(sources):
+    """Give each provenance file a published name no other one has"""
+    names = _deduplicate([name for _, _, name in sources])
+    return [
+        (label, source, name)
+        for (label, source, _), name in zip(sources, names, strict=True)
+    ]
+
+
+def _deduplicate(names):
+    """Prefix a counter to any name already taken, keeping the first as is"""
+    unique: list = []
+    for name in names:
+        candidate = name
+        count = 1
+        while candidate in unique:
+            count += 1
+            candidate = f'{count}_{name}'
+        unique.append(candidate)
+    return unique

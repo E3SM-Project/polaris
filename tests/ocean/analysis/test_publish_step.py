@@ -7,7 +7,11 @@ import pytest
 from PIL import Image
 
 from polaris.analysis.manifest import FRAGMENT_FILENAME
-from polaris.analysis.publish import MERGED_FILENAME, PLOTS_DIRNAME
+from polaris.analysis.publish import (
+    MERGED_FILENAME,
+    PLOTS_DIRNAME,
+    PROVENANCE_DIRNAME,
+)
 from polaris.analysis.site import GALLERIES_DIRNAME, INDEX_FILENAME
 from polaris.analysis.thumbnail import THUMBNAILS_DIRNAME
 from polaris.tasks.ocean import Ocean
@@ -218,6 +222,33 @@ def test_the_step_publishes_the_fragments_of_the_steps_it_depends_on(
     assert os.listdir(os.path.join(site_path, GALLERIES_DIRNAME)) == [
         'climatology_maps_moc_0001-0010.html'
     ]
+
+
+def test_the_simulations_omega_config_is_published(tmp_path):
+    """The simulation's own configuration is part of what produced the
+    results, so every page links to a copy of it."""
+    component = _make_component()
+    step = _ready_to_run(component, tmp_path, {})
+    omega_config = tmp_path / 'run' / 'omega.yml'
+    omega_config.parent.mkdir()
+    omega_config.write_text('Omega:\n  TimeIntegration: {}\n')
+    step.config.set(
+        'ocean_analysis',
+        'omega_config_filename',
+        str(omega_config),
+        user=True,
+    )
+
+    step.run()
+
+    site_path = step.site_path()
+    (stamp,) = os.listdir(os.path.join(site_path, PROVENANCE_DIRNAME))
+    published = os.path.join(site_path, PROVENANCE_DIRNAME, stamp)
+    assert 'omega.yml' in os.listdir(published)
+    with open(os.path.join(site_path, INDEX_FILENAME)) as index:
+        text = index.read()
+    assert '<dt>simulation config</dt>' in text
+    assert f'href="{PROVENANCE_DIRNAME}/{stamp}/omega.yml"' in text
 
 
 def test_the_step_reads_the_thumbnail_options_from_the_config(tmp_path):

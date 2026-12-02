@@ -172,6 +172,12 @@ and the range, so that it is easy to archive, to serve and to search:
 │   ├── plots/
 │   │   ├── climatology_maps_temperature_ANN_-100m_0021-0040.png
 │   │   └── climatology_maps_temperature_ANN_-100m_0021-0040.nc  (if copy_netcdf)
+│   ├── provenance/
+│   │   └── 20261201T120000/                        (one per publication)
+│   │       ├── my_run.cfg                          (your config file)
+│   │       ├── analysis.cfg                        (the combined config)
+│   │       ├── provenance.txt                      (the setup provenance)
+│   │       └── omega.yml                           (the simulation's config)
 │   └── thumbnails/
 │       └── climatology_maps_temperature_ANN_-100m_0021-0040.jpg
 └── ts_0001-0080_climo_0041-0060/
@@ -208,6 +214,22 @@ order the step made them, and clicking a thumbnail opens the full image, with
 its netCDF file linked beside it if `copy_netcdf` is set.  Every page carries
 the simulation name, the ranges and the Polaris provenance, so a page found
 later can be traced back to what produced it.
+
+The provenance in each page's footer links to copies of the files that
+produced it:
+
+- **user config**: the config file passed to `polaris suite` or
+  `polaris setup` with `-f`, as it was at setup;
+- **combined config**: every option the analysis ran with, each marked with
+  the file it came from;
+- **setup provenance**: the command, the Polaris version and the packages in
+  its environment, as `polaris setup` recorded them;
+- **simulation config**: the simulation's own Omega configuration file.
+
+Each publication puts these in a directory of its own under `provenance/`
+in its gallery's directory, named for when it was published.  Pages an
+earlier publication left in the same gallery go on linking to the files that
+produced them.
 
 Four config options control what a page costs to load, which matters on a
 portal that throttles:

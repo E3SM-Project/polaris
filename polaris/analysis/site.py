@@ -13,7 +13,13 @@ INDEX_FILENAME = 'index.html'
 GALLERIES_DIRNAME = 'galleries'
 
 
-def generate_site(published, output_path, simulation_name, provenance=None):
+def generate_site(
+    published,
+    output_path,
+    simulation_name,
+    provenance=None,
+    provenance_files=None,
+):
     """
     Generate the static site over the products that have been published
 
@@ -42,7 +48,13 @@ def generate_site(published, output_path, simulation_name, provenance=None):
     provenance : dict, optional
         Labels and values recording what produced the results, shown in the
         footer of every page.  By default, the provenance of the Polaris that
-        is running, from :py:func:`polaris.provenance.get_summary`.
+        is running, from :py:func:`polaris.provenance.get_summary`.  A
+        ``generated`` entry is added with the current time unless it has one.
+
+    provenance_files : list of dict, optional
+        Files recording what produced the results, such as the config files,
+        linked from the footer of every page, as
+        :py:func:`~polaris.analysis.publish.publish_provenance` returned them
 
     Returns
     -------
@@ -52,7 +64,11 @@ def generate_site(published, output_path, simulation_name, provenance=None):
     if provenance is None:
         provenance = get_summary()
     provenance = dict(provenance)
-    provenance['generated'] = datetime.now().isoformat(timespec='seconds')
+    provenance.setdefault(
+        'generated', datetime.now().isoformat(timespec='seconds')
+    )
+    if provenance_files is None:
+        provenance_files = []
 
     groups = _build_groups(published)
     environment = Environment(
@@ -65,6 +81,7 @@ def generate_site(published, output_path, simulation_name, provenance=None):
     shared = {
         'title': f'Analysis of {simulation_name}',
         'provenance': list(provenance.items()),
+        'provenance_files': provenance_files,
     }
 
     filenames = [
