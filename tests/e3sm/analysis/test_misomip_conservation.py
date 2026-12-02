@@ -3,8 +3,8 @@ import xarray as xr
 
 from polaris.e3sm.analysis.budgets import BudgetTable
 from polaris.tasks.e3sm.analysis.misomip.conservation import (
-    _end_years,
     _ends_in_period,
+    _middle_years,
     _ocean_series,
 )
 
@@ -27,17 +27,22 @@ def test_the_ocean_s_months_line_up_with_the_budgets_that_cover_them():
     np.testing.assert_allclose(ocean['meltPlusFrazil'], [6.0, 6.0, np.nan])
 
 
-def test_budgets_are_placed_at_the_end_of_their_periods():
-    """A daily budget at noon on 2 January, the January budget dated
-    1 February, and the year's budget dated 1 January of year 2, in model
-    years."""
-    years = _end_years(
-        ['0001-01-02_43200', '0001-02-01_00000', '0002-01-01_00000']
+def test_budgets_are_placed_at_the_middle_of_their_periods():
+    """The coupler dates a budget at the end of its period: a daily budget
+    at noon on 2 January, the January and December budgets dated 1 February
+    and 1 January of year 2, and year 1's budget dated 1 January of year 2,
+    in model years."""
+    daily = _middle_years(['0001-01-02_43200'], 'daily')
+    monthly = _middle_years(
+        ['0001-02-01_00000', '0002-01-01_00000'], 'monthly'
     )
+    annual = _middle_years(['0002-01-01_00000'], 'annual')
 
+    np.testing.assert_allclose(daily, [1.0 + 1.0 / 365.0])
     np.testing.assert_allclose(
-        years, [1.0 + 1.5 / 365.0, 1.0 + 31.0 / 365.0, 2.0]
+        monthly, [1.0 + 15.5 / 365.0, 2.0 - 15.5 / 365.0]
     )
+    np.testing.assert_allclose(annual, [1.5])
 
 
 def test_only_the_budgets_that_end_in_the_period_are_checked():

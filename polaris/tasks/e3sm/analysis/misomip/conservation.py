@@ -215,7 +215,7 @@ class CouplerConservation(ProductStep):
         and the ocean's own monthly melt and frazil if given"""
         values = scale * ds.budget.sel(row=row)
         dates = [str(date) for date in ds.date.values]
-        time = _end_years(dates)
+        time = _middle_years(dates, period)
         # a marker at each value shows a series of a few annual values
         marker = 'o' if period == 'annual' else None
         lines = [
@@ -622,14 +622,25 @@ def _ends_in_period(table, start_day, end_day):
     return start_day < end <= end_day
 
 
-def _end_years(dates):
-    """The end of each budget's period, in model years"""
+def _middle_years(dates, period):
+    """The middle of each budget's period, in model years: the coupler
+    dates a budget at the end of its period, so year 32's annual budget,
+    dated 0033-01-01, is plotted at 32.5"""
     years = []
     for date in dates:
         year, month, day = int(date[:4]), int(date[5:7]), int(date[8:10])
         seconds = int(date[11:16])
         days = sum(DAYS_IN_MONTH[: month - 1]) + day - 1 + seconds / 86400.0
-        years.append(year + days / 365.0)
+        if period == 'daily':
+            length = 1.0
+        elif period == 'monthly':
+            # the month that ended on this date
+            length = DAYS_IN_MONTH[(month - 2) % 12]
+        elif period == 'annual':
+            length = 365.0
+        else:
+            raise ValueError(f'Unexpected budget period {period}')
+        years.append(year + (days - 0.5 * length) / 365.0)
     return np.array(years)
 
 
