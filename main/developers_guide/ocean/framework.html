@@ -1373,9 +1373,14 @@ thumbnail;</p></li>
 <li><p>the <strong>publish step</strong>, <a class="reference internal" href="../generated/polaris.analysis.publish_step.PublishStep.html#polaris.analysis.publish_step.PublishStep" title="polaris.analysis.publish_step.PublishStep"><code class="xref py py-class docutils literal notranslate"><span class="pre">polaris.analysis.publish_step.PublishStep</span></code></a>,
 which runs the collector and the site generator,
 <a class="reference internal" href="../generated/polaris.analysis.site.generate_site.html#polaris.analysis.site.generate_site" title="polaris.analysis.site.generate_site"><code class="xref py py-func docutils literal notranslate"><span class="pre">polaris.analysis.site.generate_site()</span></code></a>, and reads its options from
-one config section.  The ocean analysis’s
+one config section.  It publishes into the directory under <code class="docutils literal notranslate"><span class="pre">output_path</span></code>
+that <a class="reference internal" href="../generated/polaris.analysis.publish_step.PublishStep.site_dirname.html#polaris.analysis.publish_step.PublishStep.site_dirname" title="polaris.analysis.publish_step.PublishStep.site_dirname"><code class="xref py py-meth docutils literal notranslate"><span class="pre">polaris.analysis.publish_step.PublishStep.site_dirname()</span></code></a>
+names, owns that directory and nothing else there, and makes it readable by
+everyone.  The ocean analysis’s
 <a class="reference internal" href="generated/polaris.tasks.ocean.analysis.publish.Publish.html#polaris.tasks.ocean.analysis.publish.Publish" title="polaris.tasks.ocean.analysis.publish.Publish"><code class="xref py py-class docutils literal notranslate"><span class="pre">polaris.tasks.ocean.analysis.publish.Publish</span></code></a> is a
-<code class="docutils literal notranslate"><span class="pre">PublishStep</span></code> with its options in <code class="docutils literal notranslate"><span class="pre">[ocean_analysis]</span></code>.</p></li>
+<code class="docutils literal notranslate"><span class="pre">PublishStep</span></code> with its options in <code class="docutils literal notranslate"><span class="pre">[ocean_analysis]</span></code> that names the
+directory <code class="docutils literal notranslate"><span class="pre">ts_&lt;years&gt;_climo_&lt;years&gt;</span></code>, as zppy does, so that each pair of
+ranges gets a gallery of its own.</p></li>
 </ul>
 <p>A step describes what it made as it makes it, and writes no fragment itself:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="bp">self</span><span class="o">.</span><span class="n">add_product</span><span class="p">(</span>

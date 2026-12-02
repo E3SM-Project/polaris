@@ -574,6 +574,7 @@ window.runMermaid = runMermaid;</script>
                     <span class="o">**</span><span class="n">shared</span><span class="p">,</span>
                 <span class="p">)</span>
             <span class="p">)</span>
+    <span class="n">_remove_stale_galleries</span><span class="p">(</span><span class="n">galleries_path</span><span class="p">,</span> <span class="n">filenames</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">filenames</span></div>
 
 
@@ -608,6 +609,18 @@ window.runMermaid = runMermaid;</script>
         <span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
     <span class="k">return</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="s2">"_"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">parts</span><span class="p">)</span><span class="si">}</span><span class="s1">.html'</span></div>
 
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_remove_stale_galleries</span><span class="p">(</span><span class="n">galleries_path</span><span class="p">,</span> <span class="n">filenames</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Remove the gallery pages an earlier run wrote and this one did not, so</span>
+<span class="sd">    that no page is left showing products that are no longer published</span>
+<span class="sd">    """</span>
+    <span class="n">written</span> <span class="o">=</span> <span class="p">{</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span> <span class="k">for</span> <span class="n">filename</span> <span class="ow">in</span> <span class="n">filenames</span><span class="p">}</span>
+    <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">os</span><span class="o">.</span><span class="n">listdir</span><span class="p">(</span><span class="n">galleries_path</span><span class="p">):</span>
+        <span class="n">path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">galleries_path</span><span class="p">,</span> <span class="n">name</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">name</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s1">'.html'</span><span class="p">)</span> <span class="ow">and</span> <span class="n">path</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">written</span><span class="p">:</span>
+            <span class="n">os</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_build_groups</span><span class="p">(</span><span class="n">published</span><span class="p">):</span>

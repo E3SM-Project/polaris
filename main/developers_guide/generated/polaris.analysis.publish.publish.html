@@ -178,6 +178,10 @@ always copied, since they are small.  The data files are only copied if
 <code class="docutils literal notranslate"><span class="pre">copy_data</span></code> is set, since for a large mesh they can be most of the
 size of the analysis; a product whose data file is not copied is
 published without one.</p>
+<p>The staging tree belongs to one analysis, and the merged manifest
+defines what is in it, so any plot, data file or thumbnail it no longer
+names is removed: one published by an earlier run, for a product no
+longer made, or before <code class="docutils literal notranslate"><span class="pre">copy_data</span></code> was turned off.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -188,7 +192,7 @@ fragment that is not on disk is nonetheless reported here rather than
 raising, so that this is usable on a list nothing has checked; the
 <code class="docutils literal notranslate"><span class="pre">publish</span></code> step does not rely on it, since a declared input that is
 missing stops it before it runs.</p></li>
-<li><p><strong>output_path</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – The root of the staging tree</p></li>
+<li><p><strong>output_path</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – The root of the staging tree for this analysis</p></li>
 <li><p><strong>logger</strong> (<a class="reference external" href="https://docs.python.org/3/library/logging.html#logging.Logger" title="(in Python v3.15)"><em>logging.Logger</em></a><em>, </em><em>optional</em>) – A logger for reporting what was published, which steps published
 nothing, and what was missing</p></li>
 <li><p><strong>thumbnail_size</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><em>optional</em>) – The bounding box, in displayed pixels, each thumbnail is scaled to

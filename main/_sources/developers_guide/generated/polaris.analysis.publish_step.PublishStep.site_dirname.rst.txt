@@ -1,0 +1,6 @@
+﻿polaris.analysis.publish\_step.PublishStep.site\_dirname
+========================================================
+
+.. currentmodule:: polaris.analysis.publish_step
+
+.. automethod:: PublishStep.site_dirname

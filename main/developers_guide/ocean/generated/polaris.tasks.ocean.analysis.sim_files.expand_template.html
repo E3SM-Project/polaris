@@ -19,7 +19,7 @@
     <script src="../../../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
-    <link rel="next" title="polaris.tasks.ocean.analysis.sim_files.check_files_exist" href="polaris.tasks.ocean.analysis.sim_files.check_files_exist.html" />
+    <link rel="next" title="polaris.tasks.ocean.analysis.sim_files.find_file" href="polaris.tasks.ocean.analysis.sim_files.find_file.html" />
     <link rel="prev" title="polaris.tasks.ocean.analysis.sim_files.read_omega_config" href="polaris.tasks.ocean.analysis.sim_files.read_omega_config.html" />
     <link href="../../../_static/style.css" rel="stylesheet" type="text/css">
 
@@ -147,19 +147,28 @@
 <h1>polaris.tasks.ocean.analysis.sim_files.expand_template<a class="headerlink" href="#polaris-tasks-ocean-analysis-sim-files-expand-template" title="Link to this heading"></a></h1>
 <dl class="py function">
 <dt class="sig sig-object py" id="polaris.tasks.ocean.analysis.sim_files.expand_template">
-<span class="sig-prename descclassname"><span class="pre">polaris.tasks.ocean.analysis.sim_files.</span></span><span class="sig-name descname"><span class="pre">expand_template</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">template</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">start_year</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">end_year</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">simulation_path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">month_offset</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polaris/tasks/ocean/analysis/sim_files.html#expand_template"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polaris.tasks.ocean.analysis.sim_files.expand_template" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">polaris.tasks.ocean.analysis.sim_files.</span></span><span class="sig-name descname"><span class="pre">expand_template</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">template</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">start_year</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">end_year</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">simulation_paths</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">month_offset</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polaris/tasks/ocean/analysis/sim_files.html#expand_template"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polaris.tasks.ocean.analysis.sim_files.expand_template" title="Link to this definition"></a></dt>
 <dd><p>Expand a file-name template over a range of years</p>
 <p><code class="docutils literal notranslate"><span class="pre">$Y</span></code> is replaced by the four-digit year and <code class="docutils literal notranslate"><span class="pre">$M</span></code> by the two-digit
 month.  A template with no <code class="docutils literal notranslate"><span class="pre">$M</span></code> gives one file per year and a template
 with neither gives a single file, which is the case for the analysis
 output Omega writes to one file for a whole run.</p>
+<p>A relative template is looked for in each of <code class="docutils literal notranslate"><span class="pre">simulation_paths</span></code> in
+turn, since the output of a run in progress is partly archived and
+partly still in the run directory.  A file named for a month is taken
+from the first directory that has it.  A file covering a year or the
+whole run is taken from every directory that has it, in the order of
+<code class="docutils literal notranslate"><span class="pre">simulation_paths</span></code>: a restart part way through the year leaves the
+months before it in a file of the same name that the archiving moved
+away, so each copy holds only part of the year.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>template</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – The file-name template, absolute or relative to <code class="docutils literal notranslate"><span class="pre">simulation_path</span></code></p></li>
+<li><p><strong>template</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – The file-name template, absolute or relative to
+<code class="docutils literal notranslate"><span class="pre">simulation_paths</span></code></p></li>
 <li><p><strong>start_year</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – The first year to expand over, inclusive</p></li>
 <li><p><strong>end_year</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – The last year to expand over, inclusive</p></li>
-<li><p><strong>simulation_path</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – The directory a relative template is resolved against</p></li>
+<li><p><strong>simulation_paths</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – The directories a relative template is looked for in, in order</p></li>
 <li><p><strong>month_offset</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><em>optional</em>) – The number of months after the one a file covers that it is named
 for.  Omega names a monthly mean for the instant it was finalized,
 the start of the following month (E3SM-Project/Omega#554), so the
@@ -168,7 +177,9 @@ mean for January of year 1 is in the file named <code class="docutils literal no
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p><strong>sim_files</strong> (<em>list of SimFile</em>) – The expanded files, in chronological order</p>
+<dd class="field-even"><p><strong>sim_files</strong> (<em>list of SimFile</em>) – The expanded files, in chronological order.  A file that is in none
+of the directories is given in the first, so that it is reported as
+missing there.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -180,7 +191,7 @@ mean for January of year 1 is in the file named <code class="docutils literal no
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
         <a href="polaris.tasks.ocean.analysis.sim_files.read_omega_config.html" class="btn btn-neutral float-left" title="polaris.tasks.ocean.analysis.sim_files.read_omega_config" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="polaris.tasks.ocean.analysis.sim_files.check_files_exist.html" class="btn btn-neutral float-right" title="polaris.tasks.ocean.analysis.sim_files.check_files_exist" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="polaris.tasks.ocean.analysis.sim_files.find_file.html" class="btn btn-neutral float-right" title="polaris.tasks.ocean.analysis.sim_files.find_file" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>

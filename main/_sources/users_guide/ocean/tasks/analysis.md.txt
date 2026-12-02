@@ -74,9 +74,16 @@ A few further options in `[ocean_analysis]` are worth knowing about, though
 most simulations need none of them:
 
 `simulation_path`
-: The directory that relative file names in the Omega configuration are
-  resolved against.  Defaults to the directory containing that file, which is
-  the run directory.  Set it if the output has moved since the run.
+: The directories that relative file names in the Omega configuration are
+  looked for in, separated by commas and searched in order.  Defaults to the
+  directory containing that file, which is the run directory.  Set it if the
+  output has moved since the run.  For a run in progress whose output is
+  partly short-term archived, list both, archive first:
+  `<case>/archive/ocn/hist, <case>/run`.  A monthly file is read from the
+  first directory that has it.  A yearly file is read from every directory
+  that has it, since a restart part way through a year leaves the months
+  before it in the archive and the rest in the run directory under the same
+  name.
 
 `mesh_filename`, `vert_coord_filename`
 : The horizontal mesh and vertical-coordinate files, absolute or relative to
@@ -84,9 +91,9 @@ most simulations need none of them:
   Set one if it has moved.
 
 `output_path`
-: Where plots are published for browsing.  Defaults to
-  `<work_dir>/analysis_output`.  Point it somewhere web-servable to share the
-  results.
+: Where plots are published for browsing, each analysis in a directory of its
+  own named for its ranges.  Defaults to `<work_dir>/analysis_output`.  Point
+  it somewhere web-servable to share the results.
 
 `copy_netcdf`
 : Whether to publish the netCDF file behind each plot alongside it.  Defaults
@@ -149,21 +156,26 @@ The range in each path is the zero-padded first and last year, matching the
 convention `ncclimo` uses in its own file names.
 
 The **staging tree** under `output_path` is where results are published for
-browsing.  It is shallow, with descriptive file names that carry the product,
-the field, the season, the vertical reduction and the range, so that it is
-easy to archive, to serve and to search:
+browsing.  Each analysis --- one time-series range and one climatology range
+--- is published into a directory of its own, named the way zppy names the
+output of MPAS-Analysis.  Within it, the tree is shallow, with descriptive file
+names that carry the product, the field, the season, the vertical reduction
+and the range, so that it is easy to archive, to serve and to search:
 
 ```none
 <output_path>/
-├── index.html                                      (the gallery groups)
-├── manifest.json                                   (what was published)
-├── galleries/
-│   └── climatology_maps_temperature_0021-0040.html
-├── plots/
-│   ├── climatology_maps_temperature_ANN_-100m_0021-0040.png
-│   └── climatology_maps_temperature_ANN_-100m_0021-0040.nc  (if copy_netcdf)
-└── thumbnails/
-    └── climatology_maps_temperature_ANN_-100m_0021-0040.jpg
+├── ts_0001-0060_climo_0021-0040/
+│   ├── index.html                                  (the gallery groups)
+│   ├── manifest.json                               (what was published)
+│   ├── galleries/
+│   │   └── climatology_maps_temperature_0021-0040.html
+│   ├── plots/
+│   │   ├── climatology_maps_temperature_ANN_-100m_0021-0040.png
+│   │   └── climatology_maps_temperature_ANN_-100m_0021-0040.nc  (if copy_netcdf)
+│   └── thumbnails/
+│       └── climatology_maps_temperature_ANN_-100m_0021-0040.jpg
+└── ts_0001-0080_climo_0041-0060/
+    └── ...
 ```
 
 `output_path` defaults to `analysis_output` at the root of the work
@@ -173,8 +185,11 @@ shared.
 The plots, and the netCDF files if `copy_netcdf` is set, are **copies** of
 the files in the step that made them, so a web server can serve the staging
 tree without being able to read the work directory.  Running `publish` again
-copies only what has changed.  The netCDF files stay in the work directory
-either way.
+copies only what has changed, and removes from that analysis's directory
+anything it no longer publishes.  The netCDF files stay in the work directory
+either way.  Everything `publish` writes is made readable by everyone, as are
+any directories it creates on the way to `output_path`, so that a web portal
+can serve it.
 
 (ocean-analysis-gallery)=
 
@@ -222,8 +237,8 @@ for, and a browser fetches only the ones that have been scrolled to.
 
 Publishing again is cheap and safe.  A thumbnail is regenerated only when it
 is missing or older than its plot, so adding one product to an analysis costs
-one thumbnail rather than all of them, and results from different ranges
-coexist because the range is in every published name.
+one thumbnail rather than all of them.  An analysis of other ranges publishes
+into a directory of its own, so it never touches an earlier gallery.
 
 A step that ran but made no products publishes nothing, and that is not an
 error: every step that publishes leaves a manifest, with nothing in it when it
@@ -243,9 +258,10 @@ what makes re-analysis behave sensibly:
 - **An unchanged range recomputes nothing.**  Those directories are already
   complete.
 - **An earlier range's results survive.**  Two ranges never share a directory,
-  so analyzing years 21--40 leaves the results for years 1--20 in place.  This
-  also makes it impossible to get a plot labelled with one range whose
-  contents came from another.
+  so analyzing years 21--40 leaves the results for years 1--20 in place, in
+  the work directory and in the published galleries.  This also makes it
+  impossible to get a plot labelled with one range whose contents came from
+  another.
 - **An overlapping range inherits rather than recomputes.**  The products that
   reduce the simulation month by month -- ocean heat content so far -- cache
   each month they reduce, and a later range reads the months an earlier one
@@ -267,10 +283,11 @@ deliberately narrow:
   run is not picked up.  The exception is the step's own directory: a run that
   was interrupted picks up where it left off when it is re-run.
 - Only caches carrying the same **provenance stamp** are: the simulation's
-  Omega configuration and output directory, the mesh, the config options and
-  constants that decide the numbers -- the elevation ranges and the specific
-  heat capacity for heat content -- and a version number for the code that
-  computed them.
+  Omega configuration, the mesh, the config options and constants that decide
+  the numbers -- the elevation ranges and the specific heat capacity for heat
+  content -- and a version number for the code that computed them.  The
+  directories the output is read from are not part of it, so a cache is still
+  inherited after the short-term archiving has moved the months it reduced.
   The path says nothing about which simulation was analyzed, so the stamp is
   what keeps a work directory pointed at a second simulation from mixing the
   two.

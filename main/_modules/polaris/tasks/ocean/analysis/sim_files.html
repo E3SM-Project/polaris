@@ -584,7 +584,7 @@ window.runMermaid = runMermaid;</script>
 <div class="viewcode-block" id="expand_template">
 <a class="viewcode-back" href="../../../../../developers_guide/ocean/generated/polaris.tasks.ocean.analysis.sim_files.expand_template.html#polaris.tasks.ocean.analysis.sim_files.expand_template">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">expand_template</span><span class="p">(</span>
-    <span class="n">template</span><span class="p">,</span> <span class="n">start_year</span><span class="p">,</span> <span class="n">end_year</span><span class="p">,</span> <span class="n">simulation_path</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">month_offset</span><span class="o">=</span><span class="mi">0</span>
+    <span class="n">template</span><span class="p">,</span> <span class="n">start_year</span><span class="p">,</span> <span class="n">end_year</span><span class="p">,</span> <span class="n">simulation_paths</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">month_offset</span><span class="o">=</span><span class="mi">0</span>
 <span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Expand a file-name template over a range of years</span>
@@ -594,10 +594,20 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    with neither gives a single file, which is the case for the analysis</span>
 <span class="sd">    output Omega writes to one file for a whole run.</span>
 
+<span class="sd">    A relative template is looked for in each of ``simulation_paths`` in</span>
+<span class="sd">    turn, since the output of a run in progress is partly archived and</span>
+<span class="sd">    partly still in the run directory.  A file named for a month is taken</span>
+<span class="sd">    from the first directory that has it.  A file covering a year or the</span>
+<span class="sd">    whole run is taken from every directory that has it, in the order of</span>
+<span class="sd">    ``simulation_paths``: a restart part way through the year leaves the</span>
+<span class="sd">    months before it in a file of the same name that the archiving moved</span>
+<span class="sd">    away, so each copy holds only part of the year.</span>
+
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    template : str</span>
-<span class="sd">        The file-name template, absolute or relative to ``simulation_path``</span>
+<span class="sd">        The file-name template, absolute or relative to</span>
+<span class="sd">        ``simulation_paths``</span>
 
 <span class="sd">    start_year : int</span>
 <span class="sd">        The first year to expand over, inclusive</span>
@@ -605,8 +615,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    end_year : int</span>
 <span class="sd">        The last year to expand over, inclusive</span>
 
-<span class="sd">    simulation_path : str, optional</span>
-<span class="sd">        The directory a relative template is resolved against</span>
+<span class="sd">    simulation_paths : str or list of str, optional</span>
+<span class="sd">        The directories a relative template is looked for in, in order</span>
 
 <span class="sd">    month_offset : int, optional</span>
 <span class="sd">        The number of months after the one a file covers that it is named</span>
@@ -618,18 +628,18 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    sim_files : list of SimFile</span>
-<span class="sd">        The expanded files, in chronological order</span>
+<span class="sd">        The expanded files, in chronological order.  A file that is in none</span>
+<span class="sd">        of the directories is given in the first, so that it is reported as</span>
+<span class="sd">        missing there.</span>
 <span class="sd">    """</span>
     <span class="n">_check_template</span><span class="p">(</span><span class="n">template</span><span class="p">)</span>
 
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isabs</span><span class="p">(</span><span class="n">template</span><span class="p">):</span>
-        <span class="k">if</span> <span class="n">simulation_path</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s1">'The file-name template "</span><span class="si">{</span><span class="n">template</span><span class="si">}</span><span class="s1">" is relative but no '</span>
-                <span class="sa">f</span><span class="s1">'simulation_path was given to resolve it against.'</span>
-            <span class="p">)</span>
-        <span class="n">template</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">simulation_path</span><span class="p">,</span> <span class="n">template</span><span class="p">)</span>
-    <span class="n">template</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="n">template</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isabs</span><span class="p">(</span><span class="n">template</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">simulation_paths</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s1">'The file-name template "</span><span class="si">{</span><span class="n">template</span><span class="si">}</span><span class="s1">" is relative but no '</span>
+            <span class="sa">f</span><span class="s1">'simulation_path was given to resolve it against.'</span>
+        <span class="p">)</span>
+    <span class="n">directories</span> <span class="o">=</span> <span class="n">_search_directories</span><span class="p">(</span><span class="n">template</span><span class="p">,</span> <span class="n">simulation_paths</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">start_year</span> <span class="o">&gt;</span> <span class="n">end_year</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
@@ -642,29 +652,57 @@ window.runMermaid = runMermaid;</script>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">has_year</span><span class="p">:</span>
         <span class="c1"># a template with no date in it describes a single file covering the</span>
         <span class="c1"># whole run</span>
-        <span class="k">return</span> <span class="p">[</span><span class="n">SimFile</span><span class="p">(</span><span class="n">path</span><span class="o">=</span><span class="n">template</span><span class="p">,</span> <span class="n">year</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">month</span><span class="o">=</span><span class="kc">None</span><span class="p">)]</span>
+        <span class="k">return</span> <span class="n">_locate</span><span class="p">(</span><span class="n">template</span><span class="p">,</span> <span class="n">directories</span><span class="p">,</span> <span class="n">year</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">month</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 
     <span class="n">sim_files</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="k">for</span> <span class="n">year</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">start_year</span><span class="p">,</span> <span class="n">end_year</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">has_month</span><span class="p">:</span>
-            <span class="n">path</span> <span class="o">=</span> <span class="n">template</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'$Y'</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">year</span><span class="si">:</span><span class="s1">04d</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
-            <span class="n">sim_files</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">SimFile</span><span class="p">(</span><span class="n">path</span><span class="o">=</span><span class="n">path</span><span class="p">,</span> <span class="n">year</span><span class="o">=</span><span class="n">year</span><span class="p">,</span> <span class="n">month</span><span class="o">=</span><span class="kc">None</span><span class="p">))</span>
+            <span class="n">name</span> <span class="o">=</span> <span class="n">template</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'$Y'</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">year</span><span class="si">:</span><span class="s1">04d</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+            <span class="n">sim_files</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">_locate</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">directories</span><span class="p">,</span> <span class="n">year</span><span class="o">=</span><span class="n">year</span><span class="p">,</span> <span class="n">month</span><span class="o">=</span><span class="kc">None</span><span class="p">))</span>
             <span class="k">continue</span>
         <span class="k">for</span> <span class="n">month</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">13</span><span class="p">):</span>
             <span class="n">named_year</span><span class="p">,</span> <span class="n">named_month</span> <span class="o">=</span> <span class="n">_shift_month</span><span class="p">(</span><span class="n">year</span><span class="p">,</span> <span class="n">month</span><span class="p">,</span> <span class="n">month_offset</span><span class="p">)</span>
-            <span class="n">path</span> <span class="o">=</span> <span class="n">template</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'$Y'</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">named_year</span><span class="si">:</span><span class="s1">04d</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span>
+            <span class="n">name</span> <span class="o">=</span> <span class="n">template</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'$Y'</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">named_year</span><span class="si">:</span><span class="s1">04d</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span>
                 <span class="s1">'$M'</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">named_month</span><span class="si">:</span><span class="s1">02d</span><span class="si">}</span><span class="s1">'</span>
             <span class="p">)</span>
-            <span class="n">sim_files</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">SimFile</span><span class="p">(</span><span class="n">path</span><span class="o">=</span><span class="n">path</span><span class="p">,</span> <span class="n">year</span><span class="o">=</span><span class="n">year</span><span class="p">,</span> <span class="n">month</span><span class="o">=</span><span class="n">month</span><span class="p">))</span>
+            <span class="n">sim_files</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span>
+                <span class="n">_locate</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">directories</span><span class="p">,</span> <span class="n">year</span><span class="o">=</span><span class="n">year</span><span class="p">,</span> <span class="n">month</span><span class="o">=</span><span class="n">month</span><span class="p">)</span>
+            <span class="p">)</span>
 
     <span class="k">return</span> <span class="n">sim_files</span></div>
+
+
+
+<div class="viewcode-block" id="find_file">
+<a class="viewcode-back" href="../../../../../developers_guide/ocean/generated/polaris.tasks.ocean.analysis.sim_files.find_file.html#polaris.tasks.ocean.analysis.sim_files.find_file">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">find_file</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="n">simulation_paths</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Find a single file in the first of the simulation's directories that has</span>
+<span class="sd">    it</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    filename : str</span>
+<span class="sd">        The file name, absolute or relative to ``simulation_paths``</span>
+
+<span class="sd">    simulation_paths : str or list of str</span>
+<span class="sd">        The directories a relative name is looked for in, in order</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    path : str</span>
+<span class="sd">        The absolute path to the file, or to where it would be in the first</span>
+<span class="sd">        directory if it is in none of them</span>
+<span class="sd">    """</span>
+    <span class="n">directories</span> <span class="o">=</span> <span class="n">_search_directories</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="n">simulation_paths</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">_locate</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="n">directories</span><span class="p">,</span> <span class="n">year</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">month</span><span class="o">=</span><span class="kc">None</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">path</span></div>
 
 
 
 <div class="viewcode-block" id="check_files_exist">
 <a class="viewcode-back" href="../../../../../developers_guide/ocean/generated/polaris.tasks.ocean.analysis.sim_files.check_files_exist.html#polaris.tasks.ocean.analysis.sim_files.check_files_exist">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">check_files_exist</span><span class="p">(</span>
-    <span class="n">sim_files</span><span class="p">,</span> <span class="n">description</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">template</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">simulation_path</span><span class="o">=</span><span class="kc">None</span>
+    <span class="n">sim_files</span><span class="p">,</span> <span class="n">description</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">template</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">simulation_paths</span><span class="o">=</span><span class="kc">None</span>
 <span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Check that every expanded file exists, reporting the missing years and</span>
@@ -689,8 +727,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        says which years the simulation did write, which is usually the</span>
 <span class="sd">        answer the reader wants.</span>
 
-<span class="sd">    simulation_path : str, optional</span>
-<span class="sd">        The directory a relative template is resolved against</span>
+<span class="sd">    simulation_paths : str or list of str, optional</span>
+<span class="sd">        The directories a relative template is looked for in</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
@@ -706,7 +744,7 @@ window.runMermaid = runMermaid;</script>
     <span class="p">]</span>
     <span class="n">lines</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">_describe_missing</span><span class="p">(</span><span class="n">missing</span><span class="p">))</span>
     <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s1">'They are named by </span><span class="si">{</span><span class="n">source</span><span class="si">}</span><span class="s1">.'</span><span class="p">)</span>
-    <span class="n">available</span> <span class="o">=</span> <span class="n">_years_available</span><span class="p">(</span><span class="n">template</span><span class="p">,</span> <span class="n">simulation_path</span><span class="p">)</span>
+    <span class="n">available</span> <span class="o">=</span> <span class="n">_years_available</span><span class="p">(</span><span class="n">template</span><span class="p">,</span> <span class="n">simulation_paths</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">available</span><span class="p">:</span>
         <span class="n">first</span><span class="p">,</span> <span class="n">last</span> <span class="o">=</span> <span class="n">available</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">available</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
         <span class="n">gaps</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">available</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">last</span> <span class="o">-</span> <span class="n">first</span> <span class="o">+</span> <span class="mi">1</span>
@@ -785,7 +823,7 @@ window.runMermaid = runMermaid;</script>
 
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_years_available</span><span class="p">(</span><span class="n">template</span><span class="p">,</span> <span class="n">simulation_path</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_years_available</span><span class="p">(</span><span class="n">template</span><span class="p">,</span> <span class="n">simulation_paths</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Find the years the simulation actually wrote, for the error message</span>
 
@@ -797,18 +835,51 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="n">template</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="s1">'$Y'</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">template</span><span class="p">:</span>
         <span class="k">return</span> <span class="p">[]</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isabs</span><span class="p">(</span><span class="n">template</span><span class="p">)</span> <span class="ow">and</span> <span class="n">simulation_path</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">template</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">simulation_path</span><span class="p">,</span> <span class="n">template</span><span class="p">)</span>
-    <span class="n">pattern</span> <span class="o">=</span> <span class="n">template</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'$Y'</span><span class="p">,</span> <span class="s1">'[0-9]'</span> <span class="o">*</span> <span class="mi">4</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'$M'</span><span class="p">,</span> <span class="s1">'[0-9]'</span> <span class="o">*</span> <span class="mi">2</span><span class="p">)</span>
-    <span class="n">matcher</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">escape</span><span class="p">(</span><span class="n">template</span><span class="p">)</span>
-    <span class="n">matcher</span> <span class="o">=</span> <span class="n">matcher</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">re</span><span class="o">.</span><span class="n">escape</span><span class="p">(</span><span class="s1">'$Y'</span><span class="p">),</span> <span class="sa">r</span><span class="s1">'(?P&lt;year&gt;[0-9]</span><span class="si">{4}</span><span class="s1">)'</span><span class="p">)</span>
-    <span class="n">matcher</span> <span class="o">=</span> <span class="n">matcher</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">re</span><span class="o">.</span><span class="n">escape</span><span class="p">(</span><span class="s1">'$M'</span><span class="p">),</span> <span class="sa">r</span><span class="s1">'[0-9]</span><span class="si">{2}</span><span class="s1">'</span><span class="p">)</span>
     <span class="n">years</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
-    <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">glob</span><span class="p">(</span><span class="n">pattern</span><span class="p">):</span>
-        <span class="n">found</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="n">matcher</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">found</span><span class="p">:</span>
-            <span class="n">years</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">found</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="s1">'year'</span><span class="p">)))</span>
+    <span class="k">for</span> <span class="n">directory</span> <span class="ow">in</span> <span class="n">_search_directories</span><span class="p">(</span><span class="n">template</span><span class="p">,</span> <span class="n">simulation_paths</span><span class="p">):</span>
+        <span class="n">full</span> <span class="o">=</span> <span class="n">template</span>
+        <span class="k">if</span> <span class="n">directory</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">full</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">directory</span><span class="p">,</span> <span class="n">template</span><span class="p">)</span>
+        <span class="n">pattern</span> <span class="o">=</span> <span class="n">full</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'$Y'</span><span class="p">,</span> <span class="s1">'[0-9]'</span> <span class="o">*</span> <span class="mi">4</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'$M'</span><span class="p">,</span> <span class="s1">'[0-9]'</span> <span class="o">*</span> <span class="mi">2</span><span class="p">)</span>
+        <span class="n">matcher</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">escape</span><span class="p">(</span><span class="n">full</span><span class="p">)</span>
+        <span class="n">matcher</span> <span class="o">=</span> <span class="n">matcher</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">re</span><span class="o">.</span><span class="n">escape</span><span class="p">(</span><span class="s1">'$Y'</span><span class="p">),</span> <span class="sa">r</span><span class="s1">'(?P&lt;year&gt;[0-9]</span><span class="si">{4}</span><span class="s1">)'</span><span class="p">)</span>
+        <span class="n">matcher</span> <span class="o">=</span> <span class="n">matcher</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">re</span><span class="o">.</span><span class="n">escape</span><span class="p">(</span><span class="s1">'$M'</span><span class="p">),</span> <span class="sa">r</span><span class="s1">'[0-9]</span><span class="si">{2}</span><span class="s1">'</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">glob</span><span class="p">(</span><span class="n">pattern</span><span class="p">):</span>
+            <span class="n">found</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="n">matcher</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">found</span><span class="p">:</span>
+                <span class="n">years</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">found</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="s1">'year'</span><span class="p">)))</span>
     <span class="k">return</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">years</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_search_directories</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="n">simulation_paths</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    The directories a file name is looked for in: none for an absolute</span>
+<span class="sd">    name, and otherwise each of the simulation's directories in order</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isabs</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">simulation_paths</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">[</span><span class="kc">None</span><span class="p">]</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">simulation_paths</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="n">simulation_paths</span> <span class="o">=</span> <span class="p">[</span><span class="n">simulation_paths</span><span class="p">]</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">simulation_paths</span><span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_locate</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">directories</span><span class="p">,</span> <span class="n">year</span><span class="p">,</span> <span class="n">month</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Find a file in the directories it may be in: only the first copy of a</span>
+<span class="sd">    file named for a month, and every copy of any other</span>
+<span class="sd">    """</span>
+    <span class="n">candidates</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span>
+            <span class="n">name</span> <span class="k">if</span> <span class="n">directory</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">directory</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
+        <span class="p">)</span>
+        <span class="k">for</span> <span class="n">directory</span> <span class="ow">in</span> <span class="n">directories</span>
+    <span class="p">]</span>
+    <span class="n">found</span> <span class="o">=</span> <span class="p">[</span><span class="n">path</span> <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">candidates</span> <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">path</span><span class="p">)]</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">found</span><span class="p">:</span>
+        <span class="n">found</span> <span class="o">=</span> <span class="n">candidates</span><span class="p">[:</span><span class="mi">1</span><span class="p">]</span>
+    <span class="k">elif</span> <span class="n">month</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">found</span> <span class="o">=</span> <span class="n">found</span><span class="p">[:</span><span class="mi">1</span><span class="p">]</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">SimFile</span><span class="p">(</span><span class="n">path</span><span class="o">=</span><span class="n">path</span><span class="p">,</span> <span class="n">year</span><span class="o">=</span><span class="n">year</span><span class="p">,</span> <span class="n">month</span><span class="o">=</span><span class="n">month</span><span class="p">)</span> <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">found</span><span class="p">]</span>
 
 
 <div class="viewcode-block" id="AnalysisStream">
@@ -1071,11 +1142,11 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    omega_config : OmegaConfig</span>
 <span class="sd">        The simulation's Omega configuration</span>
 
-<span class="sd">    simulation_path : str</span>
-<span class="sd">        The directory that relative file names are resolved against</span>
+<span class="sd">    simulation_paths : list of str</span>
+<span class="sd">        The directories relative file names are looked for in, in order</span>
 
 <span class="sd">    simulation_path_source : str</span>
-<span class="sd">        Where ``simulation_path`` came from, for reporting</span>
+<span class="sd">        Where ``simulation_paths`` came from, for reporting</span>
 
 <span class="sd">    simulation_name : str</span>
 <span class="sd">        A short name for the simulation, used in plot titles and file names</span>
@@ -1112,7 +1183,7 @@ window.runMermaid = runMermaid;</script>
                 <span class="s1">'Omega run always writes one.'</span>
             <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">omega_config</span> <span class="o">=</span> <span class="n">read_omega_config</span><span class="p">(</span><span class="n">omega_config_filename</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">simulation_path</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resolve_simulation_path</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">simulation_paths</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resolve_simulation_paths</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">simulation_name</span> <span class="o">=</span> <span class="n">section</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'simulation_name'</span><span class="p">)</span></div>
 
 
@@ -1326,18 +1397,18 @@ window.runMermaid = runMermaid;</script>
         <span class="n">streams</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">omega_config</span><span class="o">.</span><span class="n">analysis_streams</span><span class="p">(</span><span class="n">MOC_GROUP_NAME</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">_preferred_analysis_stream</span><span class="p">(</span><span class="n">streams</span><span class="p">)</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_resolve_simulation_path</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""Get the directory that relative file names are resolved against"""</span>
-        <span class="n">simulation_path</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_resolve_simulation_paths</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Get the directories relative file names are looked for in"""</span>
+        <span class="n">simulation_paths</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">getlist</span><span class="p">(</span>
             <span class="s1">'ocean_analysis'</span><span class="p">,</span> <span class="s1">'simulation_path'</span>
-        <span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-        <span class="k">if</span> <span class="n">simulation_path</span><span class="p">:</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">simulation_paths</span><span class="p">:</span>
             <span class="n">source</span> <span class="o">=</span> <span class="s1">'[ocean_analysis] simulation_path'</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="n">simulation_path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">omega_config</span><span class="o">.</span><span class="n">filename</span><span class="p">)</span>
+            <span class="n">simulation_paths</span> <span class="o">=</span> <span class="p">[</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">omega_config</span><span class="o">.</span><span class="n">filename</span><span class="p">)]</span>
             <span class="n">source</span> <span class="o">=</span> <span class="s1">'the directory of the Omega configuration file'</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">simulation_path_source</span> <span class="o">=</span> <span class="n">source</span>
-        <span class="k">return</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="n">simulation_path</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">[</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">simulation_paths</span><span class="p">]</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_resolve_stream_path</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">option_name</span><span class="p">,</span> <span class="n">stream_name</span><span class="p">,</span> <span class="n">description</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
@@ -1438,7 +1509,7 @@ window.runMermaid = runMermaid;</script>
             <span class="n">template</span><span class="o">=</span><span class="n">template</span><span class="p">,</span>
             <span class="n">start_year</span><span class="o">=</span><span class="n">start_year</span><span class="p">,</span>
             <span class="n">end_year</span><span class="o">=</span><span class="n">end_year</span><span class="p">,</span>
-            <span class="n">simulation_path</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">simulation_path</span><span class="p">,</span>
+            <span class="n">simulation_paths</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">simulation_paths</span><span class="p">,</span>
             <span class="n">month_offset</span><span class="o">=</span><span class="n">month_offset</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="n">check_files_exist</span><span class="p">(</span>
@@ -1446,15 +1517,13 @@ window.runMermaid = runMermaid;</script>
             <span class="n">description</span><span class="o">=</span><span class="n">description</span><span class="p">,</span>
             <span class="n">source</span><span class="o">=</span><span class="n">source</span><span class="p">,</span>
             <span class="n">template</span><span class="o">=</span><span class="n">template</span><span class="p">,</span>
-            <span class="n">simulation_path</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">simulation_path</span><span class="p">,</span>
+            <span class="n">simulation_paths</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">simulation_paths</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="k">return</span> <span class="n">sim_files</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_absolute</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""Resolve a file name against the simulation path"""</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isabs</span><span class="p">(</span><span class="n">filename</span><span class="p">):</span>
-            <span class="n">filename</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">simulation_path</span><span class="p">,</span> <span class="n">filename</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span></div>
+<span class="w">        </span><span class="sd">"""Find a file in the first of the simulation's directories"""</span>
+        <span class="k">return</span> <span class="n">find_file</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">simulation_paths</span><span class="p">)</span></div>
 
 
 

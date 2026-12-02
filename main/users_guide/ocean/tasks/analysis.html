@@ -225,17 +225,24 @@ the other.</p>
 <p>A few further options in <code class="docutils literal notranslate"><span class="pre">[ocean_analysis]</span></code> are worth knowing about, though
 most simulations need none of them:</p>
 <dl class="simple myst">
-<dt><code class="docutils literal notranslate"><span class="pre">simulation_path</span></code></dt><dd><p>The directory that relative file names in the Omega configuration are
-resolved against.  Defaults to the directory containing that file, which is
-the run directory.  Set it if the output has moved since the run.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">simulation_path</span></code></dt><dd><p>The directories that relative file names in the Omega configuration are
+looked for in, separated by commas and searched in order.  Defaults to the
+directory containing that file, which is the run directory.  Set it if the
+output has moved since the run.  For a run in progress whose output is
+partly short-term archived, list both, archive first:
+<code class="docutils literal notranslate"><span class="pre">&lt;case&gt;/archive/ocn/hist,</span> <span class="pre">&lt;case&gt;/run</span></code>.  A monthly file is read from the
+first directory that has it.  A yearly file is read from every directory
+that has it, since a restart part way through a year leaves the months
+before it in the archive and the rest in the run directory under the same
+name.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">mesh_filename</span></code>, <code class="docutils literal notranslate"><span class="pre">vert_coord_filename</span></code></dt><dd><p>The horizontal mesh and vertical-coordinate files, absolute or relative to
 <code class="docutils literal notranslate"><span class="pre">simulation_path</span></code>.  Each defaults to the file the Omega configuration names.
 Set one if it has moved.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">output_path</span></code></dt><dd><p>Where plots are published for browsing.  Defaults to
-<code class="docutils literal notranslate"><span class="pre">&lt;work_dir&gt;/analysis_output</span></code>.  Point it somewhere web-servable to share the
-results.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">output_path</span></code></dt><dd><p>Where plots are published for browsing, each analysis in a directory of its
+own named for its ranges.  Defaults to <code class="docutils literal notranslate"><span class="pre">&lt;work_dir&gt;/analysis_output</span></code>.  Point
+it somewhere web-servable to share the results.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">copy_netcdf</span></code></dt><dd><p>Whether to publish the netCDF file behind each plot alongside it.  Defaults
 to <code class="docutils literal notranslate"><span class="pre">False</span></code>, since on a large mesh these files can be most of the size of the
@@ -291,19 +298,24 @@ third level only for the one product that is chunked by field group:</p>
 <p>The range in each path is the zero-padded first and last year, matching the
 convention <code class="docutils literal notranslate"><span class="pre">ncclimo</span></code> uses in its own file names.</p>
 <p>The <strong>staging tree</strong> under <code class="docutils literal notranslate"><span class="pre">output_path</span></code> is where results are published for
-browsing.  It is shallow, with descriptive file names that carry the product,
-the field, the season, the vertical reduction and the range, so that it is
-easy to archive, to serve and to search:</p>
+browsing.  Each analysis — one time-series range and one climatology range
+— is published into a directory of its own, named the way zppy names the
+output of MPAS-Analysis.  Within it, the tree is shallow, with descriptive file
+names that carry the product, the field, the season, the vertical reduction
+and the range, so that it is easy to archive, to serve and to search:</p>
 <div class="highlight-none notranslate"><div class="highlight"><pre><span></span>&lt;output_path&gt;/
-├── index.html                                      (the gallery groups)
-├── manifest.json                                   (what was published)
-├── galleries/
-│   └── climatology_maps_temperature_0021-0040.html
-├── plots/
-│   ├── climatology_maps_temperature_ANN_-100m_0021-0040.png
-│   └── climatology_maps_temperature_ANN_-100m_0021-0040.nc  (if copy_netcdf)
-└── thumbnails/
-    └── climatology_maps_temperature_ANN_-100m_0021-0040.jpg
+├── ts_0001-0060_climo_0021-0040/
+│   ├── index.html                                  (the gallery groups)
+│   ├── manifest.json                               (what was published)
+│   ├── galleries/
+│   │   └── climatology_maps_temperature_0021-0040.html
+│   ├── plots/
+│   │   ├── climatology_maps_temperature_ANN_-100m_0021-0040.png
+│   │   └── climatology_maps_temperature_ANN_-100m_0021-0040.nc  (if copy_netcdf)
+│   └── thumbnails/
+│       └── climatology_maps_temperature_ANN_-100m_0021-0040.jpg
+└── ts_0001-0080_climo_0041-0060/
+    └── ...
 </pre></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">output_path</span></code> defaults to <code class="docutils literal notranslate"><span class="pre">analysis_output</span></code> at the root of the work
@@ -312,8 +324,11 @@ shared.</p>
 <p>The plots, and the netCDF files if <code class="docutils literal notranslate"><span class="pre">copy_netcdf</span></code> is set, are <strong>copies</strong> of
 the files in the step that made them, so a web server can serve the staging
 tree without being able to read the work directory.  Running <code class="docutils literal notranslate"><span class="pre">publish</span></code> again
-copies only what has changed.  The netCDF files stay in the work directory
-either way.</p>
+copies only what has changed, and removes from that analysis’s directory
+anything it no longer publishes.  The netCDF files stay in the work directory
+either way.  Everything <code class="docutils literal notranslate"><span class="pre">publish</span></code> writes is made readable by everyone, as are
+any directories it creates on the way to <code class="docutils literal notranslate"><span class="pre">output_path</span></code>, so that a web portal
+can serve it.</p>
 </section>
 <section id="ocean-analysis-gallery">
 <span id="the-published-gallery"></span><h2>the published gallery<a class="headerlink" href="#ocean-analysis-gallery" title="Link to this heading"></a></h2>
@@ -354,8 +369,8 @@ fetches, they are tens to a hundred times smaller than the plots they stand
 for, and a browser fetches only the ones that have been scrolled to.</p>
 <p>Publishing again is cheap and safe.  A thumbnail is regenerated only when it
 is missing or older than its plot, so adding one product to an analysis costs
-one thumbnail rather than all of them, and results from different ranges
-coexist because the range is in every published name.</p>
+one thumbnail rather than all of them.  An analysis of other ranges publishes
+into a directory of its own, so it never touches an earlier gallery.</p>
 <p>A step that ran but made no products publishes nothing, and that is not an
 error: every step that publishes leaves a manifest, with nothing in it when it
 made nothing, and the gallery simply has nothing from that step in it.  The
@@ -374,9 +389,10 @@ run, so they run.  Nothing has to be deleted and no flag has to be passed.</p></
 <li><p><strong>An unchanged range recomputes nothing.</strong>  Those directories are already
 complete.</p></li>
 <li><p><strong>An earlier range’s results survive.</strong>  Two ranges never share a directory,
-so analyzing years 21–40 leaves the results for years 1–20 in place.  This
-also makes it impossible to get a plot labelled with one range whose
-contents came from another.</p></li>
+so analyzing years 21–40 leaves the results for years 1–20 in place, in
+the work directory and in the published galleries.  This also makes it
+impossible to get a plot labelled with one range whose contents came from
+another.</p></li>
 <li><p><strong>An overlapping range inherits rather than recomputes.</strong>  The products that
 reduce the simulation month by month – ocean heat content so far – cache
 each month they reduce, and a later range reads the months an earlier one
@@ -396,10 +412,11 @@ looked at – sibling ranges of that product, and nothing else.</p></li>
 run is not picked up.  The exception is the step’s own directory: a run that
 was interrupted picks up where it left off when it is re-run.</p></li>
 <li><p>Only caches carrying the same <strong>provenance stamp</strong> are: the simulation’s
-Omega configuration and output directory, the mesh, the config options and
-constants that decide the numbers – the elevation ranges and the specific
-heat capacity for heat content – and a version number for the code that
-computed them.
+Omega configuration, the mesh, the config options and constants that decide
+the numbers – the elevation ranges and the specific heat capacity for heat
+content – and a version number for the code that computed them.  The
+directories the output is read from are not part of it, so a cache is still
+inherited after the short-term archiving has moved the months it reduced.
 The path says nothing about which simulation was analyzed, so the stamp is
 what keeps a work directory pointed at a second simulation from mixing the
 two.</p></li>

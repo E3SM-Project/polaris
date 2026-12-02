@@ -149,6 +149,9 @@
 <dt class="sig sig-object py" id="polaris.tasks.ocean.analysis.analysis_step.AnalysisStep.add_sim_input_files">
 <span class="sig-prename descclassname"><span class="pre">AnalysisStep.</span></span><span class="sig-name descname"><span class="pre">add_sim_input_files</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sim_files</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polaris/tasks/ocean/analysis/analysis_step.html#AnalysisStep.add_sim_input_files"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polaris.tasks.ocean.analysis.analysis_step.AnalysisStep.add_sim_input_files" title="Link to this definition"></a></dt>
 <dd><p>Symlink a list of simulation files into the step’s work directory</p>
+<p>A file covering a year can be in more than one of the simulation’s
+directories under the same name, each copy holding part of the year,
+so the second copy is linked as <code class="docutils literal notranslate"><span class="pre">&lt;name&gt;.2.nc</span></code> and so on.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>sim_files</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em> of </em><a class="reference internal" href="polaris.tasks.ocean.analysis.sim_files.SimFile.html#polaris.tasks.ocean.analysis.sim_files.SimFile" title="polaris.tasks.ocean.analysis.sim_files.SimFile"><em>polaris.tasks.ocean.analysis.sim_files.SimFile</em></a>) – The files to link, as returned by the methods of

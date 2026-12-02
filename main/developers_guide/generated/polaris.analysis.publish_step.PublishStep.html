@@ -191,6 +191,13 @@ for.</p>
 <code class="docutils literal notranslate"><span class="pre">output_path</span></code>, <code class="docutils literal notranslate"><span class="pre">simulation_name</span></code>, <code class="docutils literal notranslate"><span class="pre">copy_netcdf</span></code>,
 <code class="docutils literal notranslate"><span class="pre">thumbnail_size</span></code>, <code class="docutils literal notranslate"><span class="pre">thumbnail_scale</span></code>, <code class="docutils literal notranslate"><span class="pre">thumbnail_format</span></code> and
 <code class="docutils literal notranslate"><span class="pre">thumbnail_quality</span></code>.</p>
+<p>Each analysis is published into a directory of its own under
+<code class="docutils literal notranslate"><span class="pre">output_path</span></code>, named by <a class="reference internal" href="polaris.analysis.publish_step.PublishStep.site_dirname.html#polaris.analysis.publish_step.PublishStep.site_dirname" title="polaris.analysis.publish_step.PublishStep.site_dirname"><code class="xref py py-meth docutils literal notranslate"><span class="pre">site_dirname()</span></code></a>, so that analyzing
+another range of a simulation adds a gallery beside the earlier ones
+rather than replacing them.  The step owns that directory and nothing
+else under <code class="docutils literal notranslate"><span class="pre">output_path</span></code>: it removes what it no longer publishes from
+there, and makes it readable by everyone so that a web server can serve
+it.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Variables<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -268,6 +275,12 @@ out.</p></li>
 </tr>
 <tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">setup</span></code>()</p></td>
 <td><p>Set up the task in the work directory, including downloading any dependencies.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="polaris.analysis.publish_step.PublishStep.site_dirname.html#polaris.analysis.publish_step.PublishStep.site_dirname" title="polaris.analysis.publish_step.PublishStep.site_dirname"><code class="xref py py-obj docutils literal notranslate"><span class="pre">site_dirname</span></code></a>()</p></td>
+<td><p>Get the directory under <code class="docutils literal notranslate"><span class="pre">output_path</span></code> this analysis is published into</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="polaris.analysis.publish_step.PublishStep.site_path.html#polaris.analysis.publish_step.PublishStep.site_path" title="polaris.analysis.publish_step.PublishStep.site_path"><code class="xref py py-obj docutils literal notranslate"><span class="pre">site_path</span></code></a>()</p></td>
+<td><p>Get the directory this analysis is published into</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate_baselines</span></code>()</p></td>
 <td><p>Compare variables between output files in this step and in the same step from a baseline run if one was provided.</p></td>

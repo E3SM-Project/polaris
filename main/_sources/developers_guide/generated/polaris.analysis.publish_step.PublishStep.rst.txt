@@ -29,6 +29,8 @@
       ~PublishStep.set_resources
       ~PublishStep.set_shared_config
       ~PublishStep.setup
+      ~PublishStep.site_dirname
+      ~PublishStep.site_path
       ~PublishStep.validate_baselines
       ~PublishStep.work_path
    

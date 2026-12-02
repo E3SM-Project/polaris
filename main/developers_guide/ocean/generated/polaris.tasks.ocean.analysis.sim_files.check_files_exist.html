@@ -20,7 +20,7 @@
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
     <link rel="next" title="polaris.tasks.ocean.analysis.sim_files.check_month_covered" href="polaris.tasks.ocean.analysis.sim_files.check_month_covered.html" />
-    <link rel="prev" title="polaris.tasks.ocean.analysis.sim_files.expand_template" href="polaris.tasks.ocean.analysis.sim_files.expand_template.html" />
+    <link rel="prev" title="polaris.tasks.ocean.analysis.sim_files.find_file" href="polaris.tasks.ocean.analysis.sim_files.find_file.html" />
     <link href="../../../_static/style.css" rel="stylesheet" type="text/css">
 
 </head>
@@ -147,7 +147,7 @@
 <h1>polaris.tasks.ocean.analysis.sim_files.check_files_exist<a class="headerlink" href="#polaris-tasks-ocean-analysis-sim-files-check-files-exist" title="Link to this heading"></a></h1>
 <dl class="py function">
 <dt class="sig sig-object py" id="polaris.tasks.ocean.analysis.sim_files.check_files_exist">
-<span class="sig-prename descclassname"><span class="pre">polaris.tasks.ocean.analysis.sim_files.</span></span><span class="sig-name descname"><span class="pre">check_files_exist</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sim_files</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">description</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">template</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">simulation_path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polaris/tasks/ocean/analysis/sim_files.html#check_files_exist"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polaris.tasks.ocean.analysis.sim_files.check_files_exist" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">polaris.tasks.ocean.analysis.sim_files.</span></span><span class="sig-name descname"><span class="pre">check_files_exist</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sim_files</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">description</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">template</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">simulation_paths</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polaris/tasks/ocean/analysis/sim_files.html#check_files_exist"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polaris.tasks.ocean.analysis.sim_files.check_files_exist" title="Link to this definition"></a></dt>
 <dd><p>Check that every expanded file exists, reporting the missing years and
 months rather than a bare list of paths</p>
 <dl class="field-list simple">
@@ -162,7 +162,7 @@ error says where to look, e.g. <code class="docutils literal notranslate"><span 
 <li><p><strong>template</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – The template the files were expanded from.  Given it, the error also
 says which years the simulation did write, which is usually the
 answer the reader wants.</p></li>
-<li><p><strong>simulation_path</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – The directory a relative template is resolved against</p></li>
+<li><p><strong>simulation_paths</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – The directories a relative template is looked for in</p></li>
 </ul>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
@@ -177,7 +177,7 @@ answer the reader wants.</p></li>
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="polaris.tasks.ocean.analysis.sim_files.expand_template.html" class="btn btn-neutral float-left" title="polaris.tasks.ocean.analysis.sim_files.expand_template" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="polaris.tasks.ocean.analysis.sim_files.find_file.html" class="btn btn-neutral float-left" title="polaris.tasks.ocean.analysis.sim_files.find_file" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
         <a href="polaris.tasks.ocean.analysis.sim_files.check_month_covered.html" class="btn btn-neutral float-right" title="polaris.tasks.ocean.analysis.sim_files.check_month_covered" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 

@@ -29,6 +29,8 @@
       ~Publish.set_resources
       ~Publish.set_shared_config
       ~Publish.setup
+      ~Publish.site_dirname
+      ~Publish.site_path
       ~Publish.validate_baselines
       ~Publish.work_path
    

@@ -552,6 +552,11 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    size of the analysis; a product whose data file is not copied is</span>
 <span class="sd">    published without one.</span>
 
+<span class="sd">    The staging tree belongs to one analysis, and the merged manifest</span>
+<span class="sd">    defines what is in it, so any plot, data file or thumbnail it no longer</span>
+<span class="sd">    names is removed: one published by an earlier run, for a product no</span>
+<span class="sd">    longer made, or before ``copy_data`` was turned off.</span>
+
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    fragment_filenames : list of str</span>
@@ -564,7 +569,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        missing stops it before it runs.</span>
 
 <span class="sd">    output_path : str</span>
-<span class="sd">        The root of the staging tree</span>
+<span class="sd">        The root of the staging tree for this analysis</span>
 
 <span class="sd">    logger : logging.Logger, optional</span>
 <span class="sd">        A logger for reporting what was published, which steps published</span>
@@ -645,6 +650,8 @@ window.runMermaid = runMermaid;</script>
         <span class="n">quality</span><span class="o">=</span><span class="n">thumbnail_quality</span><span class="p">,</span>
     <span class="p">)</span>
 
+    <span class="n">removed</span> <span class="o">=</span> <span class="n">_remove_unpublished</span><span class="p">(</span><span class="n">published</span><span class="p">,</span> <span class="n">output_path</span><span class="p">)</span>
+
     <span class="n">_report</span><span class="p">(</span>
         <span class="n">published</span><span class="o">=</span><span class="n">published</span><span class="p">,</span>
         <span class="n">fragment_count</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">fragment_filenames</span><span class="p">),</span>
@@ -652,6 +659,7 @@ window.runMermaid = runMermaid;</script>
         <span class="n">unwritten</span><span class="o">=</span><span class="n">unwritten</span><span class="p">,</span>
         <span class="n">missing</span><span class="o">=</span><span class="n">missing</span><span class="p">,</span>
         <span class="n">rendered</span><span class="o">=</span><span class="n">rendered</span><span class="p">,</span>
+        <span class="n">removed</span><span class="o">=</span><span class="n">removed</span><span class="p">,</span>
         <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="n">write_merged_manifest</span><span class="p">(</span><span class="n">published</span><span class="p">,</span> <span class="n">output_path</span><span class="p">)</span>
@@ -707,9 +715,6 @@ window.runMermaid = runMermaid;</script>
     <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">basename</span><span class="p">)</span> <span class="ow">in</span> <span class="n">targets</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
         <span class="n">destination</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">plots_path</span><span class="p">,</span> <span class="n">basename</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">key</span> <span class="o">==</span> <span class="s1">'data'</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">copy_data</span><span class="p">:</span>
-            <span class="c1"># a data file published by an earlier run would otherwise stay</span>
-            <span class="c1"># in the tree with nothing linking to it</span>
-            <span class="n">_remove</span><span class="p">(</span><span class="n">destination</span><span class="p">)</span>
             <span class="n">entry</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
             <span class="k">continue</span>
         <span class="n">_copy</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">destination</span><span class="p">)</span>
@@ -781,8 +786,37 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="n">rendered</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_remove_unpublished</span><span class="p">(</span><span class="n">published</span><span class="p">,</span> <span class="n">output_path</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Remove the plots, data files and thumbnails the merged manifest no longer</span>
+<span class="sd">    names, which an earlier publish of the same analysis left behind</span>
+<span class="sd">    """</span>
+    <span class="n">kept</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">published</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'plot'</span><span class="p">,</span> <span class="s1">'data'</span><span class="p">,</span> <span class="s1">'thumbnail'</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">kept</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">normpath</span><span class="p">(</span><span class="n">entry</span><span class="p">[</span><span class="n">key</span><span class="p">]))</span>
+    <span class="n">removed</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">for</span> <span class="n">dirname</span> <span class="ow">in</span> <span class="p">(</span><span class="n">PLOTS_DIRNAME</span><span class="p">,</span> <span class="n">THUMBNAILS_DIRNAME</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">listdir</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">output_path</span><span class="p">,</span> <span class="n">dirname</span><span class="p">))):</span>
+            <span class="n">relative</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">dirname</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
+            <span class="n">path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">output_path</span><span class="p">,</span> <span class="n">relative</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">relative</span> <span class="ow">in</span> <span class="n">kept</span> <span class="ow">or</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isdir</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+                <span class="k">continue</span>
+            <span class="n">_remove</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+            <span class="n">removed</span> <span class="o">+=</span> <span class="mi">1</span>
+    <span class="k">return</span> <span class="n">removed</span>
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_report</span><span class="p">(</span>
-    <span class="n">published</span><span class="p">,</span> <span class="n">fragment_count</span><span class="p">,</span> <span class="n">empty</span><span class="p">,</span> <span class="n">unwritten</span><span class="p">,</span> <span class="n">missing</span><span class="p">,</span> <span class="n">rendered</span><span class="p">,</span> <span class="n">logger</span>
+    <span class="n">published</span><span class="p">,</span>
+    <span class="n">fragment_count</span><span class="p">,</span>
+    <span class="n">empty</span><span class="p">,</span>
+    <span class="n">unwritten</span><span class="p">,</span>
+    <span class="n">missing</span><span class="p">,</span>
+    <span class="n">rendered</span><span class="p">,</span>
+    <span class="n">removed</span><span class="p">,</span>
+    <span class="n">logger</span><span class="p">,</span>
 <span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Say what was published, and name anything that was not"""</span>
     <span class="k">if</span> <span class="n">logger</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -791,6 +825,11 @@ window.runMermaid = runMermaid;</script>
         <span class="sa">f</span><span class="s1">'published </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">published</span><span class="p">)</span><span class="si">}</span><span class="s1"> products from </span><span class="si">{</span><span class="n">fragment_count</span><span class="si">}</span><span class="s1"> '</span>
         <span class="sa">f</span><span class="s1">'manifests, rendering </span><span class="si">{</span><span class="n">rendered</span><span class="si">}</span><span class="s1"> thumbnails'</span>
     <span class="p">)</span>
+    <span class="k">if</span> <span class="n">removed</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s1">'removed </span><span class="si">{</span><span class="n">removed</span><span class="si">}</span><span class="s1"> files that an earlier publish left and that '</span>
+            <span class="sa">f</span><span class="s1">'are no longer published'</span>
+        <span class="p">)</span>
     <span class="k">if</span> <span class="n">empty</span><span class="p">:</span>
         <span class="c1"># a step that ran and made nothing is an absence in the gallery, so</span>
         <span class="c1"># the log is the only place it is named at all</span>

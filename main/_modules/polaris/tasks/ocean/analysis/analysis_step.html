@@ -619,7 +619,7 @@ window.runMermaid = runMermaid;</script>
         <span class="n">sim_files</span> <span class="o">=</span> <span class="n">SimulationFiles</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="p">)</span>
         <span class="nb">print</span><span class="p">(</span>
             <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1"> (</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">start_year</span><span class="si">}</span><span class="s1">-</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">end_year</span><span class="si">}</span><span class="s1">): simulation at '</span>
-            <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">sim_files</span><span class="o">.</span><span class="n">simulation_path</span><span class="si">}</span><span class="s1"> '</span>
+            <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">sim_files</span><span class="o">.</span><span class="n">simulation_paths</span><span class="p">)</span><span class="si">}</span><span class="s1"> '</span>
             <span class="sa">f</span><span class="s1">'(from </span><span class="si">{</span><span class="n">sim_files</span><span class="o">.</span><span class="n">simulation_path_source</span><span class="si">}</span><span class="s1">)'</span>
         <span class="p">)</span>
         <span class="k">return</span> <span class="n">sim_files</span></div>
@@ -663,14 +663,25 @@ window.runMermaid = runMermaid;</script>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Symlink a list of simulation files into the step's work directory</span>
 
+<span class="sd">        A file covering a year can be in more than one of the simulation's</span>
+<span class="sd">        directories under the same name, each copy holding part of the year,</span>
+<span class="sd">        so the second copy is linked as ``&lt;name&gt;.2.nc`` and so on.</span>
+
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
 <span class="sd">        sim_files : list of polaris.tasks.ocean.analysis.sim_files.SimFile</span>
 <span class="sd">            The files to link, as returned by the methods of</span>
 <span class="sd">            :py:class:`~polaris.tasks.ocean.analysis.sim_files.SimulationFiles`</span>
 <span class="sd">        """</span>
+        <span class="n">copies</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>
         <span class="k">for</span> <span class="n">sim_file</span> <span class="ow">in</span> <span class="n">sim_files</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">add_sim_input_file</span><span class="p">(</span><span class="n">sim_file</span><span class="o">.</span><span class="n">path</span><span class="p">)</span></div>
+            <span class="n">basename</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">sim_file</span><span class="o">.</span><span class="n">path</span><span class="p">)</span>
+            <span class="n">copies</span><span class="p">[</span><span class="n">basename</span><span class="p">]</span> <span class="o">=</span> <span class="n">copies</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">basename</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
+            <span class="n">filename</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="k">if</span> <span class="n">copies</span><span class="p">[</span><span class="n">basename</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+                <span class="n">stem</span><span class="p">,</span> <span class="n">suffix</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">splitext</span><span class="p">(</span><span class="n">basename</span><span class="p">)</span>
+                <span class="n">filename</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">stem</span><span class="si">}</span><span class="s1">.</span><span class="si">{</span><span class="n">copies</span><span class="p">[</span><span class="n">basename</span><span class="p">]</span><span class="si">}{</span><span class="n">suffix</span><span class="si">}</span><span class="s1">'</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">add_sim_input_file</span><span class="p">(</span><span class="n">sim_file</span><span class="o">.</span><span class="n">path</span><span class="p">,</span> <span class="n">filename</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="AnalysisStep.read_fields">

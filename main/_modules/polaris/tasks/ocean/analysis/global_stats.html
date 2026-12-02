@@ -591,7 +591,8 @@ window.runMermaid = runMermaid;</script>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_open_stats</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Open the global statistics files as one series</span>
+<span class="sd">        Open the global statistics files as one series, in time order and</span>
+<span class="sd">        with each instant once</span>
 
 <span class="sd">        The variables keep the names Omega gave them, since those are the</span>
 <span class="sd">        names the analysis builds and looks for.</span>
@@ -601,6 +602,10 @@ window.runMermaid = runMermaid;</script>
             <span class="n">combine</span><span class="o">=</span><span class="s1">'nested'</span><span class="p">,</span>
             <span class="n">concat_dim</span><span class="o">=</span><span class="s1">'time'</span><span class="p">,</span>
         <span class="p">)</span>
+        <span class="c1"># a year can be in two files, the months before a restart in the</span>
+        <span class="c1"># archive and the rest in the run directory, and a restart that went</span>
+        <span class="c1"># back in time writes some instants twice</span>
+        <span class="n">ds</span> <span class="o">=</span> <span class="n">ds</span><span class="o">.</span><span class="n">sortby</span><span class="p">(</span><span class="s1">'time'</span><span class="p">)</span><span class="o">.</span><span class="n">drop_duplicates</span><span class="p">(</span><span class="s1">'time'</span><span class="p">)</span>
         <span class="k">if</span> <span class="s1">'Scalar'</span> <span class="ow">in</span> <span class="n">ds</span><span class="o">.</span><span class="n">dims</span><span class="p">:</span>
             <span class="c1"># Omega writes each global statistic as a field of one point</span>
             <span class="n">ds</span> <span class="o">=</span> <span class="n">ds</span><span class="o">.</span><span class="n">isel</span><span class="p">(</span><span class="n">Scalar</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>

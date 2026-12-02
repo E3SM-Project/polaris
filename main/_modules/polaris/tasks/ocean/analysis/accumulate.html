@@ -539,6 +539,12 @@ window.runMermaid = runMermaid;</script>
 <span class="c1"># directory was not written by this step class and is not a candidate.</span>
 <span class="n">_RANGE_KEY</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s1">'\d</span><span class="si">{4}</span><span class="s1">-\d</span><span class="si">{4}</span><span class="s1">'</span><span class="p">)</span>
 
+<span class="c1"># Entries an earlier version of the stamp had and the current one does not.</span>
+<span class="c1"># A cache that has one is still inherited, since what it recorded no longer</span>
+<span class="c1"># decides whether it may be.  The directory the output was read from was</span>
+<span class="c1"># one: archiving a run in progress moves its output without changing it.</span>
+<span class="n">_RETIRED_STAMP_KEYS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s1">'simulation_path'</span><span class="p">})</span>
+
 
 <div class="viewcode-block" id="read_stamp">
 <a class="viewcode-back" href="../../../../../developers_guide/ocean/generated/polaris.tasks.ocean.analysis.accumulate.read_stamp.html#polaris.tasks.ocean.analysis.accumulate.read_stamp">[docs]</a>
@@ -619,6 +625,8 @@ window.runMermaid = runMermaid;</script>
         <span class="k">return</span> <span class="p">[</span><span class="s1">'the file could not be read'</span><span class="p">]</span>
     <span class="n">difference</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">cached</span><span class="p">)</span> <span class="o">|</span> <span class="nb">set</span><span class="p">(</span><span class="n">wanted</span><span class="p">)):</span>
+        <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">_RETIRED_STAMP_KEYS</span> <span class="ow">and</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">wanted</span><span class="p">:</span>
+            <span class="k">continue</span>
         <span class="k">if</span> <span class="n">cached</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span> <span class="o">!=</span> <span class="n">wanted</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">):</span>
             <span class="n">difference</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
                 <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s1">: </span><span class="si">{</span><span class="n">cached</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">,</span><span class="w"> </span><span class="s2">"absent"</span><span class="p">)</span><span class="si">}</span><span class="s1">, not '</span>
@@ -891,11 +899,12 @@ window.runMermaid = runMermaid;</script>
             <span class="s1">'kernel_version'</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">kernel_version</span><span class="p">),</span>
             <span class="s1">'model'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'ocean'</span><span class="p">,</span> <span class="s1">'model'</span><span class="p">),</span>
             <span class="c1"># the simulation's own configuration is what the analysis is</span>
-            <span class="c1"># pointed at, and its output directory is where that resolved to.</span>
-            <span class="c1"># simulation_name is deliberately not here: it labels plots and</span>
-            <span class="c1"># does not change a number, so a cache survives renaming a run.</span>
+            <span class="c1"># pointed at.  The directories its output is read from are not</span>
+            <span class="c1"># here: archiving moves the output of a run in progress from one</span>
+            <span class="c1"># to another without changing a number.  simulation_name is not</span>
+            <span class="c1"># here either: it labels plots and does not change a number, so</span>
+            <span class="c1"># a cache survives renaming a run.</span>
             <span class="s1">'simulation'</span><span class="p">:</span> <span class="n">sim_files</span><span class="o">.</span><span class="n">omega_config</span><span class="o">.</span><span class="n">filename</span><span class="p">,</span>
-            <span class="s1">'simulation_path'</span><span class="p">:</span> <span class="n">sim_files</span><span class="o">.</span><span class="n">simulation_path</span><span class="p">,</span>
         <span class="p">}</span>
         <span class="n">stamp</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">product_stamp</span><span class="p">())</span>
         <span class="k">return</span> <span class="n">stamp</span></div>
