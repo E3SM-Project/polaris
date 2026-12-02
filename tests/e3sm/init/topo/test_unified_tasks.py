@@ -1,6 +1,9 @@
 import os
 
+import pytest
+
 from polaris.component import Component
+from polaris.mesh.spherical.unified import UNIFIED_MESH_NAMES
 from polaris.tasks.e3sm.init import e3sm_init
 from polaris.tasks.e3sm.init.topo.cull import (
     CullTopoTask,
@@ -301,6 +304,29 @@ def test_cull_config_exposes_both_dc_edge_guards():
 
     assert config.has_option('cull_mesh', 'min_dc_edge_abs_ratio')
     assert config.has_option('cull_mesh', 'min_dc_edge_ratio')
+
+
+@pytest.mark.parametrize('mesh_name', UNIFIED_MESH_NAMES)
+def test_base_mesh_repairs_to_the_floors_the_cull_checks(mesh_name):
+    """
+    The base-mesh step repairs short edges so the cull's guards pass.  It
+    must enforce the same floors, and repair edges above them so the cull
+    keeps a margin.
+    """
+    _reset_shared_components()
+
+    _, config = get_cull_topo_steps(mesh_name=mesh_name)
+
+    for edge in ['dc', 'dv']:
+        floor = config.getfloat('cull_mesh', f'min_{edge}_edge_abs_ratio')
+        assert (
+            config.getfloat('unified_base_mesh', f'min_{edge}_edge_abs_ratio')
+            == floor
+        )
+        assert (
+            config.getfloat('unified_base_mesh', f'{edge}_edge_repair_ratio')
+            > floor
+        )
 
 
 def _reset_shared_components():

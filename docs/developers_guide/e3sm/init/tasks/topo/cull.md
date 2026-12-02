@@ -53,8 +53,10 @@ The culling steps are configured through the `[cull_mesh]` section in the config
   culled ocean/sea-ice domain to the finest ocean background cell width
   anywhere in it (unified meshes only).  This is the CFL guard.
 - `min_dc_edge_ratio` and `max_dc_edge_ratio`: The allowed range of `dcEdge`
-  relative to the *local* ocean background cell width (unified meshes only).
-  This is the leak guard.
+  relative to the *local* cell width (unified meshes only).  The minimum is
+  relative to the ocean background cell width and is the leak guard.  The
+  maximum is relative to the coarser of the ocean background and the final
+  cell width, since the cull can keep cells the sizing field put on land.
 - `min_dv_edge_abs_ratio`: The minimum ratio of the shortest `dvEdge` in the
   culled sea-ice domain (the ocean without cavities) to the side of a regular
   hexagon at the finest ocean background anywhere in it (unified meshes
@@ -70,10 +72,12 @@ resolution than the CFL-limited ocean/sea-ice regions, so resolution
 forward runs. After all masks are written, `CullMaskStep` calls
 {py:func}`polaris.tasks.e3sm.init.topo.cull.dc_edge_diagnostics.check_ocean_dc_edge`,
 which compares `dcEdge` on base-mesh edges interior to the ocean cull mask
-against the ocean background cell width sampled from the mesh's sizing
-field, writes `ocean_dc_edge_diagnostics.nc`, and raises an error listing
-the worst violation clusters if any ratio falls outside
-`[min_dc_edge_ratio, max_dc_edge_ratio]`. For simple base meshes there is
+against cell widths sampled from the mesh's sizing field, writes
+`ocean_dc_edge_diagnostics.nc`, and raises an error listing the worst
+violation clusters if any ratio falls outside
+`[min_dc_edge_ratio, max_dc_edge_ratio]`.  The lower bound uses the ocean
+background cell width; the upper bound uses the coarser of the ocean
+background and the final `cellWidth`. For simple base meshes there is
 no sizing field and the check is skipped.
 
 There are two guards, and they answer different questions.
@@ -103,7 +107,9 @@ concentrate where the sizing field is steep, which is why the land-side
 coastline transition is shaped to leave the ocean flat (see
 `coastline_transition_exponent` in {ref}`users-mesh-unified-sizing-field`).
 JIGSAW's centroidal-Voronoi kernel was also tried and is not used (see
-{ref}`dev-spherical-jigsaw-optimization`).
+{ref}`dev-spherical-jigsaw-optimization`).  The unified base-mesh step now
+repairs these seams before the cull (see {ref}`users-mesh-unified-base-mesh`),
+so a failure here means that repair and this check disagree.
 
 ## dvEdge Diagnostic for Unified Meshes
 
@@ -126,7 +132,9 @@ background.
 There is no local-ratio guard for `dvEdge`, since a leak already shows up
 in `dcEdge`.  The shortest sides sit on the same pentagon-heptagon seams as
 the shortest `dcEdge`, but unlike `dcEdge`, their minimum hardly falls as
-the edge count rises: every unified mesh comes out at 0.41 to 0.48.
+the edge count rises: JIGSAW leaves every unified mesh at about 0.37 to
+0.48.  The unified base-mesh step repairs sides below 0.50 before the cull
+(see {ref}`users-mesh-unified-base-mesh`).
 
 The Antarctic land-ice ownership mask also includes southern cells that have
 already been removed from the open-ocean cull mask, so the cull workflow

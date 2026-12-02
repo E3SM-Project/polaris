@@ -460,6 +460,7 @@ class QuasiUniformSphericalMeshStep(SphericalBaseStep):
         self.save_and_plot_cell_width(lon, lat, cell_width)
 
         self.make_jigsaw_mesh(lon, lat, cell_width)
+        self.postprocess_jigsaw_mesh()
 
         # do the rest of the step (converting to the MPAS base mesh)
         super().run()
@@ -536,6 +537,13 @@ class QuasiUniformSphericalMeshStep(SphericalBaseStep):
 
         write_jigsaw_config(opts)
         check_call(['jigsaw', opts.jcfg_file], logger=logger)
+
+    def postprocess_jigsaw_mesh(self):
+        """
+        Check or modify the JIGSAW mesh before it is converted to an MPAS
+        mesh.  Does nothing by default; a subclass can override it.
+        """
+        pass
 
 
 class IcosahedralMeshStep(SphericalBaseStep):

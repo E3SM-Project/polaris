@@ -79,6 +79,33 @@ def test_check_ocean_dc_edge_too_large(tmp_path):
         )
 
 
+def test_check_ocean_dc_edge_coarse_land_cells_kept(tmp_path):
+    """
+    The cull can keep cells, such as a coastal lagoon, that the sizing
+    field put on land.  A 50 km edge there is 1.67 times the 30 km ocean
+    background but only 1.25 times the 40 km final cell width, so it is
+    within the upper bound.
+    """
+    ds_base_mesh = _base_mesh(dc_edge_km=[30.0, 50.0, 31.0, 28.0])
+    ds_sizing = _sizing(background_km=30.0, cell_width_km=40.0)
+    ocean_cull_mask = np.zeros(4, dtype=int)
+
+    check_ocean_dc_edge(
+        ds_base_mesh=ds_base_mesh,
+        ocean_cull_mask=ocean_cull_mask,
+        ds_sizing=ds_sizing,
+        min_ratio=0.65,
+        max_ratio=1.5,
+        min_abs_ratio=0.0,
+        logger=LOGGER,
+        out_filename=str(tmp_path / 'diags.nc'),
+    )
+
+    with xr.open_dataset(tmp_path / 'diags.nc') as ds:
+        np.testing.assert_allclose(ds.dcEdgeRatio.values[1], 50.0 / 30.0)
+        np.testing.assert_allclose(ds.dcEdgeCoarseRatio.values[1], 1.25)
+
+
 def test_check_ocean_dc_edge_ignores_culled_and_boundary(tmp_path):
     # the fine edge is adjacent to a culled cell, so it is not an
     # ocean-interior edge and must not trigger a failure; the edge with
@@ -346,11 +373,12 @@ def _base_mesh(dc_edge_km, lat_edge=None, dv_edge_km=None):
     )
 
 
-def _sizing(background_km):
+def _sizing(background_km, cell_width_km=None):
     """
     A coarse global lat/lon sizing dataset.  If ``background_km`` is
     None, the background is 12 km south of 45 S and 30 km elsewhere
-    (mimicking a Southern Ocean regional refinement).
+    (mimicking a Southern Ocean regional refinement).  The final cell
+    width is ``cell_width_km`` if given and the background otherwise.
     """
     lat = np.linspace(-89.0, 89.0, 90)
     lon = np.linspace(-179.0, 179.0, 180)
@@ -359,9 +387,14 @@ def _sizing(background_km):
         background = background * np.ones((lat.size, lon.size))
     else:
         background = np.full((lat.size, lon.size), background_km)
+    if cell_width_km is None:
+        cell_width = background
+    else:
+        cell_width = np.full((lat.size, lon.size), cell_width_km)
     return xr.Dataset(
         coords=dict(lat=('lat', lat), lon=('lon', lon)),
         data_vars=dict(
-            ocean_background_cell_width=(('lat', 'lon'), background)
+            ocean_background_cell_width=(('lat', 'lon'), background),
+            cellWidth=(('lat', 'lon'), cell_width),
         ),
     )

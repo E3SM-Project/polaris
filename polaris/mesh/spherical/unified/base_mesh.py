@@ -13,6 +13,10 @@ from polaris.mesh.spherical.jigsaw import (
     import_jigsawpy,
     write_jigsaw_config,
 )
+from polaris.mesh.spherical.unified.edge_repair import (
+    EdgeRepairSettings,
+    repair_short_edges,
+)
 
 
 def get_unified_background_cell_width(config):
@@ -185,30 +189,58 @@ class UnifiedBaseMeshStep(QuasiUniformSphericalMeshStep):
             river_network_filename = self.work_path(
                 self.river_network_filename
             )
+            with xr.open_dataset(
+                self.work_path(self.sizing_field_filename)
+            ) as ds_sizing:
+                ocean_mask = ds_sizing.effective_ocean_mask.values.astype(bool)
         else:
             logger.info('Building the base mesh without river constraints')
             river_network_filename = None
+            ocean_mask = None
         geom = _build_unified_jigsaw_geometry(
             earth_radius=earth_radius,
             river_network_filename=river_network_filename,
             snap_tolerance_km=section.getfloat(
                 'base_mesh_simplify_tolerance_km'
             ),
+            ocean_mask=ocean_mask,
+            lat=lat,
+            lon=lon,
+            clip_distance_km=section.getfloat('base_mesh_clip_distance_km'),
+            logger=logger,
         )
         jigsawpy.savemsh(opts.geom_file, geom)
 
         write_jigsaw_config(opts)
         check_call(['jigsaw', opts.jcfg_file], logger=logger)
 
+    def postprocess_jigsaw_mesh(self):
+        """
+        Repair short ocean ``dcEdge`` and sea-ice ``dvEdge`` so the mesh
+        meets the cull's floors on both.
+        """
+        repair_short_edges(
+            opts=self.opts,
+            sizing_filename=self.work_path(self.sizing_field_filename),
+            settings=EdgeRepairSettings.from_config(self.config),
+            logger=self.logger,
+        )
+
 
 def _build_unified_jigsaw_geometry(
     earth_radius,
     river_network_filename,
     snap_tolerance_km,
+    ocean_mask,
+    lat,
+    lon,
+    clip_distance_km,
+    logger,
 ):
     """
     Build ellipsoid geometry with retained river polylines as constraints,
-    or with no constraints if ``river_network_filename`` is ``None``.
+    leaving out any constraint near the effective ocean, or with no
+    constraints if ``river_network_filename`` is ``None``.
     """
     jigsawpy = import_jigsawpy()
     geom = jigsawpy.jigsaw_msh_t()
@@ -224,12 +256,131 @@ def _build_unified_jigsaw_geometry(
         snap_tolerance_km=snap_tolerance_km,
         earth_radius_km=earth_radius_km,
     )
+    if edge2 is not None:
+        n_edges = edge2.size
+        vert2, edge2 = _drop_constraints_near_ocean(
+            vert2=vert2,
+            edge2=edge2,
+            ocean_mask=ocean_mask,
+            lat=lat,
+            lon=lon,
+            clip_distance_km=clip_distance_km,
+            earth_radius_km=earth_radius_km,
+        )
+        n_kept = 0 if edge2 is None else edge2.size
+        logger.info(
+            f'Dropped {n_edges - n_kept} of {n_edges} river constraint '
+            f'edges within {clip_distance_km} km of the effective ocean'
+        )
     if vert2 is not None:
         geom.vert2 = vert2
     if edge2 is not None:
         geom.edge2 = edge2
 
     return geom
+
+
+def _drop_constraints_near_ocean(
+    vert2,
+    edge2,
+    ocean_mask,
+    lat,
+    lon,
+    clip_distance_km,
+    earth_radius_km,
+):
+    """
+    Drop river constraint edges with a node in the effective ocean or within
+    ``clip_distance_km`` of it, along with nodes no remaining edge uses.
+
+    The river clip measures its distance from the fine-scale coastline, but
+    the cull can keep more ocean than that, which the sizing field's
+    ``effective_ocean_mask`` predicts.  JIGSAW does not move constraint
+    nodes, so a constraint beside that extra ocean can leave a short sea-ice
+    edge that the edge repair cannot fix.
+
+    Parameters
+    ----------
+    vert2 : numpy.ndarray
+        JIGSAW constraint nodes, with ``coord`` as (lon, lat) in radians
+
+    edge2 : numpy.ndarray
+        JIGSAW constraint edges indexing ``vert2``
+
+    ocean_mask : numpy.ndarray
+        The effective ocean mask, with dimensions ``(lat, lon)``
+
+    lat : numpy.ndarray
+        Latitudes of the mask (degrees), regularly spaced
+
+    lon : numpy.ndarray
+        Longitudes of the mask (degrees), regularly spaced over 360 degrees
+
+    clip_distance_km : float
+        Constraint nodes closer than this to the ocean are dropped
+
+    earth_radius_km : float
+        The Earth's radius (km)
+
+    Returns
+    -------
+    vert2 : numpy.ndarray or None
+        The remaining constraint nodes, or None if no edges remain
+
+    edge2 : numpy.ndarray or None
+        The remaining constraint edges, reindexed, or None if none remain
+    """
+    node_lon = vert2['coord'][:, 0]
+    node_lat = vert2['coord'][:, 1]
+
+    lat_index = np.clip(
+        np.round((np.degrees(node_lat) - lat[0]) / (lat[1] - lat[0])),
+        0,
+        lat.size - 1,
+    ).astype(int)
+    lon_index = np.mod(
+        np.round((np.degrees(node_lon) - lon[0]) / (lon[1] - lon[0])),
+        lon.size,
+    ).astype(int)
+    near = ocean_mask[lat_index, lon_index]
+
+    # ocean cells that border land: the nearest ocean to any land point is
+    # one of these
+    land = ~ocean_mask
+    borders_land = np.roll(land, 1, axis=1) | np.roll(land, -1, axis=1)
+    borders_land[1:, :] |= land[:-1, :]
+    borders_land[:-1, :] |= land[1:, :]
+    coast_lat, coast_lon = np.nonzero(ocean_mask & borders_land)
+    if coast_lat.size > 0:
+        tree = cKDTree(
+            _unit_vectors(
+                np.radians(lat[coast_lat]), np.radians(lon[coast_lon])
+            )
+        )
+        chord = 2.0 * np.sin(0.5 * clip_distance_km / earth_radius_km)
+        distance, _ = tree.query(
+            _unit_vectors(node_lat, node_lon), distance_upper_bound=chord
+        )
+        near |= np.isfinite(distance)
+
+    index = edge2['index']
+    keep = ~(near[index[:, 0]] | near[index[:, 1]])
+    if not np.any(keep):
+        return None, None
+
+    edge2 = edge2[keep]
+    used, new_index = np.unique(edge2['index'], return_inverse=True)
+    edge2['index'] = new_index.reshape(edge2['index'].shape)
+    return vert2[used], edge2
+
+
+def _unit_vectors(lat, lon):
+    """
+    Unit vectors for latitudes and longitudes in radians.
+    """
+    return np.column_stack(
+        [np.cos(lat) * np.cos(lon), np.cos(lat) * np.sin(lon), np.sin(lat)]
+    )
 
 
 def _union_find(parent, x):
