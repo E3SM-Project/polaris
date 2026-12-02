@@ -8,7 +8,12 @@ import omega_pr_setup
 import pr_test_github
 import pr_test_report
 import pytest
-from omega_pr_fixtures import CIME_ENV, finish_coupled_tests, make_tester
+from omega_pr_fixtures import (
+    CIME_ENV,
+    finish_coupled_tests,
+    make_tester,
+    mock_github,
+)
 from omega_pr_manifest import MARKER_PREFIX, UPSTREAM
 
 SUITE_MD = """### Polaris `omega_pr` suite
@@ -293,6 +298,21 @@ def test_report_before_coupled_tests_finish(tester, monkeypatch):
         omega_pr_report.run_report(
             fixture.config, fixture.fork, manifest.branch
         )
+
+
+def test_report_warns_when_the_pr_moved(finished, monkeypatch, capsys):
+    fixture, manifest, _ = finished
+    mock_github(monkeypatch, 'f' * 40)
+
+    text, _ = omega_pr_report.run_report(
+        fixture.config, fixture.fork, manifest.branch
+    )
+
+    assert (
+        f'E3SM-Project/Omega#5 has moved to ffffffffff, but this test '
+        f'branch tests {manifest.pr_head[:10]}.'
+    ) in capsys.readouterr().err
+    assert '## Testing on chrysalis' in text
 
 
 def test_report_before_the_jobs_finish(finished):

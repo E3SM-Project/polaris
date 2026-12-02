@@ -6,7 +6,7 @@ import os
 import subprocess
 import time
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 #: the Polaris checkout the utilities are part of
 POLARIS_DIR = str(Path(__file__).resolve().parents[2])
@@ -22,6 +22,10 @@ POLARIS_URL = 'https://github.com/E3SM-Project/polaris.git'
 
 #: where Polaris pins Omega
 OMEGA_SUBMODULE = 'e3sm_submodules/Omega'
+
+#: where Polaris pins JIGSAW-Python, which ./deploy.py builds from its
+#: checkout as it is on disk
+JIGSAW_SUBMODULE = 'jigsaw-python'
 
 #: the namespace for refs the utility makes in the Omega clone, which keeps
 #: them apart from the developer's own branches
@@ -164,10 +168,35 @@ def submodule_pin(repo: str, commit: str, path: str) -> str:
     return fields[2]
 
 
+def submodule_checkout(repo: str, path: str) -> Optional[str]:
+    """
+    The commit a submodule is checked out at, or ``None`` if it is not
+    initialized
+
+    Parameters
+    ----------
+    repo : str
+        The repository with the submodule
+
+    path : str
+        The path of the submodule
+
+    Returns
+    -------
+    sha : str or None
+        The commit the submodule's checkout is at
+    """
+    directory = os.path.join(repo, path)
+    if not os.path.exists(os.path.join(directory, '.git')):
+        return None
+    return rev_parse(directory, 'HEAD')
+
+
 def uncommitted_changes(repo: str) -> List[str]:
     """
     Tracked files with changes that are not committed, not counting
-    submodules, whose checkouts the utility never builds from
+    submodules: the utilities build Omega from worktrees of their own, and
+    check JIGSAW-Python's checkout separately
     """
     output = git(
         [
@@ -210,6 +239,31 @@ def add_worktree(repo: str, sha: str, dest: str) -> None:
 def remove_worktree(repo: str, dest: str) -> None:
     """Remove a worktree, discarding anything in it"""
     git(['worktree', 'remove', '--force', dest], repo)
+
+
+def list_worktrees(repo: str) -> List[Tuple[str, Optional[str]]]:
+    """
+    The worktrees of the clone a repository belongs to
+
+    Parameters
+    ----------
+    repo : str
+        The clone, or any of its worktrees
+
+    Returns
+    -------
+    worktrees : list of tuple
+        Each worktree's path, and the branch it has checked out, or
+        ``None`` if its HEAD is detached
+    """
+    worktrees: List[Tuple[str, Optional[str]]] = []
+    for line in git(['worktree', 'list', '--porcelain'], repo).splitlines():
+        if line.startswith('worktree '):
+            worktrees.append((line.removeprefix('worktree '), None))
+        elif line.startswith('branch ') and worktrees:
+            branch = line.removeprefix('branch refs/heads/')
+            worktrees[-1] = (worktrees[-1][0], branch)
+    return worktrees
 
 
 def merge(worktree: str, sha: str, message: str) -> Optional[str]:

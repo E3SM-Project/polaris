@@ -1,6 +1,7 @@
 """
-Cleaning up after Omega PR testing: ``work_base`` on a machine, and the
-test branches on the requester's fork
+Cleaning up after Omega PR testing: ``work_base`` and the throw-away
+Polaris worktrees on a machine, and the test branches on the requester's
+fork
 """
 
 import os
@@ -49,7 +50,8 @@ def run_cleanup(
     delete: bool,
 ) -> str:
     """
-    List, or remove, the old runs, baselines and worktrees in ``work_base``
+    List, or remove, the old runs, baselines and worktrees in ``work_base``,
+    and the old throw-away Polaris worktrees beside this checkout
 
     Parameters
     ----------
@@ -61,7 +63,8 @@ def run_cleanup(
         ``cited_paths.txt`` in ``work_base`` by default
 
     keep_days : float
-        How many days back a modification keeps an entry
+        How many days back a modification, or an update to an open pull
+        request, keeps an entry
 
     delete : bool
         Whether to remove what is not kept, rather than only list it
@@ -76,12 +79,25 @@ def run_cleanup(
             config.work_base, pr_test_cleanup.CITED_FILENAME
         )
     cited = pr_test_cleanup.read_citations(cited_file)
+    is_active = pr_test_cleanup.find_job_check()
+    pr_state = pr_test_cleanup.PullRequestStates()
     entries = pr_test_cleanup.plan_cleanup(
         config.work_base,
         cited,
         keep_days,
         _polaris_hashes(config),
-        is_active=pr_test_cleanup.find_job_check(),
+        is_active=is_active,
+        pr_state=pr_state,
+    )
+    entries.extend(
+        pr_test_cleanup.plan_polaris_worktrees(
+            git_tools.POLARIS_DIR,
+            config.work_base,
+            cited,
+            keep_days,
+            pr_state,
+            is_active=is_active,
+        )
     )
     if delete:
         pr_test_cleanup.remove(entries)

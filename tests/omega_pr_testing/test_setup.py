@@ -8,6 +8,7 @@ import omega_pr_coupled
 import omega_pr_fixtures
 import omega_pr_init
 import omega_pr_setup
+import pr_test_github
 import pr_test_setup
 import pytest
 from omega_pr_fixtures import (
@@ -234,6 +235,45 @@ def test_setup_submit(tester):
         '1005',
     ]
     assert (Path(state.pr_work_dir) / 'job_id').read_text() == '1002\n'
+
+
+def test_setup_quiet_when_the_pr_has_not_moved(tester, capsys):
+    fixture, manifest, _ = tester
+
+    _setup(fixture, manifest)
+
+    assert 'Warning' not in capsys.readouterr().err
+
+
+def test_setup_warns_when_the_pr_moved(tester, monkeypatch, capsys):
+    fixture, manifest, calls = tester
+    omega_pr_fixtures.mock_github(monkeypatch, 'f' * 40)
+
+    _setup(fixture, manifest, submit=True)
+
+    assert (
+        f'E3SM-Project/Omega#5 has moved to ffffffffff, but this test '
+        f'branch tests {manifest.pr_head[:10]}.'
+    ) in capsys.readouterr().err
+    assert calls['submit']
+
+
+def test_setup_warns_when_github_cannot_be_reached(
+    tester, monkeypatch, capsys
+):
+    fixture, manifest, calls = tester
+
+    def get_pull_request(repo, number):
+        raise pr_test_github.GitHubError('no route to host')
+
+    monkeypatch.setattr(pr_test_github, 'get_pull_request', get_pull_request)
+
+    _setup(fixture, manifest, submit=True)
+
+    err = capsys.readouterr().err
+    assert 'Could not check whether E3SM-Project/Omega#5 has moved' in err
+    assert 'no route to host' in err
+    assert calls['submit']
 
 
 def test_setup_parallel_by_default(tester):
@@ -787,6 +827,35 @@ def test_setup_dirty_polaris(tester):
         _setup(fixture, manifest)
 
 
+def test_setup_stale_jigsaw(tester, tmp_path):
+    fixture, manifest, _ = tester
+    polaris = fixture.polaris_dir
+    upstream = _add_jigsaw_submodule(polaris, tmp_path)
+    jigsaw = Path(polaris, 'jigsaw-python')
+    newer = commit(upstream, 'f.txt', 'f\n', 'Add f')
+    git(jigsaw, 'fetch', '-q', 'origin')
+    git(jigsaw, 'checkout', '-q', newer)
+    git(polaris, 'commit', '-q', '-am', 'Update jigsaw-python')
+    # as after a fast-forward that left the submodule where it was
+    git(jigsaw, 'checkout', '-q', 'HEAD~1')
+
+    with pytest.raises(pr_test_setup.SetupError, match='jigsaw-python'):
+        _setup(fixture, manifest)
+
+    git(polaris, 'submodule', 'update', '-q', 'jigsaw-python')
+    pr_test_setup.check_checkout(polaris, manifest.polaris_commit, 'commit')
+
+
+def test_check_checkout_uninitialized_jigsaw(tester, tmp_path):
+    fixture, manifest, _ = tester
+    polaris = fixture.polaris_dir
+    _add_jigsaw_submodule(polaris, tmp_path)
+    git(polaris, 'submodule', 'deinit', '-q', '--force', 'jigsaw-python')
+
+    # ./deploy.py initializes it at the pinned commit
+    pr_test_setup.check_checkout(polaris, manifest.polaris_commit, 'commit')
+
+
 def test_setup_wrong_environment(tester, monkeypatch):
     fixture, manifest, _ = tester
     monkeypatch.setenv('POLARIS_COMPILER', 'gnu')
@@ -825,6 +894,17 @@ def _setup(fixture, manifest, **kwargs):
         polaris_dir=fixture.polaris_dir,
         **kwargs,
     )
+
+
+def _add_jigsaw_submodule(polaris_dir, tmp_path):
+    """Pin a stand-in for JIGSAW-Python in the Polaris fixture"""
+    upstream = tmp_path / 'jigsaw-python-upstream'
+    upstream.mkdir()
+    git(upstream, 'init', '-q')
+    commit(upstream, 'e.txt', 'e\n', 'Add e')
+    git(polaris_dir, 'submodule', 'add', '-q', str(upstream), 'jigsaw-python')
+    git(polaris_dir, 'commit', '-q', '-m', 'Add jigsaw-python')
+    return upstream
 
 
 def _write_load_script(path, polaris_dir, compiler='intel'):

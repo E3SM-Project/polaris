@@ -16,6 +16,7 @@ from omega_pr_manifest import (
     UPSTREAM,
     Manifest,
     fetch_manifest,
+    warn_if_pr_moved,
 )
 from omega_pr_setup import SUITE, get_row_dir, get_run_dir
 from pr_test_config import PrTestConfig
@@ -81,6 +82,7 @@ def run_report(
         The file the comment was written to
     """
     manifest = fetch_manifest(config.omega_repo, fork, branch)
+    warn_if_pr_moved(manifest)
     if machine is None:
         machine = os.environ.get('POLARIS_MACHINE') or discover_machine(
             quiet=True

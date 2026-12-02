@@ -217,6 +217,128 @@ def test_remove(tmp_path):
     assert 'pr2-2222222  (modified recently)' in text
 
 
+def test_plan_polaris_worktrees(tmp_path):
+    clone = _polaris_clone(tmp_path)
+    merged = _polaris_worktree(clone, 'omega-pr-test/5')
+    baseline = _polaris_worktree(clone, 'omega-pr-test/5-baseline')
+    quiet = _polaris_worktree(clone, 'omega-pr-test/6')
+    active = _polaris_worktree(clone, 'omega-pr-test/7')
+    unknown = _polaris_worktree(clone, 'omega-pr-test/8')
+    update = _polaris_worktree(clone, 'polaris-pr-test/5')
+    # a developer's worktree is never listed
+    _polaris_worktree(clone, 'add-feature')
+    states = {
+        (pr_test_cleanup.OMEGA_REPO, 5): ('MERGED', NOW),
+        (pr_test_cleanup.OMEGA_REPO, 6): ('OPEN', OLD),
+        (pr_test_cleanup.OMEGA_REPO, 7): ('OPEN', NOW),
+        (pr_test_cleanup.POLARIS_REPO, 5): ('OPEN', OLD),
+    }
+
+    entries = pr_test_cleanup.plan_polaris_worktrees(
+        str(clone),
+        str(tmp_path / 'work_base'),
+        {os.path.join(baseline, 'notes.txt')},
+        keep_days=3,
+        pr_state=lambda repo, number: states.get((repo, number)),
+        now=NOW,
+    )
+
+    keep = {entry.path: entry.keep for entry in entries}
+    assert keep == {
+        # merged, so removed however recent
+        merged: None,
+        baseline: f'cited: {baseline}/notes.txt',
+        quiet: None,
+        active: 'E3SM-Project/Omega#7 is open and was updated in the last '
+        '3 days',
+        unknown: 'the state of E3SM-Project/Omega#8 could not be read',
+        update: None,
+    }
+
+
+def test_plan_polaris_worktrees_keeps_those_in_use(tmp_path):
+    clone = _polaris_clone(tmp_path)
+    current = _polaris_worktree(clone, 'omega-pr-test/5')
+    running = _polaris_worktree(clone, 'polaris-pr-test/6')
+    work_base = str(tmp_path / 'work_base')
+    _run(work_base, 'polaris-pr6-1111111', jobs=[('suite', '41')])
+
+    entries = pr_test_cleanup.plan_polaris_worktrees(
+        current,
+        work_base,
+        set(),
+        keep_days=3,
+        pr_state=lambda repo, number: ('MERGED', OLD),
+        now=NOW,
+        is_active=lambda job_id: job_id == '41',
+    )
+
+    keep = {entry.path: entry.keep for entry in entries}
+    assert keep == {
+        current: 'the checkout cleanup runs from',
+        running: 'job 41 is queued or running',
+    }
+
+
+def test_plan_cleanup_ignores_recency_of_merged_prs_runs(tmp_path):
+    work_base = str(tmp_path)
+    merged = _run(work_base, 'pr1-1111111', recent=True)
+    open_pr = _run(work_base, 'pr2-2222222', recent=True)
+    states = {1: ('MERGED', NOW), 2: ('OPEN', OLD)}
+
+    entries = pr_test_cleanup.plan_cleanup(
+        work_base,
+        set(),
+        keep_days=3,
+        polaris_hashes=[],
+        now=NOW,
+        pr_state=lambda repo, number: states[number],
+    )
+
+    keep = {entry.path: entry.keep for entry in entries}
+    assert keep[merged] is None
+    assert keep[open_pr] == 'modified recently'
+
+
+def test_pull_request_states_reads_each_once(monkeypatch):
+    calls = []
+
+    def get_pull_request(repo, number):
+        calls.append(number)
+        if number == 2:
+            raise pr_test_cleanup.GitHubError('rate limited')
+        return {'state': 'MERGED', 'updatedAt': '2026-10-02T00:00:00Z'}
+
+    monkeypatch.setattr(pr_test_cleanup, 'get_pull_request', get_pull_request)
+    states = pr_test_cleanup.PullRequestStates()
+
+    assert states('E3SM-Project/Omega', 1) == ('MERGED', 1790899200.0)
+    assert states('E3SM-Project/Omega', 1) == ('MERGED', 1790899200.0)
+    assert states('E3SM-Project/Omega', 2) is None
+    assert calls == [1, 2]
+
+
+def test_remove_polaris_worktree(tmp_path):
+    clone = _polaris_clone(tmp_path)
+    tree = _polaris_worktree(clone, 'omega-pr-test/5')
+    work_base = str(tmp_path / 'work_base')
+    branch = 'omega-pr-test/5'
+    entries = [pr_test_cleanup.Entry(tree, 'polaris worktree', branch=branch)]
+
+    removed = pr_test_cleanup.remove(entries)
+
+    assert removed == [tree]
+    assert not os.path.exists(tree)
+    assert tree not in _git(clone, 'worktree', 'list')
+    assert 'omega-pr-test/5' not in _git(clone, 'branch', '--list')
+
+    text = pr_test_cleanup.format_plan(entries, work_base, True)
+    assert (
+        f'Polaris worktrees, with their throw-away branches:\n'
+        f'Removed (1):\n  {tree} [omega-pr-test/5]\n'
+    ) in text
+
+
 def test_get_open_pull_request_texts(monkeypatch):
     monkeypatch.setattr(pr_test_github, 'gh_usable', lambda: False)
     pages = {
@@ -328,3 +450,19 @@ def _git(repo, *args):
         capture_output=True,
         text=True,
     ).stdout
+
+
+def _polaris_clone(tmp_path):
+    clone = tmp_path / 'polaris' / 'main'
+    clone.mkdir(parents=True)
+    _git(clone, 'init', '--quiet')
+    _git(clone, 'commit', '--quiet', '--allow-empty', '-m', 'first')
+    return clone
+
+
+def _polaris_worktree(clone, branch):
+    """A worktree beside the clone on a new branch, named as testers name
+    them"""
+    path = str(clone.parent / branch.replace('/', '-'))
+    _git(clone, 'worktree', 'add', '--quiet', '-b', branch, path)
+    return path

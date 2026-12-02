@@ -3,6 +3,7 @@ Cleaning up old test runs, baselines and Omega worktrees in ``work_base``,
 keeping anything an open pull request cites
 """
 
+import glob
 import json
 import os
 import re
@@ -14,7 +15,11 @@ from functools import partial
 from typing import Callable, Dict, Iterable, List, Optional, Set, Tuple
 
 import pr_test_git as git_tools
-from pr_test_github import get_open_pull_request_texts
+from pr_test_github import (
+    GitHubError,
+    get_open_pull_request_texts,
+    get_pull_request,
+)
 from pr_test_setup import (
     ALL_SUBMODULES_SUFFIX,
     STATE_FILENAME,
@@ -25,8 +30,29 @@ from pr_test_setup import (
 
 from polaris.job import is_job_active
 
+#: the repository Omega pull requests are in
+OMEGA_REPO = 'E3SM-Project/Omega'
+
+#: the repository Polaris pull requests are in
+POLARIS_REPO = 'E3SM-Project/polaris'
+
 #: the repositories whose open pull requests may cite test results
-CITING_REPOS = ['E3SM-Project/Omega', 'E3SM-Project/polaris']
+CITING_REPOS = [OMEGA_REPO, POLARIS_REPO]
+
+#: the throw-away Polaris branches testers make, each with the repository
+#: of the pull request whose number it holds and the start of the names of
+#: that pull request's runs in ``work_base``: ``omega-pr-test/<number>``
+#: (and ``-baseline``) for an Omega PR, and ``polaris-pr-test/<number>``
+#: for a Polaris PR tested with the Polaris update testing utility
+THROWAWAY_BRANCHES = [
+    (re.compile(r'^omega-pr-test/(\d+)(-baseline)?$'), OMEGA_REPO, 'pr'),
+    (re.compile(r'^polaris-pr-test/(\d+)$'), POLARIS_REPO, 'polaris-pr'),
+]
+
+#: a pull request's state (``OPEN``, ``MERGED`` or ``CLOSED``) and when it
+#: was last updated, as from ``time.time()``, or ``None`` if it could not be
+#: read
+PullRequestState = Optional[Tuple[str, float]]
 
 #: the file, in ``work_base``, that the paths open pull requests cite are
 #: written to and read from by default
@@ -54,7 +80,7 @@ _CITED_TIME = re.compile(r' at (\S+)$')
 #: an absolute path in a pull request's text, not part of a URL
 _PATH = re.compile(r'(?<![\w.:/~-])(/[\w.+@=~-]+(?:/[\w.+@=~-]+)+)')
 
-_RUN_DIR = re.compile(r'^pr\d+-[0-9a-f]{7}(\..+)?$')
+_RUN_DIR = re.compile(r'^pr(\d+)-[0-9a-f]{7}(\..+)?$')
 
 _TREE_DIR = re.compile(r'^[0-9a-f]{12}$')
 
@@ -67,10 +93,35 @@ class CleanupError(Exception):
     """The cleanup cannot go ahead"""
 
 
+class PullRequestStates:
+    """
+    Pull requests' states, and when they were last updated, read from
+    GitHub once each
+
+    Calling an instance with a repository, such as ``E3SM-Project/Omega``,
+    and a pull request number gives its
+    :py:data:`pr_test_cleanup.PullRequestState`.
+    """
+
+    def __init__(self) -> None:
+        self._states: Dict[Tuple[str, int], PullRequestState] = {}
+
+    def __call__(self, repo: str, number: int) -> PullRequestState:
+        key = (repo, number)
+        if key not in self._states:
+            try:
+                pr = get_pull_request(repo, number)
+            except GitHubError:
+                self._states[key] = None
+            else:
+                self._states[key] = (pr['state'], _timestamp(pr['updatedAt']))
+        return self._states[key]
+
+
 @dataclass
 class Entry:
     """
-    Something in ``work_base`` that cleanup may remove
+    Something that cleanup may remove
 
     Attributes
     ----------
@@ -79,15 +130,22 @@ class Entry:
 
     kind : str
         ``run``, ``baseline``, ``worktree`` or ``marker`` (a worktree's
-        ``.ready`` or ``.all-submodules`` file with no worktree)
+        ``.ready`` or ``.all-submodules`` file with no worktree), all in
+        ``work_base``, or ``polaris worktree``, a throw-away worktree of the
+        Polaris clone, beside the tester's checkout
 
     keep : str, optional
         Why it is kept, or ``None`` if it is to be removed
+
+    branch : str, optional
+        The throw-away branch a Polaris worktree has checked out, which is
+        deleted with it
     """
 
     path: str
     kind: str
     keep: Optional[str] = None
+    branch: Optional[str] = None
 
 
 def collect_citations(
@@ -234,13 +292,15 @@ def plan_cleanup(
     polaris_hashes: Iterable[str],
     now: Optional[float] = None,
     is_active: Optional[Callable[[str], bool]] = None,
+    pr_state: Optional[Callable[[str, int], PullRequestState]] = None,
 ) -> List[Entry]:
     """
     Decide what in ``work_base`` to keep and what to remove
 
     Kept are test runs, baselines and worktrees that an open pull request
     cites or that contain a cited path, anything modified in the last
-    ``keep_days`` days, runs and baselines with a job still queued or
+    ``keep_days`` days, except the runs of an Omega PR that has merged or
+    closed, however recent, runs and baselines with a job still queued or
     running (which may not have touched them for longer), baselines for
     the given Polaris commits (those that may still be reused), the
     baselines of kept runs, and the worktrees that kept runs and baselines
@@ -268,6 +328,11 @@ def plan_cleanup(
         Whether a job id is still queued or running, as from
         :py:func:`find_job_check`.  Without it, jobs are not checked.
 
+    pr_state : callable, optional
+        A pull request's state, as from
+        :py:class:`pr_test_cleanup.PullRequestStates`.  Without it, every
+        run is treated as one of an open PR.
+
     Returns
     -------
     entries : list of pr_test_cleanup.Entry
@@ -279,7 +344,15 @@ def plan_cleanup(
     cited = _with_real_paths(cited)
     runs = [Entry(path, 'run') for path in _subdirs(work_base, _RUN_DIR)]
     for entry in runs:
-        entry.keep = _cited_or_recent(entry.path, cited, since)
+        match = _RUN_DIR.match(os.path.basename(entry.path))
+        assert match is not None
+        number = int(match.group(1))
+        state = None if pr_state is None else pr_state(OMEGA_REPO, number)
+        closed = state is not None and state[0] != 'OPEN'
+        # a merged or closed PR's runs are not kept for being recent
+        entry.keep = _cited_or_recent(
+            entry.path, cited, float('inf') if closed else since
+        )
         if entry.keep is None:
             entry.keep = _active_job(_run_job_ids(entry.path), is_active)
 
@@ -303,12 +376,106 @@ def plan_cleanup(
     return runs + baselines + trees + _stale_markers(work_base)
 
 
+def plan_polaris_worktrees(
+    polaris_dir: str,
+    work_base: str,
+    cited: Set[str],
+    keep_days: float,
+    pr_state: Callable[[str, int], PullRequestState],
+    now: Optional[float] = None,
+    is_active: Optional[Callable[[str], bool]] = None,
+) -> List[Entry]:
+    """
+    Decide which throw-away Polaris worktrees to keep
+
+    The worktrees are those of the clone ``polaris_dir`` belongs to whose
+    branches are in :py:data:`pr_test_cleanup.THROWAWAY_BRANCHES`.  They
+    live beside the tester's checkout, often in the home directory, each
+    with its own environment and, in the clone, its submodule clones.
+
+    A worktree whose pull request has merged or closed is removed, however
+    recent.  Kept are those an open pull request cites, those whose pull
+    request's runs still have a job queued or running, the checkout this
+    runs from, and those whose pull request is still open and was updated
+    in the last ``keep_days`` days, or whose state cannot be read.  A
+    worktree's own modification times say little, since git commands
+    update them.
+
+    Parameters
+    ----------
+    polaris_dir : str
+        The Polaris checkout the utility runs from, whose clone the
+        worktrees belong to
+
+    work_base : str
+        The settings' ``work_base``, with the pull requests' runs, whose jobs
+        may still use the worktrees
+
+    cited : set of str
+        The paths that open pull requests cite
+
+    keep_days : float
+        How many days back an update to an open pull request keeps its
+        worktrees
+
+    pr_state : callable
+        A pull request's state, as from
+        :py:class:`pr_test_cleanup.PullRequestStates`
+
+    now : float, optional
+        The current time, as from ``time.time()``
+
+    is_active : callable, optional
+        Whether a job id is still queued or running, as from
+        :py:func:`find_job_check`.  Without it, jobs are not checked.
+
+    Returns
+    -------
+    entries : list of pr_test_cleanup.Entry
+        The worktrees, with why each is kept, if it is
+    """
+    if now is None:
+        now = time.time()
+    since = now - keep_days * 86400
+    cited = _with_real_paths(cited)
+    current = os.path.realpath(polaris_dir)
+    entries = []
+    for path, branch in git_tools.list_worktrees(polaris_dir):
+        found = _throwaway_pull_request(branch)
+        if found is None:
+            continue
+        repo, number, run_prefix = found
+        entry = Entry(path, 'polaris worktree', branch=branch)
+        if os.path.realpath(path) == current:
+            entry.keep = 'the checkout cleanup runs from'
+        else:
+            # cited only, since its modification times say little
+            entry.keep = _cited_or_recent(path, cited, since=float('inf'))
+        if entry.keep is None:
+            run_dirs = glob.glob(
+                os.path.join(work_base, f'{run_prefix}{number}-*')
+            )
+            job_ids = [
+                job_id
+                for run_dir in run_dirs
+                for job_id in _run_job_ids(run_dir)
+            ]
+            entry.keep = _active_job(job_ids, is_active)
+        if entry.keep is None:
+            entry.keep = _open_and_recent(
+                pr_state(repo, number), f'{repo}#{number}', since, keep_days
+            )
+        entries.append(entry)
+    return entries
+
+
 def remove(entries: List[Entry]) -> List[str]:
     """
     Remove the entries that are not kept
 
     Worktrees are removed with ``git worktree remove`` from the clone they
-    were made from, which also removes their submodule clones there.
+    were made from, which also removes their submodule clones there.  A
+    Polaris worktree's throw-away branch is deleted with it.
 
     Parameters
     ----------
@@ -325,7 +492,7 @@ def remove(entries: List[Entry]) -> List[str]:
     for entry in entries:
         if entry.keep is not None:
             continue
-        if entry.kind == 'worktree':
+        if entry.kind in ('worktree', 'polaris worktree'):
             clone = _clone_of(entry.path)
             if clone is not None:
                 clones.add(clone)
@@ -335,6 +502,9 @@ def remove(entries: List[Entry]) -> List[str]:
                     pass
             if os.path.exists(entry.path):
                 shutil.rmtree(entry.path)
+            if clone is not None and entry.branch is not None:
+                git_tools.git(['worktree', 'prune'], clone)
+                git_tools.git(['branch', '-D', entry.branch], clone)
             for suffix in _TREE_MARKERS:
                 marker = f'{entry.path}{suffix}'
                 if os.path.exists(marker):
@@ -359,7 +529,8 @@ def format_plan(entries: List[Entry], work_base: str, removed: bool) -> str:
         What :py:func:`plan_cleanup` decided
 
     work_base : str
-        The settings' ``work_base``, which paths are shown relative to
+        The settings' ``work_base``, which the paths in it are shown
+        relative to
 
     removed : bool
         Whether the entries that are not kept have been removed
@@ -369,19 +540,34 @@ def format_plan(entries: List[Entry], work_base: str, removed: bool) -> str:
     text : str
         The list
     """
+    polaris = [entry for entry in entries if entry.kind == 'polaris worktree']
+    in_work_base = [
+        entry for entry in entries if entry.kind != 'polaris worktree'
+    ]
+    lines = [f'In {work_base}:']
+    labels = [os.path.relpath(entry.path, work_base) for entry in in_work_base]
+    lines.extend(_format_groups(in_work_base, labels, removed))
+    if polaris:
+        lines.append('Polaris worktrees, with their throw-away branches:')
+        labels = [f'{entry.path} [{entry.branch}]' for entry in polaris]
+        lines.extend(_format_groups(polaris, labels, removed))
+    return '\n'.join(lines)
+
+
+def _format_groups(entries, labels, removed):
+    """The lines listing what is (or would be) removed and what is kept"""
     verb = 'Removed' if removed else 'Would remove'
     groups: Dict[str, List[str]] = {verb: [], 'Kept': []}
-    for entry in entries:
-        path = os.path.relpath(entry.path, work_base)
+    for entry, label in zip(entries, labels, strict=True):
         if entry.keep is None:
-            groups[verb].append(f'  {path}')
+            groups[verb].append(f'  {label}')
         else:
-            groups['Kept'].append(f'  {path}  ({entry.keep})')
-    lines = [f'In {work_base}:']
+            groups['Kept'].append(f'  {label}  ({entry.keep})')
+    lines = []
     for title, items in groups.items():
         lines.append(f'{title} ({len(items)}):')
         lines.extend(items or ['  nothing'])
-    return '\n'.join(lines)
+    return lines
 
 
 def _used_by_runs(runs):
@@ -472,6 +658,33 @@ def _run_job_ids(run_dir):
             except TypeError:
                 continue
     return job_ids
+
+
+def _throwaway_pull_request(branch):
+    """The repository and number of the pull request a throw-away branch is
+    for, and the start of its runs' names, or ``None`` for another branch"""
+    if branch is None:
+        return None
+    for pattern, repo, run_prefix in THROWAWAY_BRANCHES:
+        match = pattern.match(branch)
+        if match is not None:
+            return repo, int(match.group(1)), run_prefix
+    return None
+
+
+def _open_and_recent(state, name, since, keep_days):
+    """Why an entry is kept for its pull request, if it is"""
+    if state is None:
+        return f'the state of {name} could not be read'
+    pr_state, updated = state
+    if pr_state == 'OPEN' and updated > since:
+        return f'{name} is open and was updated in the last {keep_days:g} days'
+    return None
+
+
+def _timestamp(iso_time):
+    """A time from ``time.time()`` for an ISO 8601 time from GitHub"""
+    return datetime.fromisoformat(iso_time.replace('Z', '+00:00')).timestamp()
 
 
 def _active_job(job_ids, is_active):

@@ -146,15 +146,20 @@ otherwise.
    someone may be developing.  Make it as a worktree beside the checkout
    on the `[machines]` line, on a throw-away branch named
    `polaris-pr-test/<number>`, at the PR's head.  It is yours to update or
-   remove.  If it does not have this utility yet, merge the branch you
+   remove.  If one is left from an earlier test, remove it and its branch
+   and make it again, rather than moving it, which leaves its submodules
+   behind; `./deploy.py` builds JIGSAW from the `jigsaw-python` checkout
+   as it is.  If it does not have this utility yet, merge the branch you
    have the utility from into the throw-away branch.  Never commit to the
    PR's own branch, and never push the throw-away branch.
 2. With a baseline, you need the checkout of `main` that `polaris_main`
    names in the machine's settings, at the `main` that `init` pinned, with
    a load script for each of the machine's compilers that uses `main`'s
-   shared environments.  Fast-forward it if it is behind, and run
+   shared environments.  Fast-forward it if it is behind, then run
+   `git submodule update --init jigsaw-python`, and run
    `./deploy.py --compiler ...` there, with no Spack flags, if a load
-   script is missing.  If the prompt says the baseline is another commit,
+   script is missing or `jigsaw-python` moved.  `setup` refuses a
+   checkout whose `jigsaw-python` is not at its pin.  If the prompt says the baseline is another commit,
    not `main`, make a worktree of that checkout at the commit instead,
    deploy it the same way, and pass `setup` its load script with
    `--baseline-load-script`.
@@ -227,6 +232,15 @@ be submitted as soon as it is set up.
    Then read it, add notes, copy it to the requester's computer and post
    it, as the Omega utility's AGENTS.md says under Testing a row.  Post it
    with `polaris_update_test.py post --pr <number> <file>`.
+3. Once it is posted, ask to clean up the machine, as the Omega utility's
+   AGENTS.md says under Cleaning up.  This utility has no `cleanup` of
+   its own; from the checkout on the `[machines]` line, run the Omega
+   utility's, which also lists the throw-away `polaris-pr-test/<number>`
+   worktrees, several gigabytes each and often in the home directory:
+   ```bash
+   ./utils/omega/pr_testing/omega_pr_test.py cleanup
+   ```
+   Remove it, with `--delete`, only with the requester's permission.
 
 If a row cannot be run, add `--not-run "<reason>"` to `report`, which
 reports the rows without results as not run.  Never use it for jobs that
@@ -254,6 +268,12 @@ With a baseline, it goes on:
 ```
 The baseline runs from a second checkout of main on E3SM-Project/polaris.
 ```
+
+With Claude Code's Remote Control on in both sessions, the initiator can
+send this prompt, and later updates, to the agent on the machine itself,
+and that agent can report back.  See [Talking with the
+tester](../omega/pr_testing/AGENTS.md#talking-with-the-tester) in the
+Omega utility's AGENTS.md, which applies here too.
 
 The requester also tells that agent which kind of environment to deploy,
 if any.

@@ -455,8 +455,9 @@ def _parse_args():
     cleanup = subparsers.add_parser(
         'cleanup',
         help='List, or remove with --delete, the old runs, baselines and '
-        'Omega worktrees in work_base, keeping anything an open pull '
-        'request cites.  Only when the requester asks.',
+        'Omega worktrees in work_base, and the throw-away Polaris worktrees '
+        'of merged, closed and quiet PRs, keeping anything an open pull '
+        'request cites.  The last step of testing on each machine.',
     )
     cleanup.add_argument(
         '--cited',
@@ -467,8 +468,10 @@ def _parse_args():
         '--keep-days',
         type=float,
         default=DEFAULT_KEEP_DAYS,
-        help='Keep anything modified in this many days, since it may be in '
-        f'use ({DEFAULT_KEEP_DAYS:g} by default)',
+        help='Keep the runs of open PRs, and anything else in work_base, '
+        'modified in this many days, since they may be in use, and the '
+        'Polaris worktrees of open PRs updated in this many days '
+        f'({DEFAULT_KEEP_DAYS:g} by default)',
     )
     cleanup.add_argument(
         '--branches',
