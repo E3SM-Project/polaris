@@ -365,7 +365,10 @@ def test_post_file(finished, tmp_path, monkeypatch):
     )
     posted = _mock_post(monkeypatch)
 
-    assert pr_test_report.post_file(UPSTREAM, 5, path, MARKER_PREFIX) == URL
+    assert pr_test_report.post_file(UPSTREAM, 5, path, MARKER_PREFIX) == (
+        URL,
+        False,
+    )
     assert posted == [(UPSTREAM, 5, path)]
 
     with pytest.raises(ValueError, match='for PR 5, not 6'):
@@ -402,6 +405,8 @@ def _mock_post(monkeypatch):
         return URL
 
     monkeypatch.setattr(pr_test_github, 'post_comment', post_comment)
+    # no earlier comment to update
+    monkeypatch.setattr(pr_test_github, 'gh_usable', lambda: False)
     return posted
 
 

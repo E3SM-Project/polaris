@@ -1,8 +1,8 @@
 """
 GitHub queries for the PR testing utilities.  They use the ``gh`` CLI
 when it is installed and logged in, and otherwise GitHub's REST API, which
-needs no login for a public repository.  Only posting a comment needs
-``gh``.
+needs no login for a public repository.  Only posting or updating a
+comment needs ``gh``.
 """
 
 import json
@@ -245,6 +245,77 @@ def post_comment(repo: str, number: int, body_file: str) -> str:
             repo,
             '--body-file',
             body_file,
+        ]
+    )
+    return output.strip()
+
+
+def get_comments(repo: str, number: int) -> List[Dict[str, Any]]:
+    """
+    The comments on a pull request, oldest first
+
+    Parameters
+    ----------
+    repo : str
+        The repository, such as ``E3SM-Project/Omega``
+
+    number : int
+        The pull request number
+
+    Returns
+    -------
+    comments : list of dict
+        Each comment's ``id``, ``body``, ``url`` and the ``user`` who
+        wrote it
+    """
+    return [
+        {
+            'id': item['id'],
+            'body': item['body'] or '',
+            'url': item.get('html_url', ''),
+            'user': (item.get('user') or {}).get('login', ''),
+        }
+        for item in _get_items(f'repos/{repo}/issues/{number}/comments')
+    ]
+
+
+def update_comment(repo: str, comment_id: int, body_file: str) -> str:
+    """
+    Replace the body of a comment, which needs ``gh``, logged in as the
+    comment's author
+
+    Parameters
+    ----------
+    repo : str
+        The repository, such as ``E3SM-Project/Omega``
+
+    comment_id : int
+        The comment's ID
+
+    body_file : str
+        A file with the comment's new body
+
+    Returns
+    -------
+    url : str
+        The URL of the comment
+    """
+    if not gh_usable():
+        raise GitHubError(
+            f'Updating a comment needs gh, logged in, which is not '
+            f'available here, so nothing was changed.  The comment is in '
+            f'{body_file}.'
+        )
+    output = gh(
+        [
+            'api',
+            '-X',
+            'PATCH',
+            f'repos/{repo}/issues/comments/{comment_id}',
+            '-F',
+            f'body=@{body_file}',
+            '--jq',
+            '.html_url',
         ]
     )
     return output.strip()
