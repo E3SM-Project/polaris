@@ -21,6 +21,7 @@ omega_pr_testing
 overflow_nonlinear_eos
 polaris_update_testing
 pstar_init
+runoff_maps
 shared_steps
 suite_results_file
 task_parallel_analysis_steps
