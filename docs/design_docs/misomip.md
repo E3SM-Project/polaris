@@ -1871,7 +1871,7 @@ Rejected:
 
 ### D35: The ocean melts at most the floating ice MALI has
 
-Date last modified: 2026/11/17
+Date last modified: 2026/12/04
 
 Contributors: Xylar Asay-Davis, Claude
 
@@ -1902,16 +1902,28 @@ roundoff.
 
 MALI removes the melt at the start of the interval's first step, before
 advection, iceberg removal, calving and the restored calving front
-([D32](#decisions)), however many steps it takes. It records any
-shortfall, which should be zero. It also counts the cells thicker than
-$H_\mathrm{ref}$ that lose all of $H_\mathrm{ref}$, which happens only if
-$H_\mathrm{ref}$ is too small.
+([D32](#decisions)), however many steps it takes. Where a cell's ice
+falls short, MALI takes the rest from the floating ice of its immediate
+neighbors and carries what they cannot cover to later steps, recording
+both. It also counts the cells thicker than $H_\mathrm{ref}$ that lose all
+of $H_\mathrm{ref}$, which happens only if $H_\mathrm{ref}$ is too small.
 
 Refreezing and frazil reach MALI as a separate rate with no limit. In data
 mode, the ocean's melt is not limited.
 
 IceOcean1r takes the fix at a job boundary once it is tested, and its
 analysis marks the year. The other stage E runs need no change.
+
+Follow-up: melt that no neighbor can cover needs a non-local remedy, in a
+separate design. In IceOcean1r, a thin tongue at the calving front
+vanished within two days, most likely calved, and left a cell and all its
+neighbors without ice. About $10^5$ kg of melt has been carried there ever
+since. Calving can remove many cells at once, so repayment from neighbors
+will not always be enough. The remedy is to spread such melt over the
+floating cells of a predefined ice-sheet basin. Realistic meshes need a
+mask of potentially contiguous ice-sheet basins anyway, to give each basin
+a common calving-front depth in vertical layers, and the same mask can
+serve here.
 
 ```{admonition} Rationale
 In IceOcean1r, MALI dropped the melt it could not apply: 0.2–0.35 Gt/yr
