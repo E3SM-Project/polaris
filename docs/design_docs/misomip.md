@@ -803,11 +803,11 @@ On FAnSSIE:
 - stop MALI restoring its initial calving front outside prognostic mode,
   as it already stops calving and iceberg removal there, so that ice
   advancing in a data-mode record is not removed, as in Ocean4;
-- make the ocean's land-ice mask follow the imported ice fraction, in E3SM
-  and in standalone time-varying forcing, so newly floating cells melt and
-  cells that lose their ice are treated as open ocean; cells whose ice
-  fraction is at most 10⁻³, slivers at the calving front, are open ocean
-  too, in the import and in the inputs;
+- keep the ocean's land-ice mask fixed during a run, in E3SM and in
+  standalone time-varying forcing, while the imported land-ice fractions
+  follow MALI ([D36](#decisions)); cells whose ice fraction is at most
+  10⁻³, slivers at the calving front, get no land-ice fractions, in the
+  import and in the inputs;
 - compute melt in every cell where glc's floating fraction is above 10⁻³,
   in proportion to that fraction, including cells that wetting and
   drying holds as a thin film, so floating ice next to the grounding line
@@ -1689,15 +1689,16 @@ Rejected:
 
 ### D31: The ocean ramps MALI's load over a coupling interval
 
-Date last modified: 2026/11/16
+Date last modified: 2026/12/04
 
 Contributors: Xylar Asay-Davis, Carolyn Begeman, Claude
 
 When a new geometry arrives from MALI, the ocean ramps its land-ice
 pressure linearly from its current value to MALI's over the next glc
 coupling interval, one day in MISOMIP, so it sees MALI's load one interval
-late. The land-ice fractions and mask follow MALI at once, as before, so
-the fluxes exchanged with MALI are computed exactly as without the ramp.
+late. The land-ice fractions follow MALI at once, as before, so the fluxes
+exchanged with MALI are computed exactly as without the ramp. The land-ice
+mask stays fixed ([D36](#decisions)).
 The ramp's starting pressure is always kept in the ocean's restart files.
 This is a first try. Next to try is a ramp over a time scale shorter than
 the coupling interval, which puts more of the adjustment early and
@@ -1954,3 +1955,39 @@ Rejected:
 - a new map pair with matched areas, which would hide real non-overlap at
   the side walls instead of accounting for it;
 - accounting for the loss in the analysis only.
+
+### D36: The ocean's land-ice mask stays fixed during a run
+
+Date last modified: 2026/12/04
+
+Contributors: Xylar Asay-Davis, Claude
+
+The ocean's land-ice mask never changes during a run, in any
+configuration: neither the import from glc nor standalone time-varying
+forcing updates it. The imported land-ice fractions still follow MALI, so
+the ocean melts only where glc's floating fraction is above 10⁻³. This
+holds until E3SM can couple through a mask that changes.
+
+Frazil follows the mask: frazil in the sea-ice domain goes to sea ice, and
+frazil in the fixed land-ice domain goes to the land-ice model, even where
+MALI has no ice there. Delivering that frazil to MALI where glc has no
+floating ice still needs a design. Until then, the ocean books it in a
+separate budget term that is not sent to glc.
+
+All three stage E runs took the fixed mask at their next job boundary,
+with the mask in the restart set back to its initial value.
+
+```{admonition} Rationale
+With an active atmosphere or sea ice, the coupler sets the ocean's domain
+from the land-ice mask at initialization, and sea ice's mask is fixed
+too, so a mask that changes cannot be coupled. A restart aborted in the
+coupler's domain check after the import had grown the mask. In
+IceOcean1r, side-wall cells where the ocean had melted through the ice
+left the mask, 10 at the start of year 21 and 106 at the start of year
+37, and their frazil went to the stub sea ice and was lost.
+```
+
+Rejected:
+
+- updating the mask from the imported ice fraction, which breaks restarts
+  with active partners and sends frazil under the ice to sea ice.
