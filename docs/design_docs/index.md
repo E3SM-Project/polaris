@@ -5,6 +5,7 @@
 ```{toctree}
 :titlesonly: true
 
+bug_hunting
 e3sm_init_component_inputs
 global_ocean_dynamic_adjustment
 global_ocean_forward
