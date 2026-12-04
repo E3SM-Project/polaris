@@ -63,6 +63,7 @@ from bug_hunt_match import (  # noqa: E402
     candidates,
     closed_upstream,
     link_state,
+    open_closing_pulls,
     refresh,
     timing,
 )
@@ -439,14 +440,14 @@ def _refresh(ledger, findings, day):
     """
     changed = []
     closed = []
-    ready = set()
+    done = set()
     read = []
     for finding in findings.values():
         if finding.status in OPEN_STATUSES or not finding.links:
             continue
         states = {ref: link_state(ref) for ref in finding.links}
         read.append(finding)
-        ready.update(_ready_batches(states))
+        done.update(_done_batches(states))
         change = refresh(finding, states)
         if change is not None and not _raised_before(finding, change):
             finding.changed = change
@@ -470,6 +471,8 @@ def _refresh(ledger, findings, day):
             ledger.save(finding)
         if date is not None:
             closed.append((finding, states))
+    waiting = _waiting_batches(done)
+    ready = done - set(waiting)
     hunt = ledger.load_hunt()
     hunt['ready_to_close'] = sorted(ready)
     for finding in read:
@@ -482,6 +485,11 @@ def _refresh(ledger, findings, day):
         print(
             f'Every line of {ref} is done, so it is ready to close; ask the '
             f'developer before closing it'
+        )
+    for ref, pulls in sorted(waiting.items()):
+        print(
+            f'Every line of {ref} is done, but {", ".join(pulls)} will '
+            f'close it when merged, so leave it open'
         )
     if closed:
         print(
@@ -505,7 +513,7 @@ def _link_word(state):
     return state['reason'] or state['state']
 
 
-def _ready_batches(states):
+def _done_batches(states):
     """The open batches among some links whose every line is done"""
     return {
         ref
@@ -514,6 +522,20 @@ def _ready_batches(states):
         and state['title'].startswith('Clean-up: ')
         and bug_hunt_file.batch_done(state['body'])
     }
+
+
+def _waiting_batches(batches):
+    """
+    The batches that open pull requests will close when they merge, with
+    those pull requests: a line can be checked off when its fix is opened,
+    but the bug is still there until the fix merges
+    """
+    waiting = {}
+    for ref in sorted(batches):
+        pulls = open_closing_pulls(ref)
+        if pulls:
+            waiting[ref] = pulls
+    return waiting
 
 
 def _line_done_on(finding, states, day):

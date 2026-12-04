@@ -284,9 +284,13 @@ it.
      bug.  The pull request that fixes a line names it, and its author or
      reviewer checks the box; the hunter never does.  `match --refresh`
      lists a finding whose line is done as closed upstream, to confirm and
-     set `fixed`, and a batch whose lines are all done as ready to close.
-     Close it only when the developer says so (`gh issue close <n> --repo
-     <owner>/<repo>`).  A closed batch is never reopened: a later finding in
+     set `fixed`, and a batch whose lines are all done as ready to close,
+     unless an open pull request says it closes the batch: that one closes
+     when its fix merges, and is left open until then.  A line's box is
+     often checked when its fix is opened, so before setting a finding
+     `fixed`, see that its fix merged; while it waits, set it `fixing`.
+     Close a batch only when the developer says so (`gh issue close <n>
+     --repo <owner>/<repo>`).  A closed batch is never reopened: a later finding in
      the same area starts a new batch, which links the last one.
    - `log`: `bug_hunt.py update <id> --status logged --answer log`.
    - `dismiss`: `bug_hunt.py update <id> --status dismissed --answer

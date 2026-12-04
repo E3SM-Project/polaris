@@ -57,6 +57,9 @@ _IDENTIFIER = re.compile(
     r'|\b([A-Za-z][A-Za-z0-9]*_[A-Za-z0-9_]+)\b'
 )
 
+#: a GitHub closing keyword, before the issue it closes
+_CLOSING_KEYWORD = r'\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+'
+
 
 @dataclass
 class Candidate:
@@ -405,6 +408,46 @@ def link_state(ref: str) -> Dict[str, Optional[str]]:
     }
 
 
+def open_closing_pulls(ref: str) -> Tuple[str, ...]:
+    """
+    The open pull requests whose descriptions say they close an issue
+
+    An issue whose fix is still waiting in one of these is closed by
+    GitHub when it merges, so it must not be closed by hand before then.
+
+    Parameters
+    ----------
+    ref : str
+        ``<owner>/<repo>#<number>``
+
+    Returns
+    -------
+    pulls : tuple of str
+        Each pull request as ``<owner>/<repo>#<number>``
+    """
+    repo, _, number = ref.partition('#')
+    if not number.isdigit():
+        raise GitHubError(f'{ref} is not <owner>/<repo>#<number>.')
+    path = f'repos/{repo}/issues/{number}/timeline?per_page=100'
+    if gh_usable():
+        events = json.loads(gh(['api', path]))
+    else:
+        events = api_get(path)[0]
+    pulls = []
+    for event in events:
+        if event.get('event') != 'cross-referenced':
+            continue
+        source = (event.get('source') or {}).get('issue') or {}
+        if not source.get('pull_request') or source.get('state') != 'open':
+            continue
+        source_repo = (source.get('repository') or {}).get('full_name', '')
+        if _says_it_closes(source.get('body') or '', ref, source_repo):
+            pull = f'{source_repo}#{source["number"]}'
+            if pull not in pulls:
+                pulls.append(pull)
+    return tuple(pulls)
+
+
 def refresh(
     finding: Finding, states: Optional[Dict[str, Dict[str, Any]]] = None
 ) -> Optional[str]:
@@ -492,6 +535,19 @@ def closed_upstream(
     if last_failed > closed:
         return None
     return closed
+
+
+def _says_it_closes(body: str, ref: str, source_repo: str) -> bool:
+    """
+    Whether a pull request's description uses a closing keyword for an
+    issue: in full, or by number alone from the same repository
+    """
+    repo, _, number = ref.partition('#')
+    target = re.escape(repo) + '#' + number
+    if source_repo.lower() == repo.lower():
+        target = f'(?:{target}|(?<![\\w/])#{number})'
+    pattern = _CLOSING_KEYWORD + target + r'(?!\d)'
+    return re.search(pattern, body, flags=re.IGNORECASE) is not None
 
 
 def _key_terms(key: Key) -> List[str]:

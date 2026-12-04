@@ -246,12 +246,37 @@ def test_refresh_reads_a_batch_lines_and_whether_all_are_done():
     assert bug_hunt._line_done_on(finding, states, '2026-11-12') == (
         '2026-11-12'
     )
-    assert bug_hunt._ready_batches(states) == {'E3SM-Project/polaris#964'}
+    assert bug_hunt._done_batches(states) == {'E3SM-Project/polaris#964'}
 
     open_line = f'- [ ] A claim. <!-- {finding.id} -->\n- [x] Other.\n'
     states = {'E3SM-Project/polaris#964': _batch_state(open_line)}
     assert bug_hunt._line_done_on(finding, states, '2026-11-12') is None
-    assert bug_hunt._ready_batches(states) == set()
+    assert bug_hunt._done_batches(states) == set()
+
+
+def test_refresh_leaves_open_a_batch_an_open_pull_request_will_close(
+    tmp_path, monkeypatch
+):
+    # every line is checked off, but the fix that checked them has not
+    # merged, so the batch is not ready to close by hand
+    ledger = _cli_ledger(tmp_path, monkeypatch)
+    finding = _finding(status='batched', links=['E3SM-Project/Omega#710'])
+    ledger.save(finding)
+    line = f'- [x] A claim. <!-- {finding.id} -->\n'
+    states = {'E3SM-Project/Omega#710': _batch_state(line)}
+    monkeypatch.setattr(bug_hunt, 'link_state', lambda ref: states[ref])
+    pulls = {'E3SM-Project/Omega#710': ('E3SM-Project/Omega#731',)}
+    monkeypatch.setattr(
+        bug_hunt, 'open_closing_pulls', lambda ref: pulls.get(ref, ())
+    )
+
+    bug_hunt._refresh(ledger, ledger.findings(), '2026-12-04')
+    assert ledger.load_hunt()['ready_to_close'] == []
+
+    # once the fix merges, nothing will close it but the developer
+    pulls.clear()
+    bug_hunt._refresh(ledger, ledger.findings(), '2026-12-05')
+    assert ledger.load_hunt()['ready_to_close'] == ['E3SM-Project/Omega#710']
 
 
 def _link(merged=None, closed=None):

@@ -273,3 +273,46 @@ def test_two_broad_terms_finding_the_same_pull_request_need_no_ruling(
     found = candidates(finding)
     assert found
     assert not any(c.needs_ruling for c in found)
+
+
+def _cross_reference(number, body, state='open', repo='E3SM-Project/Omega'):
+    return {
+        'event': 'cross-referenced',
+        'source': {
+            'issue': {
+                'number': number,
+                'state': state,
+                'body': body,
+                'pull_request': {'merged_at': None},
+                'repository': {'full_name': repo},
+            }
+        },
+    }
+
+
+def test_open_closing_pulls_finds_open_fixes_that_name_the_issue(
+    monkeypatch,
+):
+    events = [
+        {'event': 'labeled'},
+        _cross_reference(731, 'Fixes E3SM-Project/Omega#710'),
+        _cross_reference(739, 'closes #710 and more'),
+        # merged or closed pull requests close nothing any more
+        _cross_reference(700, 'Fixes #710', state='closed'),
+        # a mention without a closing keyword, or of another issue
+        _cross_reference(741, 'Follows up on #710'),
+        _cross_reference(742, 'Fixes #7100'),
+        # a bare number in another repository is a different issue
+        _cross_reference(12, 'Fixes #710', repo='E3SM-Project/polaris'),
+        _cross_reference(
+            13, 'Resolves E3SM-Project/Omega#710', repo='E3SM-Project/polaris'
+        ),
+    ]
+    monkeypatch.setattr(bug_hunt_match, 'gh_usable', lambda: False)
+    monkeypatch.setattr(bug_hunt_match, 'api_get', lambda path: [events])
+
+    assert bug_hunt_match.open_closing_pulls('E3SM-Project/Omega#710') == (
+        'E3SM-Project/Omega#731',
+        'E3SM-Project/Omega#739',
+        'E3SM-Project/polaris#13',
+    )
