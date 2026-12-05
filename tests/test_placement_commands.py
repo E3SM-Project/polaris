@@ -193,10 +193,15 @@ def test_a_placement_can_span_several_nodes(machine, compiler):
 
 
 @pytest.mark.parametrize('machine,compiler', _cases())
-def test_needing_no_gpus_says_so_explicitly(machine, compiler):
+def test_needing_no_gpus_leaves_the_gpus_alone(machine, compiler):
     """
-    Silence about GPUs is read as a claim on every one on the node, which is
-    what stopped concurrent steps on the GPU machines.
+    A launch that needs no GPUs must neither claim them nor use them.
+
+    Under modern Slurm, silence about GPUs is read as a claim on every one
+    on the node, which is what stopped concurrent steps on the GPU machines.
+    On a machine with GPUs, a CPU-only tool such as ``mbtempest`` also has
+    to run with GPU-aware MPI turned off, which the GPU build's environment
+    turns on.
     """
     for label, system in _systems(machine, compiler):
         if system.placement_support is PlacementSupport.NONE:
@@ -213,13 +218,17 @@ def test_needing_no_gpus_says_so_explicitly(machine, compiler):
         elif isinstance(system, PbsSystem):
             variable = system.get_config('gpu_visible_devices_var')
             if variable:
-                # asserted against the argument list rather than the joined
-                # string: mache moved from `--env=VAR=` to `--env VAR=`
-                # because PALS rejected the first form, and a substring
-                # match on the old spelling would have gone on passing for a
-                # command Aurora could not run
-                assert f'{variable}=' in command
-                assert '--env' in command
+                # an empty visible-devices variable made MPICH's GPU setup
+                # fail in every rank on Aurora, so it must not be set at all
+                assert not any(
+                    arg.startswith(f'{variable}=') for arg in command
+                )
+        settings = _cpu_only_launch_env(system)
+        if len(settings) > 0:
+            # set by `env` in front of the command: on Frontier,
+            # `srun --export` did not override a value the job inherited
+            expected = ['env'] + settings + ['model']
+            assert command[-len(expected) :] == expected
 
 
 @pytest.mark.parametrize('machine,compiler', _cases())
@@ -274,6 +283,18 @@ def _placement(nodes, gpus=0, system=None):
     )
 
 
+def _cpu_only_launch_env(system):
+    """
+    The settings a launch without GPUs runs with, read from the config.
+
+    Only a machine with GPUs applies them.
+    """
+    if (system.gpus_per_node or 0) == 0:
+        return []
+    value = system.get_config('cpu_only_launch_env') or ''
+    return [setting.strip() for setting in value.split(',') if setting.strip()]
+
+
 def _assert_confined(system, command, nodes, label):
     """Check that a rendered command names the placement it was given."""
     rendered = ' '.join(command)
@@ -307,6 +328,20 @@ def test_some_machine_actually_exercises_the_gpu_case():
     assert len(with_gpus) > 0, 'no machine config reports any GPUs'
     machines = {entry.split('/')[0] for entry in with_gpus}
     assert {'pm-gpu', 'frontier', 'aurora'} <= machines
+
+
+def test_some_machine_actually_exercises_cpu_only_launches():
+    """
+    Guard against the check that a CPU-only launch runs with GPU-aware MPI
+    turned off quietly skipping everywhere.
+    """
+    with_settings = set()
+    for machine, compiler in _cases():
+        for _, system in _systems(machine, compiler):
+            if len(_cpu_only_launch_env(system)) > 0:
+                with_settings.add(machine)
+                break
+    assert {'pm-gpu', 'frontier', 'aurora'} <= with_settings
 
 
 @pytest.mark.parametrize('machine,compiler', _cases())
