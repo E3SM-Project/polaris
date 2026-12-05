@@ -138,9 +138,9 @@
 <p>The <code class="docutils literal notranslate"><span class="pre">mesh/spherical/unified/&lt;mesh_name&gt;/base_mesh</span></code> tasks generate the final
 MPAS base mesh for each named unified mesh. The mesh is created by JIGSAW
 using the sizing field (see <a class="reference internal" href="sizing_field.html#users-mesh-unified-sizing-field"><span class="std std-ref">Sizing-field tasks</span></a>) as a
-cell-width target and the clipped river network (see
-<a class="reference internal" href="river.html#users-mesh-unified-river"><span class="std std-ref">River-network tasks</span></a>) as geometric constraints, so that mesh edges
-align with retained river centerlines.</p>
+cell-width target.  Optionally, the clipped river network (see
+<a class="reference internal" href="river.html#users-mesh-unified-river"><span class="std std-ref">River-network tasks</span></a>) can also be passed to JIGSAW as geometric
+constraints, so that mesh edges align with retained river centerlines.</p>
 <p>The resulting base mesh covers the full sphere at variable resolution
 controlled by the mesh configuration.</p>
 <section id="available-tasks">
@@ -203,8 +203,10 @@ pre-processed before being passed to JIGSAW as geometric constraints. The key
 options are:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">base_mesh_river_constraints</span></code>: whether to pass the river network to JIGSAW
-at all.  The default is <code class="docutils literal notranslate"><span class="pre">true</span></code>.  With <code class="docutils literal notranslate"><span class="pre">false</span></code>, the river products are still
-built, but mesh edges do not follow the rivers.</p></li>
+at all.  The default is <code class="docutils literal notranslate"><span class="pre">false</span></code>: the river products are still built, but
+mesh edges do not follow the rivers.  The constraints distort the cells
+along every river they follow, and in MOSART tests on <code class="docutils literal notranslate"><span class="pre">u-oi6to18-lr12p5</span></code>
+they barely changed how well drainage areas matched gauges.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">base_mesh_clip_distance_km</span></code>: rivers are clipped this far inland from the
 coastline.  The base-mesh step also drops any constraint within this
 distance of the sizing field’s effective ocean, which can reach farther

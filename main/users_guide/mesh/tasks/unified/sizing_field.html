@@ -201,8 +201,9 @@ costs no extra inland reach: river geometry still begins exactly where the
 blend ends.</p>
 <p><strong>River-channel refinement</strong> (<code class="docutils literal notranslate"><span class="pre">enable_river_channel_refinement</span></code>)
 Reduces the target cell width to <code class="docutils literal notranslate"><span class="pre">river_channel_km</span></code> on rasterized river
-channels. This aligns mesh edges with river centerlines in the final JIGSAW
-mesh.</p>
+channels.  Mesh edges only follow the river centerlines if
+<code class="docutils literal notranslate"><span class="pre">base_mesh_river_constraints</span></code> is also on (see
+<a class="reference internal" href="base_mesh.html#users-mesh-unified-base-mesh"><span class="std std-ref">Unified base-mesh tasks</span></a>).</p>
 </section>
 <section id="users-mesh-unified-cull-emulation">
 <span id="cull-emulation"></span><h2>Cull emulation<a class="headerlink" href="#users-mesh-unified-cull-emulation" title="Link to this heading"></a></h2>

@@ -72,8 +72,9 @@ blend ends.
 
 **River-channel refinement** (`enable_river_channel_refinement`)
 Reduces the target cell width to `river_channel_km` on rasterized river
-channels. This aligns mesh edges with river centerlines in the final JIGSAW
-mesh.
+channels.  Mesh edges only follow the river centerlines if
+`base_mesh_river_constraints` is also on (see
+{ref}`users-mesh-unified-base-mesh`).
 
 (users-mesh-unified-cull-emulation)=
 

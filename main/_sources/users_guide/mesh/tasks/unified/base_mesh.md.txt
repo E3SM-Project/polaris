@@ -5,9 +5,9 @@
 The `mesh/spherical/unified/<mesh_name>/base_mesh` tasks generate the final
 MPAS base mesh for each named unified mesh. The mesh is created by JIGSAW
 using the sizing field (see {ref}`users-mesh-unified-sizing-field`) as a
-cell-width target and the clipped river network (see
-{ref}`users-mesh-unified-river`) as geometric constraints, so that mesh edges
-align with retained river centerlines.
+cell-width target.  Optionally, the clipped river network (see
+{ref}`users-mesh-unified-river`) can also be passed to JIGSAW as geometric
+constraints, so that mesh edges align with retained river centerlines.
 
 The resulting base mesh covers the full sphere at variable resolution
 controlled by the mesh configuration.
@@ -72,8 +72,10 @@ pre-processed before being passed to JIGSAW as geometric constraints. The key
 options are:
 
 - `base_mesh_river_constraints`: whether to pass the river network to JIGSAW
-  at all.  The default is `true`.  With `false`, the river products are still
-  built, but mesh edges do not follow the rivers.
+  at all.  The default is `false`: the river products are still built, but
+  mesh edges do not follow the rivers.  The constraints distort the cells
+  along every river they follow, and in MOSART tests on `u-oi6to18-lr12p5`
+  they barely changed how well drainage areas matched gauges.
 - `base_mesh_clip_distance_km`: rivers are clipped this far inland from the
   coastline.  The base-mesh step also drops any constraint within this
   distance of the sizing field's effective ocean, which can reach farther
