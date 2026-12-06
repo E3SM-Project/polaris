@@ -1916,7 +1916,9 @@ IceOcean1r takes the fix at a job boundary once it is tested, and its
 analysis marks the year. The other stage E runs need no change.
 
 Follow-up: melt that no neighbor can cover needs a non-local remedy, in a
-separate design. In IceOcean1r, a thin tongue at the calving front
+separate design for realistic runs. MISOMIP does not take it: the stage E
+runs keep repayment from neighbors and report what is carried. In
+IceOcean1r, a thin tongue at the calving front
 vanished within two days, most likely calved, and left a cell and all its
 neighbors without ice. About $10^5$ kg of melt has been carried there ever
 since. Calving can remove many cells at once, so repayment from neighbors
