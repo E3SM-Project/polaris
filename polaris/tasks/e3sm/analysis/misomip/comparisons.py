@@ -36,6 +36,7 @@ from polaris.tasks.e3sm.analysis.misomip.runs import (
     EXPERIMENTS,
     MESH_NAMES,
     RUN_KINDS,
+    NoMonthsInRange,
     get_configured_runs,
 )
 from polaris.tasks.e3sm.analysis.misomip.task import (
@@ -274,7 +275,14 @@ class MisomipExperimentsTask(Task):
         groups: dict[str, list] = {kind: [] for kind in RUN_KINDS}
         resolution = get_resolution(self.mesh_name)
         for experiment in EXPERIMENTS:
-            runs = get_configured_runs(self.config, self.mesh_name, experiment)
+            # an experiment with no months in the years analyzed is left
+            # out, as one without runs is
+            try:
+                runs = get_configured_runs(
+                    self.config, self.mesh_name, experiment
+                )
+            except NoMonthsInRange:
+                continue
             steps = get_diagnostics_steps(
                 self.component, self.config, self.mesh_name, experiment, runs
             )
@@ -334,7 +342,14 @@ class MisomipResolutionsTask(Task):
         super().configure()
         groups: dict[str, list] = {kind: [] for kind in RUN_KINDS}
         for mesh_name in MESH_NAMES:
-            runs = get_configured_runs(self.config, mesh_name, self.experiment)
+            # a mesh whose runs have no months in the years analyzed is left
+            # out, as one without runs is
+            try:
+                runs = get_configured_runs(
+                    self.config, mesh_name, self.experiment
+                )
+            except NoMonthsInRange:
+                continue
             steps = get_diagnostics_steps(
                 self.component, self.config, mesh_name, self.experiment, runs
             )

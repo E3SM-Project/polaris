@@ -307,6 +307,33 @@ def test_experiments_are_compared_one_kind_at_a_time(tmp_path):
     assert comparisons[0].include_maps is False
 
 
+def test_experiments_without_months_in_range_are_left_out(tmp_path):
+    """An experiment whose run has no months in the years analyzed is left
+    out of the comparison, as one without runs is."""
+    component = Component(name='e3sm/analysis')
+    add_misomip_analysis_tasks(component)
+    task = component.tasks[f'{MESH}/misomip/experiments']
+    section = f'misomip_analysis_{MESH}'
+    runs = [('ocean0', [1]), ('ocean1', [1]), ('ocean2', [])]
+    for experiment, months in runs:
+        task.config.set(
+            section,
+            f'{experiment}_standalone',
+            _standalone_run(tmp_path / experiment, months=months),
+            user=True,
+        )
+    task.configure()
+
+    comparisons = [
+        step for name, step in task.steps.items() if 'comparison' in name
+    ]
+    assert len(comparisons) == 1
+    assert comparisons[0].labels == [
+        'Ocean0 (standalone, 4 km)',
+        'Ocean1 (standalone, 4 km)',
+    ]
+
+
 def test_protocol_fields_are_written_only_on_request(tmp_path):
     component = Component(name='e3sm/analysis')
     add_misomip_analysis_tasks(component)
@@ -512,6 +539,21 @@ def test_iceocean1r_needs_no_months_in_iceocean1ra_s_years(tmp_path):
         entry['filename']: entry['target'] for entry in diagnostics.input_data
     }
     assert targets['init.nc'] == str(tmp_path / 'iceocean1r_ocean_ic.nc')
+
+
+def test_a_task_without_months_in_range_fails_only_at_setup(tmp_path):
+    """Setting up IceOcean1ra's later years configures IceOcean1r's task
+    too, over years it has no months in, which is an error only if that
+    task is set up"""
+    cases = {
+        'iceocean1r': _coupled_case(tmp_path, 'iceocean1r', []),
+        'iceocean1ra': _coupled_case(tmp_path, 'iceocean1ra', [1]),
+    }
+    task = _coupled_task(tmp_path, 'iceocean1r', cases)
+
+    assert list(task.steps) == ['publish']
+    with pytest.raises(ValueError, match='no monthly means in years 1'):
+        task.steps['publish'].setup()
 
 
 def test_the_coupled_run_s_mali_is_the_primary_ice_sheet_reference(tmp_path):

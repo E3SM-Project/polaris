@@ -123,6 +123,12 @@ def runs_section(mesh_name):
     return f'misomip_analysis_{mesh_name}'
 
 
+class NoMonthsInRange(ValueError):
+    """
+    A run the config names has no monthly means in the years analyzed
+    """
+
+
 def get_configured_runs(config, mesh_name, experiment, with_months=True):
     """
     Get the runs of an experiment that the config names
@@ -147,6 +153,11 @@ def get_configured_runs(config, mesh_name, experiment, with_months=True):
     -------
     runs : dict of str to ConfiguredRun
         The runs, by kind
+
+    Raises
+    ------
+    NoMonthsInRange
+        If a run has no monthly means in the years analyzed
     """
     section = config[runs_section(mesh_name)]
     analysis = config['misomip_analysis']
@@ -168,9 +179,18 @@ def get_configured_runs(config, mesh_name, experiment, with_months=True):
             run = StandaloneRun(path)
         monthly = []
         if with_months:
-            monthly = select_months(
-                run.find_stream_files(MONTHLY_STREAM), start_year, end_year
-            )
+            stream_files = run.find_stream_files(MONTHLY_STREAM)
+            if not any(
+                start_year <= stream_file.year <= end_year
+                for stream_file in stream_files
+            ):
+                raise NoMonthsInRange(
+                    f'The {kind} run of {experiment} on {mesh_name} has no '
+                    f'monthly means in years {start_year} through '
+                    f'{end_year}, the [misomip_analysis] start_year and '
+                    f'end_year: {path}'
+                )
+            monthly = select_months(stream_files, start_year, end_year)
         continues = None
         if experiment in CONTINUES_FROM:
             base = CONTINUES_FROM[experiment]

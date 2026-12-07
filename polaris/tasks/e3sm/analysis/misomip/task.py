@@ -22,6 +22,7 @@ from polaris.tasks.e3sm.analysis.misomip.published import (
 )
 from polaris.tasks.e3sm.analysis.misomip.runs import (
     COUPLED_EXPERIMENTS,
+    NoMonthsInRange,
     get_configured_runs,
     get_final_year,
     get_mean_months,
@@ -94,11 +95,22 @@ class MisomipAnalysisTask(Task):
             self.remove_step(step)
 
         # every task sharing the config is configured, including those not
-        # being set up, so a task without runs gets only its publish step,
-        # which reports the missing runs if the task is set up
-        runs = get_configured_runs(
-            self.config, self.mesh_name, self.experiment
+        # being set up, so a task without runs, or whose runs have no months
+        # in the years analyzed, gets only its publish step, which reports
+        # why if the task is set up
+        missing = (
+            f'No runs of {self.experiment} on {self.mesh_name} are '
+            f'configured.  Set {self.experiment}_e3sm_case or '
+            f'{self.experiment}_standalone in '
+            f'[{runs_section(self.mesh_name)}].'
         )
+        try:
+            runs = get_configured_runs(
+                self.config, self.mesh_name, self.experiment
+            )
+        except NoMonthsInRange as error:
+            runs = {}
+            missing = str(error)
         resolution = get_resolution(self.mesh_name)
         diagnostics = get_diagnostics_steps(
             self.component, self.config, self.mesh_name, self.experiment, runs
@@ -250,12 +262,7 @@ class MisomipAnalysisTask(Task):
             product_steps=products,
             relative_path=f'{self.mesh_name}/{self.experiment}',
             title=get_experiment_name(self.experiment),
-            missing=(
-                f'No runs of {self.experiment} on {self.mesh_name} are '
-                f'configured.  Set {self.experiment}_e3sm_case or '
-                f'{self.experiment}_standalone in '
-                f'[{runs_section(self.mesh_name)}].'
-            ),
+            missing=missing,
         )
         self.add_step(publish)
 
