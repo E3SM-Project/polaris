@@ -491,24 +491,78 @@ window.runMermaid = runMermaid;</script>
 <span class="c1">#: belongs to the ocean, sea-ice, land and river components equally.</span>
 <span class="n">SHARED_PRODUCTS</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'staged_base_mesh'</span><span class="p">,</span> <span class="s1">'scrip'</span><span class="p">)</span>
 
-<span class="c1">#: The products each target adds to those.  ``seaice_mesh`` is not among them:</span>
-<span class="c1">#: the step exists because the partition steps read its output, but the mesh</span>
-<span class="c1">#: itself is the culled ocean mesh under another name, so staging it would put</span>
-<span class="c1">#: a second copy of :py:func:`~...names.culled_mesh_path`'s ocean mesh in the</span>
-<span class="c1">#: tree.  MPAS-Seaice reads its mesh from the initial condition.</span>
-<span class="n">TARGET_PRODUCTS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="s1">'ocean'</span><span class="p">:</span> <span class="p">(</span>
+<span class="c1">#: The ocean products each ocean model reads.  Omega partitions its mesh at</span>
+<span class="c1">#: run time and does not yet read region masks, so it gets no partitions and</span>
+<span class="c1">#: no MOC masks.  The culled ocean mesh is made from MPAS-Ocean's initial</span>
+<span class="c1">#: state, so only MPAS-Ocean's tasks stage it.</span>
+<span class="n">OCEAN_PRODUCTS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s1">'mpas-ocean'</span><span class="p">:</span> <span class="p">(</span>
         <span class="s1">'ocean_mesh'</span><span class="p">,</span>
         <span class="s1">'ocean_initial_condition'</span><span class="p">,</span>
         <span class="s1">'ocean_graph_partition'</span><span class="p">,</span>
         <span class="s1">'ocean_moc_masks'</span><span class="p">,</span>
     <span class="p">),</span>
-    <span class="s1">'seaice'</span><span class="p">:</span> <span class="p">(</span>
-        <span class="s1">'seaice_initial_condition'</span><span class="p">,</span>
-        <span class="s1">'seaice_graph_partition'</span><span class="p">,</span>
-    <span class="p">),</span>
+    <span class="s1">'omega'</span><span class="p">:</span> <span class="p">(</span><span class="s1">'ocean_initial_condition'</span><span class="p">,),</span>
 <span class="p">}</span>
-<span class="n">TARGET_PRODUCTS</span><span class="p">[</span><span class="s1">'all'</span><span class="p">]</span> <span class="o">=</span> <span class="n">TARGET_PRODUCTS</span><span class="p">[</span><span class="s1">'ocean'</span><span class="p">]</span> <span class="o">+</span> <span class="n">TARGET_PRODUCTS</span><span class="p">[</span><span class="s1">'seaice'</span><span class="p">]</span>
+
+<span class="c1">#: The sea-ice products.  ``seaice_mesh`` is not among them: the step exists</span>
+<span class="c1">#: because the partition steps read its output, but the mesh itself is the</span>
+<span class="c1">#: culled ocean mesh under another name, so staging it would put a second</span>
+<span class="c1">#: copy of :py:func:`~...names.culled_mesh_path`'s ocean mesh in the tree.</span>
+<span class="c1">#: MPAS-Seaice reads its mesh from the initial condition.</span>
+<span class="n">SEAICE_PRODUCTS</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'seaice_initial_condition'</span><span class="p">,</span> <span class="s1">'seaice_graph_partition'</span><span class="p">)</span>
+
+<span class="c1">#: Which products each target stages besides the shared ones</span>
+<span class="n">TARGETS</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'ocean'</span><span class="p">,</span> <span class="s1">'seaice'</span><span class="p">,</span> <span class="s1">'all'</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="target_products">
+<a class="viewcode-back" href="../../../../../../developers_guide/e3sm/init/generated/polaris.tasks.e3sm.init.component_inputs.assemble.target_products.html#polaris.tasks.e3sm.init.component_inputs.target_products">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">target_products</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">model</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    The products a target stages for an ocean model, besides the shared ones.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    target : {'ocean', 'seaice', 'all'}</span>
+<span class="sd">        Which products to stage.</span>
+
+<span class="sd">    model : {'mpas-ocean', 'omega'} or None</span>
+<span class="sd">        The ocean model, for the ``ocean`` and ``all`` targets only.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    tuple of str</span>
+<span class="sd">        The products.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If ``target`` or ``model`` is unknown, a model is missing for a target</span>
+<span class="sd">        with ocean products, or one is given for ``seaice``.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">target</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">TARGETS</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s1">'Unknown component-inputs target </span><span class="si">{</span><span class="n">target</span><span class="si">!r}</span><span class="s1">.  Expected one of '</span>
+            <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">TARGETS</span><span class="p">)</span><span class="si">}</span><span class="s1">.'</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="n">target</span> <span class="o">==</span> <span class="s1">'seaice'</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">model</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s1">'The seaice target stages no ocean products, so it takes no '</span>
+                <span class="sa">f</span><span class="s1">'ocean model, but </span><span class="si">{</span><span class="n">model</span><span class="si">!r}</span><span class="s1"> was given.'</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="n">SEAICE_PRODUCTS</span>
+    <span class="k">if</span> <span class="n">model</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">OCEAN_PRODUCTS</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s1">'The </span><span class="si">{</span><span class="n">target</span><span class="si">}</span><span class="s1"> target needs an ocean model, one of '</span>
+            <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">OCEAN_PRODUCTS</span><span class="p">)</span><span class="si">}</span><span class="s1">, not </span><span class="si">{</span><span class="n">model</span><span class="si">!r}</span><span class="s1">.'</span>
+        <span class="p">)</span>
+    <span class="n">products</span> <span class="o">=</span> <span class="n">OCEAN_PRODUCTS</span><span class="p">[</span><span class="n">model</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">target</span> <span class="o">==</span> <span class="s1">'all'</span><span class="p">:</span>
+        <span class="n">products</span> <span class="o">=</span> <span class="n">products</span> <span class="o">+</span> <span class="n">SEAICE_PRODUCTS</span>
+    <span class="k">return</span> <span class="n">products</span></div>
+
 
 
 <div class="viewcode-block" id="ComponentInputsAssembleStep">
@@ -525,12 +579,20 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    :py:mod:`~polaris.tasks.e3sm.init.component_inputs.names` for the paths,</span>
 <span class="sd">    and this step for what goes where.</span>
 
-<span class="sd">    One assembly step per task, because the three tasks stage different sets.</span>
+<span class="sd">    One assembly step per task, because each task stages a different set.</span>
+
+<span class="sd">    Model-neutral products are stamped with the mesh's creation date and each</span>
+<span class="sd">    model's initial condition with the ocean creation date of its own, so</span>
+<span class="sd">    that a second model's products can join a mesh's tree without renaming</span>
+<span class="sd">    what is already staged.</span>
 
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
 <span class="sd">    target : {'ocean', 'seaice', 'all'}</span>
 <span class="sd">        Which products this step stages.</span>
+
+<span class="sd">    model : {'mpas-ocean', 'omega'} or None</span>
+<span class="sd">        The ocean model whose products it stages.</span>
 
 <span class="sd">    product_steps : dict of {str: polaris.Step}</span>
 <span class="sd">        The steps whose outputs are staged, keyed as</span>
@@ -551,6 +613,7 @@ window.runMermaid = runMermaid;</script>
         <span class="n">component</span><span class="p">,</span>
         <span class="n">subdir</span><span class="p">,</span>
         <span class="n">target</span><span class="p">,</span>
+        <span class="n">model</span><span class="p">,</span>
         <span class="n">product_steps</span><span class="p">,</span>
         <span class="n">cull_mesh_step</span><span class="p">,</span>
         <span class="n">name</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
@@ -569,6 +632,10 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        target : {'ocean', 'seaice', 'all'}</span>
 <span class="sd">            Which products to stage.</span>
 
+<span class="sd">        model : {'mpas-ocean', 'omega'} or None</span>
+<span class="sd">            The ocean model whose products to stage, for the ``ocean`` and</span>
+<span class="sd">            ``all`` targets.</span>
+
 <span class="sd">        product_steps : dict of {str: polaris.Step}</span>
 <span class="sd">            All component-input steps, from which this picks what ``target``</span>
 <span class="sd">            calls for.</span>
@@ -579,11 +646,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        name : str, optional</span>
 <span class="sd">            The name of the step.</span>
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">target</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">TARGET_PRODUCTS</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s1">'Unknown assembly target </span><span class="si">{</span><span class="n">target</span><span class="si">!r}</span><span class="s1">.  Expected one of '</span>
-                <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">TARGET_PRODUCTS</span><span class="p">))</span><span class="si">}</span><span class="s1">.'</span>
-            <span class="p">)</span>
+        <span class="n">products</span> <span class="o">=</span> <span class="n">target_products</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">model</span><span class="p">)</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
             <span class="n">component</span><span class="o">=</span><span class="n">component</span><span class="p">,</span>
             <span class="n">name</span><span class="o">=</span><span class="n">name</span> <span class="ow">or</span> <span class="sa">f</span><span class="s1">'assemble_</span><span class="si">{</span><span class="n">target</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span>
@@ -591,8 +654,9 @@ window.runMermaid = runMermaid;</script>
             <span class="n">readme_package</span><span class="o">=</span><span class="n">names</span><span class="o">.</span><span class="n">__package__</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">target</span> <span class="o">=</span> <span class="n">target</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">model</span> <span class="o">=</span> <span class="n">model</span>
 
-        <span class="n">wanted</span> <span class="o">=</span> <span class="n">SHARED_PRODUCTS</span> <span class="o">+</span> <span class="n">TARGET_PRODUCTS</span><span class="p">[</span><span class="n">target</span><span class="p">]</span>
+        <span class="n">wanted</span> <span class="o">=</span> <span class="n">SHARED_PRODUCTS</span> <span class="o">+</span> <span class="n">products</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">product_steps</span> <span class="o">=</span> <span class="p">{</span>
             <span class="n">key</span><span class="p">:</span> <span class="n">product_steps</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">wanted</span> <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">product_steps</span>
         <span class="p">}</span>
@@ -642,6 +706,7 @@ window.runMermaid = runMermaid;</script>
         <span class="n">short_name</span> <span class="o">=</span> <span class="n">names</span><span class="o">.</span><span class="n">get_mesh_short_name</span><span class="p">(</span><span class="n">config</span><span class="p">)</span>
         <span class="n">creation_date</span> <span class="o">=</span> <span class="n">inputdata</span><span class="o">.</span><span class="n">get_creation_date</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="s1">'component_inputs'</span><span class="p">)</span>
         <span class="n">grid</span> <span class="o">=</span> <span class="n">names</span><span class="o">.</span><span class="n">ocean_grid_name</span><span class="p">(</span><span class="n">short_name</span><span class="p">)</span>
+        <span class="n">model</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">stage</span><span class="p">(</span>
             <span class="s1">'staged_base_mesh__'</span>
@@ -662,44 +727,35 @@ window.runMermaid = runMermaid;</script>
             <span class="n">names</span><span class="o">.</span><span class="n">culled_mesh_path</span><span class="p">(</span><span class="n">short_name</span><span class="p">,</span> <span class="n">creation_date</span><span class="p">,</span> <span class="s1">'land'</span><span class="p">),</span>
         <span class="p">)</span>
 
-        <span class="k">if</span> <span class="s1">'ocean_mesh'</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">product_steps</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">model</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">ocean_date</span> <span class="o">=</span> <span class="n">inputdata</span><span class="o">.</span><span class="n">get_creation_date</span><span class="p">(</span>
+                <span class="n">config</span><span class="p">,</span> <span class="s1">'component_inputs'</span><span class="p">,</span> <span class="s1">'ocean_creation_date'</span>
+            <span class="p">)</span>
             <span class="c1"># the same SCRIP files as above, in the second place developers</span>
             <span class="c1"># look for them, named as they read in an ocean directory</span>
             <span class="k">for</span> <span class="n">region</span> <span class="ow">in</span> <span class="n">names</span><span class="o">.</span><span class="n">OCEAN_SCRIP_REGIONS</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">stage</span><span class="p">(</span>
                     <span class="sa">f</span><span class="s1">'scrip__</span><span class="si">{</span><span class="n">ScripStep</span><span class="o">.</span><span class="n">scrip_filename</span><span class="p">(</span><span class="n">region</span><span class="p">)</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span>
-                    <span class="n">names</span><span class="o">.</span><span class="n">ocean_scrip_path</span><span class="p">(</span><span class="n">short_name</span><span class="p">,</span> <span class="n">creation_date</span><span class="p">,</span> <span class="n">region</span><span class="p">),</span>
+                    <span class="n">names</span><span class="o">.</span><span class="n">ocean_scrip_path</span><span class="p">(</span>
+                        <span class="n">short_name</span><span class="p">,</span> <span class="n">creation_date</span><span class="p">,</span> <span class="n">region</span><span class="p">,</span> <span class="n">model</span>
+                    <span class="p">),</span>
                 <span class="p">)</span>
-
-            <span class="bp">self</span><span class="o">.</span><span class="n">stage</span><span class="p">(</span>
-                <span class="s1">'ocean_mesh__ocean_mesh.nc'</span><span class="p">,</span>
-                <span class="n">names</span><span class="o">.</span><span class="n">culled_mesh_path</span><span class="p">(</span><span class="n">short_name</span><span class="p">,</span> <span class="n">creation_date</span><span class="p">,</span> <span class="s1">'ocean'</span><span class="p">),</span>
+            <span class="n">initial_condition</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="s1">'ocean_initial_condition__ocean_initial_condition.nc'</span>
             <span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">stage</span><span class="p">(</span>
-                <span class="s1">'ocean_initial_condition__ocean_initial_condition.nc'</span><span class="p">,</span>
-                <span class="n">inputdata</span><span class="o">.</span><span class="n">ocean_initial_condition_path</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="n">creation_date</span><span class="p">),</span>
-            <span class="p">)</span>
-            <span class="n">ocean_partitions</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">product_steps</span><span class="p">[</span><span class="s1">'ocean_graph_partition'</span><span class="p">]</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">stage_partitions</span><span class="p">(</span>
-                <span class="n">step</span><span class="o">=</span><span class="n">ocean_partitions</span><span class="p">,</span>
-                <span class="n">basename</span><span class="o">=</span><span class="n">OCEAN_GRAPH_BASENAME</span><span class="p">,</span>
-                <span class="n">path_func</span><span class="o">=</span><span class="n">partial</span><span class="p">(</span>
-                    <span class="n">inputdata</span><span class="o">.</span><span class="n">ocean_partition_path</span><span class="p">,</span> <span class="n">grid</span><span class="p">,</span> <span class="n">creation_date</span>
-                <span class="p">),</span>
-            <span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">stage</span><span class="p">(</span>
-                <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">step_dir</span><span class="p">(</span><span class="n">ocean_partitions</span><span class="p">),</span> <span class="n">OCEAN_GRAPH_BASENAME</span>
-                <span class="p">),</span>
-                <span class="n">inputdata</span><span class="o">.</span><span class="n">ocean_graph_path</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="n">creation_date</span><span class="p">),</span>
-            <span class="p">)</span>
-            <span class="n">moc_masks</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">product_steps</span><span class="p">[</span><span class="s1">'ocean_moc_masks'</span><span class="p">]</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">stage</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s1">'ocean_moc_masks__</span><span class="si">{</span><span class="n">moc_masks</span><span class="o">.</span><span class="n">output_filename</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span>
-                <span class="n">names</span><span class="o">.</span><span class="n">ocean_moc_masks_path</span><span class="p">(</span>
-                    <span class="n">short_name</span><span class="p">,</span> <span class="n">creation_date</span><span class="p">,</span> <span class="n">moc_masks</span><span class="o">.</span><span class="n">features_date</span>
-                <span class="p">),</span>
-            <span class="p">)</span>
+            <span class="k">if</span> <span class="n">model</span> <span class="o">==</span> <span class="s1">'omega'</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">stage</span><span class="p">(</span>
+                    <span class="n">initial_condition</span><span class="p">,</span>
+                    <span class="n">inputdata</span><span class="o">.</span><span class="n">omega_initial_condition_path</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="n">ocean_date</span><span class="p">),</span>
+                <span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">stage</span><span class="p">(</span>
+                    <span class="n">initial_condition</span><span class="p">,</span>
+                    <span class="n">inputdata</span><span class="o">.</span><span class="n">ocean_initial_condition_path</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="n">ocean_date</span><span class="p">),</span>
+                <span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_stage_mpas_ocean_products</span><span class="p">(</span>
+                    <span class="n">short_name</span><span class="p">,</span> <span class="n">creation_date</span><span class="p">,</span> <span class="n">grid</span>
+                <span class="p">)</span>
 
         <span class="k">if</span> <span class="s1">'seaice_initial_condition'</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">product_steps</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">stage</span><span class="p">(</span>
@@ -713,7 +769,38 @@ window.runMermaid = runMermaid;</script>
                     <span class="n">inputdata</span><span class="o">.</span><span class="n">seaice_partition_path</span><span class="p">,</span> <span class="n">grid</span><span class="p">,</span> <span class="n">creation_date</span>
                 <span class="p">),</span>
             <span class="p">)</span></div>
-</div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_stage_mpas_ocean_products</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">short_name</span><span class="p">,</span> <span class="n">creation_date</span><span class="p">,</span> <span class="n">grid</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Stage the products only MPAS-Ocean reads, and the culled ocean mesh,</span>
+<span class="sd">        which is made from its initial state.  All are stamped with the mesh's</span>
+<span class="sd">        creation date, since none of them depends on the ocean state.</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">stage</span><span class="p">(</span>
+            <span class="s1">'ocean_mesh__ocean_mesh.nc'</span><span class="p">,</span>
+            <span class="n">names</span><span class="o">.</span><span class="n">culled_mesh_path</span><span class="p">(</span><span class="n">short_name</span><span class="p">,</span> <span class="n">creation_date</span><span class="p">,</span> <span class="s1">'ocean'</span><span class="p">),</span>
+        <span class="p">)</span>
+        <span class="n">ocean_partitions</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">product_steps</span><span class="p">[</span><span class="s1">'ocean_graph_partition'</span><span class="p">]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">stage_partitions</span><span class="p">(</span>
+            <span class="n">step</span><span class="o">=</span><span class="n">ocean_partitions</span><span class="p">,</span>
+            <span class="n">basename</span><span class="o">=</span><span class="n">OCEAN_GRAPH_BASENAME</span><span class="p">,</span>
+            <span class="n">path_func</span><span class="o">=</span><span class="n">partial</span><span class="p">(</span>
+                <span class="n">inputdata</span><span class="o">.</span><span class="n">ocean_partition_path</span><span class="p">,</span> <span class="n">grid</span><span class="p">,</span> <span class="n">creation_date</span>
+            <span class="p">),</span>
+        <span class="p">)</span>
+        <span class="n">partition_dir</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">step_dir</span><span class="p">(</span><span class="n">ocean_partitions</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">stage</span><span class="p">(</span>
+            <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">partition_dir</span><span class="p">,</span> <span class="n">OCEAN_GRAPH_BASENAME</span><span class="p">),</span>
+            <span class="n">inputdata</span><span class="o">.</span><span class="n">ocean_graph_path</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="n">creation_date</span><span class="p">),</span>
+        <span class="p">)</span>
+        <span class="n">moc_masks</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">product_steps</span><span class="p">[</span><span class="s1">'ocean_moc_masks'</span><span class="p">]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">stage</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s1">'ocean_moc_masks__</span><span class="si">{</span><span class="n">moc_masks</span><span class="o">.</span><span class="n">output_filename</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span>
+            <span class="n">names</span><span class="o">.</span><span class="n">ocean_moc_masks_path</span><span class="p">(</span>
+                <span class="n">short_name</span><span class="p">,</span> <span class="n">creation_date</span><span class="p">,</span> <span class="n">moc_masks</span><span class="o">.</span><span class="n">features_date</span>
+            <span class="p">),</span>
+        <span class="p">)</span></div>
 
 </pre></div>
 

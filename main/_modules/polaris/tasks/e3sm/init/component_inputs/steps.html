@@ -474,14 +474,15 @@ window.runMermaid = runMermaid;</script>
              
   <h1>Source code for polaris.tasks.e3sm.init.component_inputs.steps</h1><div class="highlight"><pre>
 <span></span><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">partial</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">polaris.config</span><span class="w"> </span><span class="kn">import</span> <span class="n">PolarisConfigParser</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">polaris.mesh.spherical.unified</span><span class="w"> </span><span class="kn">import</span> <span class="n">UNIFIED_MESH_NAMES</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">polaris.step</span><span class="w"> </span><span class="kn">import</span> <span class="n">Step</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">polaris.tasks.e3sm.init</span><span class="w"> </span><span class="kn">import</span> <span class="n">e3sm_init</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">polaris.tasks.e3sm.init.component_inputs.assemble</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-    <span class="n">TARGET_PRODUCTS</span><span class="p">,</span>
     <span class="n">ComponentInputsAssembleStep</span><span class="p">,</span>
+    <span class="n">target_products</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">polaris.tasks.e3sm.init.component_inputs.base_mesh</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseMeshStep</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">polaris.tasks.e3sm.init.component_inputs.moc_masks</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
@@ -495,6 +496,9 @@ window.runMermaid = runMermaid;</script>
     <span class="n">OceanInitialConditionStep</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">polaris.tasks.e3sm.init.component_inputs.ocean_mesh</span><span class="w"> </span><span class="kn">import</span> <span class="n">OceanMeshStep</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">polaris.tasks.e3sm.init.component_inputs.omega_initial_condition</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">OmegaInitialConditionStep</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">polaris.tasks.e3sm.init.component_inputs.scrip</span><span class="w"> </span><span class="kn">import</span> <span class="n">ScripStep</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">polaris.tasks.e3sm.init.component_inputs.seaice_graph_partition</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">SeaiceGraphPartitionStep</span><span class="p">,</span>
@@ -512,6 +516,7 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">from</span><span class="w"> </span><span class="nn">polaris.tasks.ocean.realistic_global.dynamic_adjustment.steps</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">get_realistic_dynamic_adjustment_steps</span><span class="p">,</span>
 <span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">polaris.tasks.ocean.realistic_global.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">model_subdir</span>
 
 <span class="n">CONFIG_FILENAME</span> <span class="o">=</span> <span class="s1">'component_inputs.cfg'</span>
 <span class="n">CONFIG_PACKAGE</span> <span class="o">=</span> <span class="s1">'polaris.tasks.e3sm.init.component_inputs'</span>
@@ -519,7 +524,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="get_component_inputs_steps">
 <a class="viewcode-back" href="../../../../../../developers_guide/e3sm/init/generated/polaris.tasks.e3sm.init.component_inputs.get_component_inputs_steps.html#polaris.tasks.e3sm.init.component_inputs.get_component_inputs_steps">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">get_component_inputs_steps</span><span class="p">(</span><span class="n">mesh_name</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="s1">'all'</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_component_inputs_steps</span><span class="p">(</span><span class="n">mesh_name</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="s1">'all'</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Get shared steps for staging E3SM component input files for one mesh.</span>
 
@@ -533,10 +538,16 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    the dynamic-adjustment chain at all, so a sea-ice task cannot end up</span>
 <span class="sd">    waiting on a model run it has no use for.</span>
 
+<span class="sd">    The ocean products are for one ocean model.  The steps whose outputs are</span>
+<span class="sd">    written for that model live under ``&lt;model&gt;/`` with a copy of the config</span>
+<span class="sd">    file of their own, so one work directory can hold both models' products</span>
+<span class="sd">    (see :py:mod:`polaris.tasks.ocean.realistic_global.models`).  The other</span>
+<span class="sd">    steps keep one directory and are shared by both models' tasks.</span>
+
 <span class="sd">    All steps are created via</span>
-<span class="sd">    :py:meth:`polaris.Component.get_or_create_shared_step`, so the three tasks</span>
-<span class="sd">    that share most of these steps get the same instances rather than three</span>
-<span class="sd">    copies of the work.</span>
+<span class="sd">    :py:meth:`polaris.Component.get_or_create_shared_step`, so the tasks that</span>
+<span class="sd">    share most of these steps get the same instances rather than copies of</span>
+<span class="sd">    the work.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -546,6 +557,10 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    target : {'all', 'ocean', 'seaice'}, optional</span>
 <span class="sd">        Which products to build steps for.</span>
 
+<span class="sd">    model : {'mpas-ocean', 'omega'}, optional</span>
+<span class="sd">        The ocean model to stage ocean products for.  Required for the</span>
+<span class="sd">        ``ocean`` and ``all`` targets, and not given for ``seaice``.</span>
+
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    steps : dict of {str: polaris.Step}</span>
@@ -553,25 +568,23 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        steps, keyed by their suggested symlink names.</span>
 
 <span class="sd">    config : polaris.config.PolarisConfigParser</span>
-<span class="sd">        The shared config options for the component-input steps.</span>
+<span class="sd">        The shared config options for the target's tasks: the model's for an</span>
+<span class="sd">        ocean target, and the model-neutral ones for ``seaice``.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        If ``target`` is not one this workflow stages.</span>
+<span class="sd">        If ``target`` or ``model`` is not one this workflow stages, or a</span>
+<span class="sd">        model is missing or given where it does not belong.</span>
 <span class="sd">    """</span>
-    <span class="k">if</span> <span class="n">target</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">TARGET_PRODUCTS</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-            <span class="sa">f</span><span class="s1">'Unknown component-inputs target </span><span class="si">{</span><span class="n">target</span><span class="si">!r}</span><span class="s1">.  Expected one of '</span>
-            <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">TARGET_PRODUCTS</span><span class="p">))</span><span class="si">}</span><span class="s1">.'</span>
-        <span class="p">)</span>
+    <span class="n">products</span> <span class="o">=</span> <span class="n">target_products</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">model</span><span class="p">)</span>
     <span class="n">component</span> <span class="o">=</span> <span class="n">e3sm_init</span>
     <span class="n">cull_steps</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">get_cull_topo_steps</span><span class="p">(</span><span class="n">mesh_name</span><span class="o">=</span><span class="n">mesh_name</span><span class="p">,</span> <span class="n">include_viz</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
     <span class="n">base_mesh_step</span> <span class="o">=</span> <span class="n">cull_steps</span><span class="p">[</span><span class="s1">'base_mesh'</span><span class="p">]</span>
     <span class="n">cull_mesh_step</span> <span class="o">=</span> <span class="n">cull_steps</span><span class="p">[</span><span class="s1">'cull_mesh'</span><span class="p">]</span>
 
     <span class="n">base_subdir</span> <span class="o">=</span> <span class="n">component_inputs_subdir</span><span class="p">(</span><span class="n">mesh_name</span><span class="p">)</span>
-    <span class="n">config</span> <span class="o">=</span> <span class="n">_get_component_inputs_config</span><span class="p">(</span><span class="n">base_subdir</span><span class="p">,</span> <span class="n">mesh_name</span><span class="p">)</span>
+    <span class="n">config</span> <span class="o">=</span> <span class="n">get_component_inputs_config</span><span class="p">(</span><span class="n">mesh_name</span><span class="p">)</span>
 
     <span class="n">steps</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Step</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">cull_steps</span><span class="p">)</span>
 
@@ -598,15 +611,25 @@ window.runMermaid = runMermaid;</script>
     <span class="p">)</span>
     <span class="n">steps</span><span class="p">[</span><span class="s1">'scrip'</span><span class="p">]</span> <span class="o">=</span> <span class="n">scrip</span>
 
-    <span class="k">if</span> <span class="s1">'ocean_mesh'</span> <span class="ow">in</span> <span class="n">TARGET_PRODUCTS</span><span class="p">[</span><span class="n">target</span><span class="p">]:</span>
+    <span class="k">if</span> <span class="n">model</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">assemble_subdir</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">base_subdir</span><span class="p">,</span> <span class="s1">'assemble'</span><span class="p">,</span> <span class="n">target</span><span class="p">)</span>
+        <span class="n">task_config</span> <span class="o">=</span> <span class="n">config</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">model_config</span> <span class="o">=</span> <span class="n">get_component_inputs_config</span><span class="p">(</span><span class="n">mesh_name</span><span class="p">,</span> <span class="n">model</span><span class="p">)</span>
         <span class="n">_add_ocean_steps</span><span class="p">(</span>
             <span class="n">steps</span><span class="o">=</span><span class="n">steps</span><span class="p">,</span>
             <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span>
+            <span class="n">model_config</span><span class="o">=</span><span class="n">model_config</span><span class="p">,</span>
             <span class="n">base_subdir</span><span class="o">=</span><span class="n">base_subdir</span><span class="p">,</span>
             <span class="n">mesh_name</span><span class="o">=</span><span class="n">mesh_name</span><span class="p">,</span>
             <span class="n">cull_mesh_step</span><span class="o">=</span><span class="n">cull_mesh_step</span><span class="p">,</span>
+            <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
         <span class="p">)</span>
-    <span class="k">if</span> <span class="s1">'seaice_initial_condition'</span> <span class="ow">in</span> <span class="n">TARGET_PRODUCTS</span><span class="p">[</span><span class="n">target</span><span class="p">]:</span>
+        <span class="n">assemble_subdir</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+            <span class="n">model_subdir</span><span class="p">(</span><span class="n">base_subdir</span><span class="p">,</span> <span class="n">model</span><span class="p">),</span> <span class="s1">'assemble'</span><span class="p">,</span> <span class="n">target</span>
+        <span class="p">)</span>
+        <span class="n">task_config</span> <span class="o">=</span> <span class="n">model_config</span>
+    <span class="k">if</span> <span class="s1">'seaice_initial_condition'</span> <span class="ow">in</span> <span class="n">products</span><span class="p">:</span>
         <span class="n">_add_seaice_steps</span><span class="p">(</span>
             <span class="n">steps</span><span class="o">=</span><span class="n">steps</span><span class="p">,</span>
             <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span>
@@ -614,19 +637,20 @@ window.runMermaid = runMermaid;</script>
             <span class="n">cull_mesh_step</span><span class="o">=</span><span class="n">cull_mesh_step</span><span class="p">,</span>
         <span class="p">)</span>
 
-    <span class="c1"># one per task, since the three tasks stage different sets</span>
+    <span class="c1"># one per task, since each task stages a different set</span>
     <span class="n">assemble</span> <span class="o">=</span> <span class="n">component</span><span class="o">.</span><span class="n">get_or_create_shared_step</span><span class="p">(</span>
         <span class="n">step_cls</span><span class="o">=</span><span class="n">ComponentInputsAssembleStep</span><span class="p">,</span>
-        <span class="n">subdir</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">base_subdir</span><span class="p">,</span> <span class="s1">'assemble'</span><span class="p">,</span> <span class="n">target</span><span class="p">),</span>
-        <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span>
+        <span class="n">subdir</span><span class="o">=</span><span class="n">assemble_subdir</span><span class="p">,</span>
+        <span class="n">config</span><span class="o">=</span><span class="n">task_config</span><span class="p">,</span>
         <span class="n">config_filename</span><span class="o">=</span><span class="n">CONFIG_FILENAME</span><span class="p">,</span>
         <span class="n">target</span><span class="o">=</span><span class="n">target</span><span class="p">,</span>
+        <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
         <span class="n">product_steps</span><span class="o">=</span><span class="n">steps</span><span class="p">,</span>
         <span class="n">cull_mesh_step</span><span class="o">=</span><span class="n">cull_mesh_step</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="n">steps</span><span class="p">[</span><span class="sa">f</span><span class="s1">'assemble_</span><span class="si">{</span><span class="n">target</span><span class="si">}</span><span class="s1">'</span><span class="p">]</span> <span class="o">=</span> <span class="n">assemble</span>
 
-    <span class="k">return</span> <span class="n">steps</span><span class="p">,</span> <span class="n">config</span></div>
+    <span class="k">return</span> <span class="n">steps</span><span class="p">,</span> <span class="n">task_config</span></div>
 
 
 
@@ -678,49 +702,69 @@ window.runMermaid = runMermaid;</script>
     <span class="n">steps</span><span class="p">[</span><span class="s1">'seaice_graph_partition'</span><span class="p">]</span> <span class="o">=</span> <span class="n">seaice_graph_partition</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_add_ocean_steps</span><span class="p">(</span><span class="n">steps</span><span class="p">,</span> <span class="n">config</span><span class="p">,</span> <span class="n">base_subdir</span><span class="p">,</span> <span class="n">mesh_name</span><span class="p">,</span> <span class="n">cull_mesh_step</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_add_ocean_steps</span><span class="p">(</span>
+    <span class="n">steps</span><span class="p">,</span> <span class="n">config</span><span class="p">,</span> <span class="n">model_config</span><span class="p">,</span> <span class="n">base_subdir</span><span class="p">,</span> <span class="n">mesh_name</span><span class="p">,</span> <span class="n">cull_mesh_step</span><span class="p">,</span> <span class="n">model</span>
+<span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Add the MPAS-Ocean products, and the upstream ocean steps they need.</span>
+<span class="sd">    Add one ocean model's products, and the upstream ocean steps they need.</span>
 
 <span class="sd">    The initial condition comes from the last dynamic-adjustment stage rather</span>
 <span class="sd">    than from the initial state, so this pulls in the whole adjustment chain</span>
-<span class="sd">    as shared steps.  Those live in the ocean component; only the steps that</span>
-<span class="sd">    stage files belong to ``e3sm/init``.</span>
+<span class="sd">    for the model as shared steps.  Those live in the ocean component; only</span>
+<span class="sd">    the steps that stage files belong to ``e3sm/init``.</span>
 <span class="sd">    """</span>
     <span class="n">adjustment_steps</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">stages</span> <span class="o">=</span> <span class="n">get_realistic_dynamic_adjustment_steps</span><span class="p">(</span>
-        <span class="n">component</span><span class="o">=</span><span class="n">ocean</span><span class="p">,</span> <span class="n">mesh_name</span><span class="o">=</span><span class="n">mesh_name</span><span class="p">,</span> <span class="n">include_viz</span><span class="o">=</span><span class="kc">False</span>
+        <span class="n">component</span><span class="o">=</span><span class="n">ocean</span><span class="p">,</span> <span class="n">mesh_name</span><span class="o">=</span><span class="n">mesh_name</span><span class="p">,</span> <span class="n">include_viz</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">model</span>
     <span class="p">)</span>
     <span class="n">steps</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">adjustment_steps</span><span class="p">)</span>
 
-    <span class="n">ocean_mesh</span> <span class="o">=</span> <span class="n">e3sm_init</span><span class="o">.</span><span class="n">get_or_create_shared_step</span><span class="p">(</span>
+    <span class="n">model_dir</span> <span class="o">=</span> <span class="n">model_subdir</span><span class="p">(</span><span class="n">base_subdir</span><span class="p">,</span> <span class="n">model</span><span class="p">)</span>
+    <span class="n">final_stage</span> <span class="o">=</span> <span class="n">stages</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+    <span class="n">forward_step</span> <span class="o">=</span> <span class="n">adjustment_steps</span><span class="p">[</span><span class="n">final_stage</span><span class="o">.</span><span class="n">name</span><span class="p">]</span>
+    <span class="n">check_step</span> <span class="o">=</span> <span class="n">adjustment_steps</span><span class="p">[</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">final_stage</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1">_check'</span><span class="p">]</span>
+
+    <span class="k">if</span> <span class="n">model</span> <span class="o">==</span> <span class="s1">'omega'</span><span class="p">:</span>
+        <span class="n">_</span><span class="p">,</span> <span class="n">restart_out</span> <span class="o">=</span> <span class="n">final_stage</span><span class="o">.</span><span class="n">restart_files</span><span class="p">(</span><span class="n">model</span><span class="p">)</span>
+        <span class="n">steps</span><span class="p">[</span><span class="s1">'ocean_initial_condition'</span><span class="p">]</span> <span class="o">=</span> <span class="n">e3sm_init</span><span class="o">.</span><span class="n">get_or_create_shared_step</span><span class="p">(</span>
+            <span class="n">step_cls</span><span class="o">=</span><span class="n">OmegaInitialConditionStep</span><span class="p">,</span>
+            <span class="n">subdir</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">model_dir</span><span class="p">,</span> <span class="s1">'ocean_initial_condition'</span><span class="p">),</span>
+            <span class="n">config</span><span class="o">=</span><span class="n">model_config</span><span class="p">,</span>
+            <span class="n">config_filename</span><span class="o">=</span><span class="n">CONFIG_FILENAME</span><span class="p">,</span>
+            <span class="n">init_step</span><span class="o">=</span><span class="n">adjustment_steps</span><span class="p">[</span><span class="s1">'initial_state'</span><span class="p">],</span>
+            <span class="n">forward_step</span><span class="o">=</span><span class="n">forward_step</span><span class="p">,</span>
+            <span class="n">check_step</span><span class="o">=</span><span class="n">check_step</span><span class="p">,</span>
+            <span class="n">extinction_step</span><span class="o">=</span><span class="n">adjustment_steps</span><span class="p">[</span><span class="s1">'remap_shortwave_extinction'</span><span class="p">],</span>
+            <span class="n">restart_filename</span><span class="o">=</span><span class="n">restart_out</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="k">return</span>
+
+    <span class="n">steps</span><span class="p">[</span><span class="s1">'ocean_mesh'</span><span class="p">]</span> <span class="o">=</span> <span class="n">e3sm_init</span><span class="o">.</span><span class="n">get_or_create_shared_step</span><span class="p">(</span>
         <span class="n">step_cls</span><span class="o">=</span><span class="n">OceanMeshStep</span><span class="p">,</span>
-        <span class="n">subdir</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">base_subdir</span><span class="p">,</span> <span class="s1">'ocean_mesh'</span><span class="p">),</span>
-        <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span>
+        <span class="n">subdir</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">model_dir</span><span class="p">,</span> <span class="s1">'ocean_mesh'</span><span class="p">),</span>
+        <span class="n">config</span><span class="o">=</span><span class="n">model_config</span><span class="p">,</span>
         <span class="n">config_filename</span><span class="o">=</span><span class="n">CONFIG_FILENAME</span><span class="p">,</span>
         <span class="n">init_step</span><span class="o">=</span><span class="n">adjustment_steps</span><span class="p">[</span><span class="s1">'initial_state'</span><span class="p">],</span>
     <span class="p">)</span>
-    <span class="n">steps</span><span class="p">[</span><span class="s1">'ocean_mesh'</span><span class="p">]</span> <span class="o">=</span> <span class="n">ocean_mesh</span>
 
-    <span class="n">final_stage</span> <span class="o">=</span> <span class="n">stages</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
-    <span class="n">ocean_initial_condition</span> <span class="o">=</span> <span class="n">e3sm_init</span><span class="o">.</span><span class="n">get_or_create_shared_step</span><span class="p">(</span>
+    <span class="n">steps</span><span class="p">[</span><span class="s1">'ocean_initial_condition'</span><span class="p">]</span> <span class="o">=</span> <span class="n">e3sm_init</span><span class="o">.</span><span class="n">get_or_create_shared_step</span><span class="p">(</span>
         <span class="n">step_cls</span><span class="o">=</span><span class="n">OceanInitialConditionStep</span><span class="p">,</span>
-        <span class="n">subdir</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">base_subdir</span><span class="p">,</span> <span class="s1">'ocean_initial_condition'</span><span class="p">),</span>
-        <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span>
+        <span class="n">subdir</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">model_dir</span><span class="p">,</span> <span class="s1">'ocean_initial_condition'</span><span class="p">),</span>
+        <span class="n">config</span><span class="o">=</span><span class="n">model_config</span><span class="p">,</span>
         <span class="n">config_filename</span><span class="o">=</span><span class="n">CONFIG_FILENAME</span><span class="p">,</span>
-        <span class="n">forward_step</span><span class="o">=</span><span class="n">adjustment_steps</span><span class="p">[</span><span class="n">final_stage</span><span class="o">.</span><span class="n">name</span><span class="p">],</span>
-        <span class="n">check_step</span><span class="o">=</span><span class="n">adjustment_steps</span><span class="p">[</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">final_stage</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1">_check'</span><span class="p">],</span>
+        <span class="n">forward_step</span><span class="o">=</span><span class="n">forward_step</span><span class="p">,</span>
+        <span class="n">check_step</span><span class="o">=</span><span class="n">check_step</span><span class="p">,</span>
         <span class="n">restart_filename</span><span class="o">=</span><span class="n">final_stage</span><span class="o">.</span><span class="n">restart_out</span><span class="p">,</span>
     <span class="p">)</span>
-    <span class="n">steps</span><span class="p">[</span><span class="s1">'ocean_initial_condition'</span><span class="p">]</span> <span class="o">=</span> <span class="n">ocean_initial_condition</span>
 
-    <span class="n">ocean_graph_partition</span> <span class="o">=</span> <span class="n">e3sm_init</span><span class="o">.</span><span class="n">get_or_create_shared_step</span><span class="p">(</span>
+    <span class="c1"># MPAS-Ocean is the only model that reads these, but neither depends on</span>
+    <span class="c1"># the model, so they keep one directory</span>
+    <span class="n">steps</span><span class="p">[</span><span class="s1">'ocean_graph_partition'</span><span class="p">]</span> <span class="o">=</span> <span class="n">e3sm_init</span><span class="o">.</span><span class="n">get_or_create_shared_step</span><span class="p">(</span>
         <span class="n">step_cls</span><span class="o">=</span><span class="n">OceanGraphPartitionStep</span><span class="p">,</span>
         <span class="n">subdir</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">base_subdir</span><span class="p">,</span> <span class="s1">'ocean_graph_partition'</span><span class="p">),</span>
         <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span>
         <span class="n">config_filename</span><span class="o">=</span><span class="n">CONFIG_FILENAME</span><span class="p">,</span>
         <span class="n">cull_mesh_step</span><span class="o">=</span><span class="n">cull_mesh_step</span><span class="p">,</span>
     <span class="p">)</span>
-    <span class="n">steps</span><span class="p">[</span><span class="s1">'ocean_graph_partition'</span><span class="p">]</span> <span class="o">=</span> <span class="n">ocean_graph_partition</span>
 
     <span class="c1"># the step passes these to the framework itself; setting them here keeps</span>
     <span class="c1"># the work-directory config from advertising the section defaults, which</span>
@@ -731,7 +775,7 @@ window.runMermaid = runMermaid;</script>
 
     <span class="c1"># MPAS-Ocean reads these at run time, so they are a component input rather</span>
     <span class="c1"># than one of the analysis products in the follow-up work</span>
-    <span class="n">ocean_moc_masks</span> <span class="o">=</span> <span class="n">e3sm_init</span><span class="o">.</span><span class="n">get_or_create_shared_step</span><span class="p">(</span>
+    <span class="n">steps</span><span class="p">[</span><span class="s1">'ocean_moc_masks'</span><span class="p">]</span> <span class="o">=</span> <span class="n">e3sm_init</span><span class="o">.</span><span class="n">get_or_create_shared_step</span><span class="p">(</span>
         <span class="n">step_cls</span><span class="o">=</span><span class="n">MocMasksStep</span><span class="p">,</span>
         <span class="n">subdir</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">base_subdir</span><span class="p">,</span> <span class="s1">'moc_masks'</span><span class="p">),</span>
         <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span>
@@ -739,7 +783,6 @@ window.runMermaid = runMermaid;</script>
         <span class="n">cull_mesh_step</span><span class="o">=</span><span class="n">cull_mesh_step</span><span class="p">,</span>
         <span class="n">mesh_name</span><span class="o">=</span><span class="n">mesh_name</span><span class="p">,</span>
     <span class="p">)</span>
-    <span class="n">steps</span><span class="p">[</span><span class="s1">'ocean_moc_masks'</span><span class="p">]</span> <span class="o">=</span> <span class="n">ocean_moc_masks</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">component_inputs_subdir</span><span class="p">(</span><span class="n">mesh_name</span><span class="p">):</span>
@@ -759,36 +802,60 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">mesh_name</span><span class="p">,</span> <span class="s1">'component_inputs'</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_get_component_inputs_config</span><span class="p">(</span><span class="n">base_subdir</span><span class="p">,</span> <span class="n">mesh_name</span><span class="p">):</span>
+<div class="viewcode-block" id="get_component_inputs_config">
+<a class="viewcode-back" href="../../../../../../developers_guide/e3sm/init/generated/polaris.tasks.e3sm.init.component_inputs.steps.get_component_inputs_config.html#polaris.tasks.e3sm.init.component_inputs.get_component_inputs_config">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_component_inputs_config</span><span class="p">(</span><span class="n">mesh_name</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Get or create the shared per-mesh config for the component-input steps.</span>
 
 <span class="sd">    The unified-mesh config comes along because that is where a mesh's E3SM</span>
 <span class="sd">    short name is registered.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    mesh_name : str</span>
+<span class="sd">        The name of the base mesh.</span>
+
+<span class="sd">    model : str, optional</span>
+<span class="sd">        The ocean model whose steps' copy of the config file this is.  By</span>
+<span class="sd">        default, the copy the model-neutral steps share.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    polaris.config.PolarisConfigParser</span>
+<span class="sd">        The config options.</span>
 <span class="sd">    """</span>
-    <span class="n">filepath</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">e3sm_init</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">base_subdir</span><span class="p">,</span> <span class="n">CONFIG_FILENAME</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">create</span><span class="p">():</span>
-        <span class="n">config</span> <span class="o">=</span> <span class="n">PolarisConfigParser</span><span class="p">(</span><span class="n">filepath</span><span class="o">=</span><span class="n">filepath</span><span class="p">)</span>
-        <span class="c1"># provides [mapping] map_tool, used by MappingFileStep</span>
-        <span class="n">config</span><span class="o">.</span><span class="n">add_from_package</span><span class="p">(</span><span class="s1">'polaris.remap'</span><span class="p">,</span> <span class="s1">'mapping.cfg'</span><span class="p">)</span>
-        <span class="c1"># provides [feature_masks], used by the MOC-mask step</span>
-        <span class="n">config</span><span class="o">.</span><span class="n">add_from_package</span><span class="p">(</span>
-            <span class="s1">'polaris.tasks.mesh.spherical.feature_masks'</span><span class="p">,</span> <span class="s1">'feature_masks.cfg'</span>
-        <span class="p">)</span>
-        <span class="n">config</span><span class="o">.</span><span class="n">add_from_package</span><span class="p">(</span><span class="n">CONFIG_PACKAGE</span><span class="p">,</span> <span class="n">CONFIG_FILENAME</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">mesh_name</span> <span class="ow">in</span> <span class="n">UNIFIED_MESH_NAMES</span><span class="p">:</span>
-            <span class="n">config</span><span class="o">.</span><span class="n">add_from_package</span><span class="p">(</span>
-                <span class="s1">'polaris.mesh.spherical.unified'</span><span class="p">,</span> <span class="s1">'unified_mesh.cfg'</span>
-            <span class="p">)</span>
-            <span class="n">config</span><span class="o">.</span><span class="n">add_from_package</span><span class="p">(</span>
-                <span class="s1">'polaris.mesh.spherical.unified'</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">mesh_name</span><span class="si">}</span><span class="s1">.cfg'</span>
-            <span class="p">)</span>
-        <span class="k">return</span> <span class="n">config</span>
-
+    <span class="n">subdir</span> <span class="o">=</span> <span class="n">component_inputs_subdir</span><span class="p">(</span><span class="n">mesh_name</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">model</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">subdir</span> <span class="o">=</span> <span class="n">model_subdir</span><span class="p">(</span><span class="n">subdir</span><span class="p">,</span> <span class="n">model</span><span class="p">)</span>
+    <span class="n">filepath</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">e3sm_init</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">subdir</span><span class="p">,</span> <span class="n">CONFIG_FILENAME</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">e3sm_init</span><span class="o">.</span><span class="n">get_or_create_shared_config</span><span class="p">(</span>
-        <span class="n">filepath</span><span class="o">=</span><span class="n">filepath</span><span class="p">,</span> <span class="n">create</span><span class="o">=</span><span class="n">create</span>
+        <span class="n">filepath</span><span class="o">=</span><span class="n">filepath</span><span class="p">,</span>
+        <span class="n">create</span><span class="o">=</span><span class="n">partial</span><span class="p">(</span><span class="n">_build_config</span><span class="p">,</span> <span class="n">filepath</span><span class="o">=</span><span class="n">filepath</span><span class="p">,</span> <span class="n">mesh_name</span><span class="o">=</span><span class="n">mesh_name</span><span class="p">),</span>
+    <span class="p">)</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_build_config</span><span class="p">(</span><span class="n">filepath</span><span class="p">,</span> <span class="n">mesh_name</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Build the component-inputs config, with the unified-mesh options last.</span>
+<span class="sd">    """</span>
+    <span class="n">config</span> <span class="o">=</span> <span class="n">PolarisConfigParser</span><span class="p">(</span><span class="n">filepath</span><span class="o">=</span><span class="n">filepath</span><span class="p">)</span>
+    <span class="c1"># provides [mapping] map_tool, used by MappingFileStep</span>
+    <span class="n">config</span><span class="o">.</span><span class="n">add_from_package</span><span class="p">(</span><span class="s1">'polaris.remap'</span><span class="p">,</span> <span class="s1">'mapping.cfg'</span><span class="p">)</span>
+    <span class="c1"># provides [feature_masks], used by the MOC-mask step</span>
+    <span class="n">config</span><span class="o">.</span><span class="n">add_from_package</span><span class="p">(</span>
+        <span class="s1">'polaris.tasks.mesh.spherical.feature_masks'</span><span class="p">,</span> <span class="s1">'feature_masks.cfg'</span>
     <span class="p">)</span>
+    <span class="n">config</span><span class="o">.</span><span class="n">add_from_package</span><span class="p">(</span><span class="n">CONFIG_PACKAGE</span><span class="p">,</span> <span class="n">CONFIG_FILENAME</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">mesh_name</span> <span class="ow">in</span> <span class="n">UNIFIED_MESH_NAMES</span><span class="p">:</span>
+        <span class="n">config</span><span class="o">.</span><span class="n">add_from_package</span><span class="p">(</span>
+            <span class="s1">'polaris.mesh.spherical.unified'</span><span class="p">,</span> <span class="s1">'unified_mesh.cfg'</span>
+        <span class="p">)</span>
+        <span class="n">config</span><span class="o">.</span><span class="n">add_from_package</span><span class="p">(</span>
+            <span class="s1">'polaris.mesh.spherical.unified'</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">mesh_name</span><span class="si">}</span><span class="s1">.cfg'</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="n">config</span>
 </pre></div>
 
            </div>

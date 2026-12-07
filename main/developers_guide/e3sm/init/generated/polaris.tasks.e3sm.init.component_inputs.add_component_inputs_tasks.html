@@ -20,7 +20,7 @@
     <link rel="index" title="Index" href="../../../../genindex.html" />
     <link rel="search" title="Search" href="../../../../search.html" />
     <link rel="next" title="polaris.tasks.e3sm.init.component_inputs.ocean_mesh.OceanMeshStep" href="polaris.tasks.e3sm.init.component_inputs.ocean_mesh.OceanMeshStep.html" />
-    <link rel="prev" title="polaris.tasks.e3sm.init.component_inputs.get_component_inputs_steps" href="polaris.tasks.e3sm.init.component_inputs.get_component_inputs_steps.html" />
+    <link rel="prev" title="polaris.tasks.e3sm.init.component_inputs.steps.get_component_inputs_config" href="polaris.tasks.e3sm.init.component_inputs.steps.get_component_inputs_config.html" />
     <link href="../../../../_static/style.css" rel="stylesheet" type="text/css">
 
 </head>
@@ -139,7 +139,9 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="polaris.tasks.e3sm.init.component_inputs.add_component_inputs_tasks">
 <span class="sig-prename descclassname"><span class="pre">polaris.tasks.e3sm.init.component_inputs.</span></span><span class="sig-name descname"><span class="pre">add_component_inputs_tasks</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">component</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../../_modules/polaris/tasks/e3sm/init/component_inputs/tasks.html#add_component_inputs_tasks"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polaris.tasks.e3sm.init.component_inputs.add_component_inputs_tasks" title="Link to this definition"></a></dt>
-<dd><p>Add a task per unified mesh for staging E3SM component input files.</p>
+<dd><p>Add tasks per unified mesh for staging E3SM component input files.</p>
+<p>Each mesh gets a task for its sea-ice products, and for each ocean model a
+task for its ocean products and one for both.</p>
 <p>Unified meshes only.  These stage the products an E3SM run needs from a
 mesh that took hours to build, which is not something a simple base mesh
 has.</p>
@@ -156,7 +158,7 @@ has.</p>
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="polaris.tasks.e3sm.init.component_inputs.get_component_inputs_steps.html" class="btn btn-neutral float-left" title="polaris.tasks.e3sm.init.component_inputs.get_component_inputs_steps" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="polaris.tasks.e3sm.init.component_inputs.steps.get_component_inputs_config.html" class="btn btn-neutral float-left" title="polaris.tasks.e3sm.init.component_inputs.steps.get_component_inputs_config" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
         <a href="polaris.tasks.e3sm.init.component_inputs.ocean_mesh.OceanMeshStep.html" class="btn btn-neutral float-right" title="polaris.tasks.e3sm.init.component_inputs.ocean_mesh.OceanMeshStep" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 

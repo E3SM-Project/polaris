@@ -151,10 +151,11 @@ fails as an import error that is hard to place.</p>
 </section>
 <section id="steps">
 <h2>Steps<a class="headerlink" href="#steps" title="Link to this heading"></a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">get_component_inputs_steps(mesh_name,</span> <span class="pre">target)</span></code> follows the same pattern as
-<code class="docutils literal notranslate"><span class="pre">get_cull_topo_steps</span></code> and <code class="docutils literal notranslate"><span class="pre">get_realistic_dynamic_adjustment_steps</span></code>: every step
-comes from <code class="docutils literal notranslate"><span class="pre">Component.get_or_create_shared_step</span></code>, so the three tasks that
-share most of these steps get the same instances.</p>
+<p><code class="docutils literal notranslate"><span class="pre">get_component_inputs_steps(mesh_name,</span> <span class="pre">target,</span> <span class="pre">model)</span></code> follows the same
+pattern as <code class="docutils literal notranslate"><span class="pre">get_cull_topo_steps</span></code> and <code class="docutils literal notranslate"><span class="pre">get_realistic_dynamic_adjustment_steps</span></code>:
+every step comes from <code class="docutils literal notranslate"><span class="pre">Component.get_or_create_shared_step</span></code>, so the tasks that
+share most of these steps get the same instances.  <code class="docutils literal notranslate"><span class="pre">target_products()</span></code> in
+<code class="docutils literal notranslate"><span class="pre">assemble.py</span></code> says which products each target stages for each ocean model.</p>
 <p>It builds <strong>only what <code class="docutils literal notranslate"><span class="pre">target</span></code> needs</strong>.  Asking for <code class="docutils literal notranslate"><span class="pre">seaice</span></code> does not create
 the dynamic-adjustment steps at all, so a sea-ice task never waits for a model
 run whose output it does not use.  Each task includes all the upstream steps
@@ -176,38 +177,42 @@ it needs, from the base mesh onward, so it can be set up on its own.</p>
 <td><p><code class="docutils literal notranslate"><span class="pre">&lt;region&gt;.scrip.nc</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">OceanMeshStep</span></code></p></td>
-<td><p>the initial state’s <code class="docutils literal notranslate"><span class="pre">mesh.nc</span></code> and <code class="docutils literal notranslate"><span class="pre">init.nc</span></code></p></td>
+<td><p>MPAS-Ocean’s initial state’s <code class="docutils literal notranslate"><span class="pre">mesh.nc</span></code> and <code class="docutils literal notranslate"><span class="pre">init.nc</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ocean_mesh.nc</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">OceanInitialConditionStep</span></code></p></td>
-<td><p>the final adjustment stage’s restart, once that stage’s check has passed</p></td>
+<td><p>MPAS-Ocean’s final adjustment stage’s restart, once that stage’s check has passed</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ocean_initial_condition.nc</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">OceanGraphPartitionStep</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">OmegaInitialConditionStep</span></code></p></td>
+<td><p>Omega’s initial state’s <code class="docutils literal notranslate"><span class="pre">mesh.nc</span></code> and <code class="docutils literal notranslate"><span class="pre">vert_coord.nc</span></code>, its final adjustment stage’s restart, once that stage’s check has passed, and <code class="docutils literal notranslate"><span class="pre">remap_shortwave_extinction</span></code>’s <code class="docutils literal notranslate"><span class="pre">shortwave_extinction_coeffs.nc</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ocean_initial_condition.nc</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">OceanGraphPartitionStep</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">culled_ocean_graph.info</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">mpas-o.graph.info.part.*</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">MocMasksStep</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">MocMasksStep</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">culled_ocean_mesh.nc</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">&lt;mesh&gt;_mocBasinsAndTransects&lt;features_date&gt;.nc</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SeaiceMeshStep</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SeaiceMeshStep</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">culled_ocean_mesh.nc</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">seaice_mesh.nc</span></code>, read by the partition steps rather than staged</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SeaiceInitialConditionStep</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SeaiceInitialConditionStep</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">culled_ocean_mesh.nc</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">seaice_initial_condition.nc</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SeaicePartitionMapStep</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SeaicePartitionMapStep</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">seaice_mesh.nc</span></code>, QU60km climatology</p></td>
 <td><p>the QU60km-to-mesh mapping file</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SeaiceGraphPartitionStep</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SeaiceGraphPartitionStep</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">seaice_mesh.nc</span></code>, QU60km climatology and ice-present mask, the mapping file</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">mpas-seaice.graph.info.part.*</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ComponentInputsAssembleStep</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ComponentInputsAssembleStep</span></code></p></td>
 <td><p>the above, plus the cull step’s <code class="docutils literal notranslate"><span class="pre">culled_land_mesh.nc</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">assembled_files/</span></code></p></td>
 </tr>
@@ -220,11 +225,26 @@ is serial.  <code class="docutils literal notranslate"><span class="pre">SeaiceP
 on it and reads the weights off its remapper, since the mapping file’s path is
 not known until it has run.  This is the same division <code class="docutils literal notranslate"><span class="pre">realistic_global</span></code> uses
 between <code class="docutils literal notranslate"><span class="pre">Woa23MapStep</span></code> and <code class="docutils literal notranslate"><span class="pre">RemapWoa23Step</span></code>.</p>
-<p>Work directories are <code class="docutils literal notranslate"><span class="pre">e3sm/init/&lt;mesh&gt;/component_inputs/&lt;step_name&gt;</span></code>, and the
-tasks are at <code class="docutils literal notranslate"><span class="pre">e3sm/init/&lt;mesh&gt;/component_inputs/tasks/{ocean,seaice,all}</span></code>.
-Putting the tasks under <code class="docutils literal notranslate"><span class="pre">tasks/</span></code> keeps a task subdirectory from colliding with
-a step subdirectory, which is a real risk when three tasks share most of their
-steps.</p>
+<p>Work directories are <code class="docutils literal notranslate"><span class="pre">e3sm/init/&lt;mesh&gt;/component_inputs/&lt;step_name&gt;</span></code> for the
+steps whose outputs do not depend on the ocean model, and
+<code class="docutils literal notranslate"><span class="pre">e3sm/init/&lt;mesh&gt;/component_inputs/&lt;model&gt;/&lt;step_name&gt;</span></code> for those that do: the
+ocean initial condition, the MPAS-Ocean mesh and the ocean targets’ assembly
+steps.  The model’s steps read their own copy of <code class="docutils literal notranslate"><span class="pre">component_inputs.cfg</span></code> in
+that directory, as the realistic-global model-dependent steps do (see
+<a class="reference internal" href="../../../ocean/tasks/realistic_global.html#dev-ocean-realistic-global-model-directories"><span class="std std-ref">model directories</span></a>).  The ocean graph
+partitions and MOC masks are MPAS-Ocean products but depend only on the
+culled mesh, so they keep one directory.</p>
+<p>The tasks are at <code class="docutils literal notranslate"><span class="pre">e3sm/init/&lt;mesh&gt;/component_inputs/tasks/seaice</span></code> and
+<code class="docutils literal notranslate"><span class="pre">e3sm/init/&lt;mesh&gt;/component_inputs/tasks/&lt;model&gt;/{ocean,all}</span></code>.  An ocean
+model’s tasks are built for that model, so its task directories never hold
+the other model’s step links or logs.  Putting the tasks under <code class="docutils literal notranslate"><span class="pre">tasks/</span></code> keeps
+a task subdirectory from colliding with a step subdirectory, which is a real
+risk when the tasks share most of their steps.</p>
+<p><code class="docutils literal notranslate"><span class="pre">ComponentInputsTask.configure()</span></code> fills in the creation dates.  The mesh’s
+date is recorded in the model-neutral <code class="docutils literal notranslate"><span class="pre">component_inputs.cfg</span></code>, which every
+setup writes, and copied into the model’s, so a second model’s setup stamps
+the shared products with the date already used for them.  Each model’s
+<code class="docutils literal notranslate"><span class="pre">ocean_creation_date</span></code> is its own.</p>
 <p>The land mesh has no step of its own.  Unlike the SCRIP files it carries no
 mesh name to restamp, and unlike the ocean mesh it needs no vertical
 coordinate, so there is nothing to compute between the cull step and the
@@ -271,13 +291,12 @@ grid that the framework’s paths take.</p></li>
 every forward-map value is a valid base index and that no base index appears
 twice; a violation means a stale file from a different mesh, which would
 otherwise scatter into a plausible-looking wrong answer.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">models.py</span></code> — the ocean model gate, which each ocean staging step calls at
-the start of setup.  It reads the model the ocean component was configured
-with, so the staged files always match the model the dynamic adjustment
-ran.  It exists even though only MPAS-Ocean is supported, so that adding
-Omega means filling in a gate that is already there rather than adding
-model selection to steps that assumed MPAS-Ocean.  Sea ice needs no gate:
-which task is set up decides whether sea-ice files are staged.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">models.py</span></code> — the check, made by each ocean task’s <code class="docutils literal notranslate"><span class="pre">configure()</span></code>, that the
+ocean component is set up for the task’s model.  The staged files always
+match the model the dynamic adjustment ran, and a mismatch stops setup
+rather than staging one model’s output under the other’s name.  Sea ice
+needs no check: which task is set up decides whether sea-ice files are
+staged.</p></li>
 </ul>
 </section>
 <section id="the-moc-masks-borrow-behavior-without-borrowing-a-component">

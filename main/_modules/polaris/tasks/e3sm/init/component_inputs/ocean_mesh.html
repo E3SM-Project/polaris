@@ -481,7 +481,6 @@ window.runMermaid = runMermaid;</script>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">polaris</span><span class="w"> </span><span class="kn">import</span> <span class="n">Step</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">polaris.ocean.vertical</span><span class="w"> </span><span class="kn">import</span> <span class="n">compute_zint_zmid_from_layer_thickness</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">polaris.tasks.e3sm.init.component_inputs.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_ocean_model</span>
 
 <span class="c1">#: The vertical-coordinate fields the staged mesh carries, all of which the</span>
 <span class="c1">#: initial-state step already writes.</span>
@@ -559,16 +558,6 @@ window.runMermaid = runMermaid;</script>
                 <span class="n">work_dir_target</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">init_step</span><span class="o">.</span><span class="n">path</span><span class="p">,</span> <span class="n">filename</span><span class="p">),</span>
             <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">add_output_file</span><span class="p">(</span><span class="n">filename</span><span class="o">=</span><span class="s1">'ocean_mesh.nc'</span><span class="p">)</span></div>
-
-
-<div class="viewcode-block" id="OceanMeshStep.setup">
-<a class="viewcode-back" href="../../../../../../developers_guide/e3sm/init/generated/polaris.tasks.e3sm.init.component_inputs.ocean_mesh.OceanMeshStep.setup.html#polaris.tasks.e3sm.init.component_inputs.ocean_mesh.OceanMeshStep.setup">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">setup</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Refuse a model whose packaging is not supported, before anything runs.</span>
-<span class="sd">        """</span>
-        <span class="n">check_ocean_model</span><span class="p">()</span>
-        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">setup</span><span class="p">()</span></div>
 
 
 <div class="viewcode-block" id="OceanMeshStep.run">

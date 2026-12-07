@@ -1,0 +1,751 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>E3SM Init Component Inputs for Omega</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=a8da1a53"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Global Ocean Dynamic Adjustment" href="global_ocean_dynamic_adjustment.html" />
+    <link rel="prev" title="E3SM Init Component Inputs" href="e3sm_init_component_inputs.html" />
+    <link href="../_static/style.css" rel="stylesheet" type="text/css">
+
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            Polaris
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">User's guide</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../users_guide/quick_start.html">Quick Start for Users</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../users_guide/tasks.html">Tasks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../users_guide/config_files.html">Config Files</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../users_guide/suites.html">Suites</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../users_guide/mesh/index.html">Mesh component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../users_guide/e3sm/init/index.html">E3SM Initial Condition Component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../users_guide/landice/index.html">Land-ice component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../users_guide/ocean/index.html">Ocean component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../users_guide/seaice/index.html">Sea ice component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../users_guide/machines/index.html">Machines</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Developer's guide</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/quick_start.html">Quick Start for Developers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/overview.html">Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/command_line.html">Command-line interface</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/organization/index.html">Organization of Tasks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/e3sm/init/index.html">E3SM initial condition (e3sm/init) component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/mesh/index.html">Mesh component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/landice/index.html">Land-ice component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/ocean/index.html">Ocean component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/seaice/index.html">Sea ice component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/framework/index.html">Framework</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/machines/index.html">Machines</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/benchmarking.html">Benchmarking a branch against a baseline</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/omega_pr_testing.html">Testing an Omega pull request</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/polaris_update_testing.html">Testing a Polaris version update</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/troubleshooting.html">Troubleshooting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/docs.html">Documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/building_docs.html">Building the Documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/building_docs.html#previewing-the-documentation">Previewing the Documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/conda_vs_spack.html">How Conda and Spack Work Together in Polaris</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/updating_conda.html">Updating Deployment Dependencies</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/updating_spack/index.html">Updating Shared Spack Environments</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/api.html">API reference</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">Design Documents</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="e3sm_init_component_inputs.html">E3SM Init Component Inputs</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">E3SM Init Component Inputs for Omega</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#summary">Summary</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#requirements">Requirements</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#requirement-polaris-stages-omega-s-e3sm-inputs-for-a-unified-mesh">Requirement: Polaris stages Omega’s E3SM inputs for a unified mesh</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#requirement-omega-s-inputs-hold-what-omega-reads-and-nothing-only-mpas-ocean-reads">Requirement: Omega’s inputs hold what Omega reads, and nothing only MPAS-Ocean reads</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#requirement-both-models-inputs-for-a-mesh-can-be-produced-in-one-work-directory">Requirement: Both models’ inputs for a mesh can be produced in one work directory</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#requirement-setting-up-again-does-not-rename-staged-products">Requirement: Setting up again does not rename staged products</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#algorithm-design">Algorithm Design</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#algorithm-design-polaris-stages-omega-s-e3sm-inputs-for-a-unified-mesh">Algorithm Design: Polaris stages Omega’s E3SM inputs for a unified mesh</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#algorithm-design-omega-s-inputs-hold-what-omega-reads-and-nothing-only-mpas-ocean-reads">Algorithm Design: Omega’s inputs hold what Omega reads, and nothing only MPAS-Ocean reads</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#algorithm-design-both-models-inputs-for-a-mesh-can-be-produced-in-one-work-directory">Algorithm Design: Both models’ inputs for a mesh can be produced in one work directory</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#algorithm-design-setting-up-again-does-not-rename-staged-products">Algorithm Design: Setting up again does not rename staged products</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#implementation">Implementation</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#implementation-polaris-stages-omega-s-e3sm-inputs-for-a-unified-mesh">Implementation: Polaris stages Omega’s E3SM inputs for a unified mesh</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#implementation-omega-s-inputs-hold-what-omega-reads-and-nothing-only-mpas-ocean-reads">Implementation: Omega’s inputs hold what Omega reads, and nothing only MPAS-Ocean reads</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#implementation-both-models-inputs-for-a-mesh-can-be-produced-in-one-work-directory">Implementation: Both models’ inputs for a mesh can be produced in one work directory</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#implementation-setting-up-again-does-not-rename-staged-products">Implementation: Setting up again does not rename staged products</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#testing">Testing</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#testing-and-validation-polaris-stages-omega-s-e3sm-inputs-for-a-unified-mesh">Testing and Validation: Polaris stages Omega’s E3SM inputs for a unified mesh</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#testing-and-validation-omega-s-inputs-hold-what-omega-reads-and-nothing-only-mpas-ocean-reads">Testing and Validation: Omega’s inputs hold what Omega reads, and nothing only MPAS-Ocean reads</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#testing-and-validation-both-models-inputs-for-a-mesh-can-be-produced-in-one-work-directory">Testing and Validation: Both models’ inputs for a mesh can be produced in one work directory</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#testing-and-validation-setting-up-again-does-not-rename-staged-products">Testing and Validation: Setting up again does not rename staged products</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#decisions">Decisions</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#d1-model-directories-for-model-dependent-steps-only">D1: Model directories for model-dependent steps only</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#d2-model-agnostic-ocean-tasks-swap-their-chain-in-configure">D2: Model-agnostic ocean tasks swap their chain in <code class="docutils literal notranslate"><span class="pre">configure()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#d3-component-input-tasks-are-per-model">D3: Component-input tasks are per model</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#d4-a-config-file-per-model-directory">D4: A config file per model directory</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#d5-model-neutral-steps-that-only-one-model-needs-stay-model-neutral">D5: Model-neutral steps that only one model needs stay model-neutral</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#d6-build-the-initial-condition-from-omega-s-own-adjustment">D6: Build the initial condition from Omega’s own adjustment</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#d7-one-file-per-omega-initial-condition">D7: One file per Omega initial condition</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#d8-a-mesh-date-and-an-ocean-date">D8: A mesh date and an ocean date</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#d9-no-culled-ocean-mesh-from-an-omega-only-work-directory">D9: No culled ocean mesh from an Omega-only work directory</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#d10-scrip-copies-beside-omega-s-products">D10: SCRIP copies beside Omega’s products</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#d11-a-suite-name-per-model-at-the-work-directory-s-root">D11: A suite name per model at the work directory’s root</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#d12-other-realistic-global-tasks-keep-model-agnostic-step-directories">D12: Other realistic-global tasks keep model-agnostic step directories</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#d13-shortwave-extinction-comes-from-the-realistic-global-workflow">D13: Shortwave extinction comes from the realistic-global workflow</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="global_ocean_dynamic_adjustment.html">Global Ocean Dynamic Adjustment</a></li>
+<li class="toctree-l2"><a class="reference internal" href="global_ocean_forward.html">Global Ocean Forward Runs</a></li>
+<li class="toctree-l2"><a class="reference internal" href="global_ocean_init.html">Realistic Ocean Initial Conditions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="horiz_press_grad_hydrostatic_consistency.html">Discrete Hydrostatic Consistency in <code class="docutils literal notranslate"><span class="pre">horiz_press_grad</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="horiz_press_grad_reference.html">Reworked HPG Reference Solution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="land_locked_cells.html">Land-Locked Cells in the Ocean and Sea-Ice Domains</a></li>
+<li class="toctree-l2"><a class="reference internal" href="landice_component.html">Landice Component</a></li>
+<li class="toctree-l2"><a class="reference internal" href="mixed_layer_eddies.html">Mixed-Layer Eddies Task</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ocean_analysis.html">Ocean Analysis in Polaris</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ocean_analysis_initial.html">Initial Omega Analysis Capabilities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ocean_analysis_regional_moc.html">Regional Overturning Circulation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="omega_pr_testing.html">Omega Pull Request Testing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="overflow_nonlinear_eos.html">EOS and Vertical-Coordinate Variants of the Overflow Tasks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="polaris_update_testing.html">Polaris Version Update Testing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pstar_init.html">P-Star Coordinate and Tracer Initialization</a></li>
+<li class="toctree-l2"><a class="reference internal" href="shared_steps.html">Shared steps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="suite_results_file.html">Machine-Readable Suite Results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="task_parallel_analysis_steps.html">Task-Parallel-Safe Analysis Steps in Polaris</a></li>
+<li class="toctree-l2"><a class="reference internal" href="task_parallelism.html">Task Parallelism in Polaris</a></li>
+<li class="toctree-l2"><a class="reference internal" href="task_parallelism_phase_a.html">Task Parallelism Phase A: Placement</a></li>
+<li class="toctree-l2"><a class="reference internal" href="task_parallelism_phase_b.html">Task Parallelism Phase B: Concurrency</a></li>
+<li class="toctree-l2"><a class="reference internal" href="task_parallelism_phase_c.html">Task Parallelism Phase C: Python Worker Pool</a></li>
+<li class="toctree-l2"><a class="reference internal" href="task_parallelism_phase_d.html">Task Parallelism Phase D: Coexistence and Elasticity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="unified_base_mesh.html">Unified Mesh: Global Base Mesh Workflow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="unified_mesh_prepare_coastline.html">Unified Mesh: Coastline Preparation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="unified_mesh_prepare_river_network.html">Unified Mesh: River Network Preparation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="unified_mesh_build_sizing_field.html">Unified Mesh: Sizing-Field Construction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="unified_mesh_create_base_mesh.html">Unified Mesh: Base-Mesh Creation and Downstream Integration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="unified_mesh_cull_leak.html">Unified Mesh: Fixing Resolution Leakage into the Ocean/Sea-Ice Domain</a></li>
+<li class="toctree-l2"><a class="reference internal" href="unified_mesh_dc_edge_noise.html">Unified Mesh: Raising the dcEdge Floor in the Ocean/Sea-Ice Domain</a></li>
+<li class="toctree-l2"><a class="reference internal" href="unified_mesh_edge_repair.html">Unified Mesh: Repairing Short Ocean and Sea-Ice Edges After JIGSAW</a></li>
+<li class="toctree-l2"><a class="reference internal" href="vector_reconstruction.html">Vector Reconstruction at MPAS Cell Centers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="woa23_start_month.html">WOA23 Hydrography for Any Start Month</a></li>
+<li class="toctree-l2"><a class="reference internal" href="template.html">Template</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/dev_mali_pr_on_perlmutter.html">Developer Tutorial: Running the <code class="docutils literal notranslate"><span class="pre">mali_pr</span></code> Suite on Perlmutter</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/dev_add_category_of_tasks/index.html">Developer Tutorial: Adding a New Category of Tasks</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Glossary</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../glossary.html">Glossary</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">Polaris</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Design Documents</a></li>
+      <li class="breadcrumb-item active">E3SM Init Component Inputs for Omega</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/design_docs/e3sm_init_component_inputs_omega.md.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section class="tex2jax_ignore mathjax_ignore" id="e3sm-init-component-inputs-for-omega">
+<h1>E3SM Init Component Inputs for Omega<a class="headerlink" href="#e3sm-init-component-inputs-for-omega" title="Link to this heading"></a></h1>
+<p>date: 2026/11/12</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<section id="summary">
+<h2>Summary<a class="headerlink" href="#summary" title="Link to this heading"></a></h2>
+<p>The <code class="docutils literal notranslate"><span class="pre">e3sm/init</span></code> component-inputs tasks stage what an E3SM run needs for a
+unified mesh, as described in the
+<a class="reference internal" href="e3sm_init_component_inputs.html"><span class="std std-doc">component-inputs design</span></a>. They support
+MPAS-Ocean and MPAS-Seaice, and stop with a not-implemented error when the
+ocean model is Omega. This design adds Omega, on the assumption that Omega is
+an E3SM component that reads its inputs from <code class="docutils literal notranslate"><span class="pre">inputdata/ocn/omega/&lt;grid&gt;/</span></code>.</p>
+<p>Omega’s first unified-mesh inputs in E3SM were made by converting the
+MPAS-Ocean initial conditions with <code class="docutils literal notranslate"><span class="pre">utils/omega/convert_mpaso_ic_to_omega.py</span></code>
+(<a class="reference external" href="https://github.com/E3SM-Project/E3SM/pull/9141">E3SM-Project/E3SM#9141</a>).
+That gives Omega a state adjusted by MPAS-Ocean, not by Omega. Here, Omega
+gets its own dynamic adjustment, started from the same interpolated
+hydrography as MPAS-Ocean’s.</p>
+<p>The main challenge is not the Omega files themselves. Polaris assumes one ocean
+model per work directory: the model is chosen at setup, and every step has the
+same directory whichever model it runs. Producing both models’ inputs for a mesh
+in one work directory therefore needs model-dependent steps to stop sharing
+directories, while the hours of mesh, topography and hydrography work before
+them stay shared.</p>
+<p>Two terms are used throughout:</p>
+<ul class="simple">
+<li><p>A <strong>model-dependent step</strong> is one whose outputs, or the outputs of a step it
+depends on, are written for one ocean model.</p></li>
+<li><p>A <strong>model-neutral step</strong> is any other step. Graph partitioning is
+model-neutral even though only MPAS-Ocean reads its output.</p></li>
+</ul>
+<p>This design is successful if one work directory can hold a unified mesh’s
+MPAS-Ocean and Omega inputs, each set up in its own <code class="docutils literal notranslate"><span class="pre">polaris</span> <span class="pre">setup</span></code>, with the
+model-neutral steps run once. A second test is to produce Omega inputs for the
+<code class="docutils literal notranslate"><span class="pre">u04</span></code> and <code class="docutils literal notranslate"><span class="pre">u05</span></code> meshes from model-neutral outputs that already exist, without
+regenerating the meshes those outputs describe.</p>
+</section>
+<section id="requirements">
+<h2>Requirements<a class="headerlink" href="#requirements" title="Link to this heading"></a></h2>
+<section id="requirement-polaris-stages-omega-s-e3sm-inputs-for-a-unified-mesh">
+<h3>Requirement: Polaris stages Omega’s E3SM inputs for a unified mesh<a class="headerlink" href="#requirement-polaris-stages-omega-s-e3sm-inputs-for-a-unified-mesh" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/12</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>Polaris shall stage an Omega initial condition for each unified mesh, in the
+directory where E3SM’s Omega looks for the mesh’s ocean grid.</p>
+<p>The state shall be the one at the end of an Omega dynamic adjustment on the same
+mesh, started from the same interpolated hydrography as the MPAS-Ocean initial
+condition.</p>
+</section>
+<section id="requirement-omega-s-inputs-hold-what-omega-reads-and-nothing-only-mpas-ocean-reads">
+<h3>Requirement: Omega’s inputs hold what Omega reads, and nothing only MPAS-Ocean reads<a class="headerlink" href="#requirement-omega-s-inputs-hold-what-omega-reads-and-nothing-only-mpas-ocean-reads" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/12</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>The staged Omega inputs shall hold everything E3SM’s Omega reads at startup,
+including the shortwave extinction coefficients that penetrating shortwave
+needs.</p>
+<p>Products that only MPAS-Ocean reads, such as graph partitions, shall not be
+staged for Omega.</p>
+</section>
+<section id="requirement-both-models-inputs-for-a-mesh-can-be-produced-in-one-work-directory">
+<h3>Requirement: Both models’ inputs for a mesh can be produced in one work directory<a class="headerlink" href="#requirement-both-models-inputs-for-a-mesh-can-be-produced-in-one-work-directory" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/12</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>Polaris shall be able to produce MPAS-Ocean and Omega inputs for a mesh in one
+work directory, with one setup per model.</p>
+<p>A setup for one model shall not overwrite or change any step, config file or
+task directory that the other model’s steps use.</p>
+<p>Model-neutral steps shall run once and be used by both models.</p>
+</section>
+<section id="requirement-setting-up-again-does-not-rename-staged-products">
+<h3>Requirement: Setting up again does not rename staged products<a class="headerlink" href="#requirement-setting-up-again-does-not-rename-staged-products" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/12</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>Setting up a work directory again, for either model, shall not change the names
+of the products it stages.</p>
+<p>Each model’s initial condition shall carry the date it was made, independent of
+the date on the mesh’s model-neutral products.</p>
+</section>
+</section>
+<section id="algorithm-design">
+<h2>Algorithm Design<a class="headerlink" href="#algorithm-design" title="Link to this heading"></a></h2>
+<section id="algorithm-design-polaris-stages-omega-s-e3sm-inputs-for-a-unified-mesh">
+<h3>Algorithm Design: Polaris stages Omega’s E3SM inputs for a unified mesh<a class="headerlink" href="#algorithm-design-polaris-stages-omega-s-e3sm-inputs-for-a-unified-mesh" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/12</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>The Omega chain mirrors MPAS-Ocean’s. The realistic-global <code class="docutils literal notranslate"><span class="pre">initial_state</span></code>
+step writes Omega’s mesh, vertical coordinate and initial state from the shared
+<code class="docutils literal notranslate"><span class="pre">pstar_init</span></code> output. The dynamic adjustment then runs Omega on the same schedule
+as MPAS-Ocean. A component-inputs step builds the initial condition from the
+final stage’s restart.</p>
+<p>Omega’s restart holds only the prognostic state, not the mesh or the vertical
+coordinate. The initial condition is therefore a merge of four sources:</p>
+<ol class="arabic simple">
+<li><p>The horizontal mesh from <code class="docutils literal notranslate"><span class="pre">initial_state</span></code>’s <code class="docutils literal notranslate"><span class="pre">mesh.nc</span></code>.</p></li>
+<li><p>The vertical coordinate from its <code class="docutils literal notranslate"><span class="pre">vert_coord.nc</span></code>.</p></li>
+<li><p>The prognostic fields of Omega’s <code class="docutils literal notranslate"><span class="pre">State</span></code> and <code class="docutils literal notranslate"><span class="pre">Base</span></code> groups, from the final
+stage’s restart. The restart’s time is dropped, as for MPAS-Ocean.</p></li>
+<li><p>The shortwave extinction coefficients, remapped to the mesh.</p></li>
+</ol>
+<p>Every source but the last is a file Polaris’ own Omega runs already read through
+the same stream. The diagnostic fields in <code class="docutils literal notranslate"><span class="pre">initial_state</span></code>’s <code class="docutils literal notranslate"><span class="pre">init.nc</span></code>, such as
+<code class="docutils literal notranslate"><span class="pre">SshCell</span></code> and <code class="docutils literal notranslate"><span class="pre">Density</span></code>, are left out, since they describe the state before
+the adjustment.</p>
+<p>The extinction coefficients come from the realistic-global init steps, which
+remap the dataset the converter uses to the mesh. Those steps bring the
+converter’s solar forcing to the realistic-global workflow, so Polaris’ own
+Omega runs can use penetrating shortwave as E3SM’s do. They are separate work
+that the Omega initial condition depends on (<a class="reference internal" href="#decisions">D13</a>).</p>
+</section>
+<section id="algorithm-design-omega-s-inputs-hold-what-omega-reads-and-nothing-only-mpas-ocean-reads">
+<h3>Algorithm Design: Omega’s inputs hold what Omega reads, and nothing only MPAS-Ocean reads<a class="headerlink" href="#algorithm-design-omega-s-inputs-hold-what-omega-reads-and-nothing-only-mpas-ocean-reads" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/12</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>Each product is included in a task according to which models read it. Where its
+step lives is a separate question, answered by the definitions in the Summary.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Product</p></th>
+<th class="head"><p>Its step is</p></th>
+<th class="head"><p>Staged for</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>base mesh, culled land mesh, SCRIP files</p></td>
+<td><p>model-neutral</p></td>
+<td><p>both</p></td>
+</tr>
+<tr class="row-odd"><td><p>sea-ice initial condition and partitions</p></td>
+<td><p>model-neutral</p></td>
+<td><p>both</p></td>
+</tr>
+<tr class="row-even"><td><p>ocean graph partitions</p></td>
+<td><p>model-neutral</p></td>
+<td><p>MPAS-Ocean</p></td>
+</tr>
+<tr class="row-odd"><td><p>MOC basin masks</p></td>
+<td><p>model-neutral</p></td>
+<td><p>MPAS-Ocean</p></td>
+</tr>
+<tr class="row-even"><td><p>shortwave extinction coefficients</p></td>
+<td><p>model-neutral</p></td>
+<td><p>Omega</p></td>
+</tr>
+<tr class="row-odd"><td><p>culled ocean mesh with vertical coordinate</p></td>
+<td><p>MPAS-Ocean’s</p></td>
+<td><p>MPAS-Ocean</p></td>
+</tr>
+<tr class="row-even"><td><p>ocean initial condition</p></td>
+<td><p>per model</p></td>
+<td><p>its model</p></td>
+</tr>
+</tbody>
+</table>
+<p>Omega partitions its mesh at run time, so it needs no graph partitions. Its MOC
+analysis does not yet read region masks, so it gets none until it does
+(<a class="reference internal" href="#decisions">D5</a>).</p>
+</section>
+<section id="algorithm-design-both-models-inputs-for-a-mesh-can-be-produced-in-one-work-directory">
+<h3>Algorithm Design: Both models’ inputs for a mesh can be produced in one work directory<a class="headerlink" href="#algorithm-design-both-models-inputs-for-a-mesh-can-be-produced-in-one-work-directory" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/12</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>A model-dependent step lives under a directory named for its model, <code class="docutils literal notranslate"><span class="pre">mpas-ocean</span></code>
+or <code class="docutils literal notranslate"><span class="pre">omega</span></code>, inside its family’s directory. A model-neutral step keeps the one
+directory it has now (<a class="reference internal" href="#decisions">D1</a>).</p>
+<p>Three things a setup writes are shared today and must be separated:</p>
+<ol class="arabic simple">
+<li><p><strong>Step directories.</strong> Separated by the model directories.</p></li>
+<li><p><strong>Config files.</strong> A step reads its family’s shared config file at run time,
+and every setup rewrites that file with its own <code class="docutils literal notranslate"><span class="pre">[ocean]</span> <span class="pre">model</span></code> and build
+paths. Each model directory therefore holds its own copy of the family’s
+config file (<a class="reference internal" href="#decisions">D4</a>). Model-neutral steps read no model options, so
+their config file can be rewritten safely.</p></li>
+<li><p><strong>Task directories.</strong> A task directory holds the task’s pickle, job script,
+step links and logs. Tasks that include model-dependent steps are therefore
+either per model or set up again to switch models (<a class="reference internal" href="#decisions">D2</a>,
+<a class="reference internal" href="#decisions">D3</a>).</p></li>
+</ol>
+<p>The model is not known when tasks are built, only once the ocean component has
+been configured at setup. A model-agnostic task builds the MPAS-Ocean chain
+when it is constructed. Its <code class="docutils literal notranslate"><span class="pre">configure()</span></code> replaces the model-dependent steps with
+the configured model’s when that is Omega. The model-neutral steps are the same
+instances either way, so they are shared between the two chains.</p>
+<p>A setup into a work directory that already holds another model’s steps also
+rewrites the files at the work directory’s root. A distinct suite name keeps the
+pickle, job script and provenance apart (<a class="reference internal" href="#decisions">D11</a>).</p>
+</section>
+<section id="algorithm-design-setting-up-again-does-not-rename-staged-products">
+<h3>Algorithm Design: Setting up again does not rename staged products<a class="headerlink" href="#algorithm-design-setting-up-again-does-not-rename-staged-products" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/12</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>There are two creation dates (<a class="reference internal" href="#decisions">D8</a>):</p>
+<ul class="simple">
+<li><p>The <strong>mesh date</strong>, on every product of a model-neutral step and on the culled
+ocean mesh.</p></li>
+<li><p>The <strong>ocean date</strong>, on one model’s initial condition, one per model.</p></li>
+</ul>
+<p>A date is taken from, in order: a user config that sets it; the work
+directory’s copy of the config file, if it records one; today’s date. In a new
+work directory set up for one model, both dates are today’s, which is the
+behavior before this design. A second model set up later in the same work
+directory keeps the mesh date and gets a new ocean date.</p>
+</section>
+</section>
+<section id="implementation">
+<h2>Implementation<a class="headerlink" href="#implementation" title="Link to this heading"></a></h2>
+<section id="implementation-polaris-stages-omega-s-e3sm-inputs-for-a-unified-mesh">
+<h3>Implementation: Polaris stages Omega’s E3SM inputs for a unified mesh<a class="headerlink" href="#implementation-polaris-stages-omega-s-e3sm-inputs-for-a-unified-mesh" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/12</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>A new <code class="docutils literal notranslate"><span class="pre">OmegaInitialConditionStep</span></code> in <code class="docutils literal notranslate"><span class="pre">component_inputs/omega/ocean_initial_condition</span></code>
+takes <code class="docutils literal notranslate"><span class="pre">mesh.nc</span></code> and <code class="docutils literal notranslate"><span class="pre">vert_coord.nc</span></code> from <code class="docutils literal notranslate"><span class="pre">init/omega/initial_state</span></code>, the
+restart <code class="docutils literal notranslate"><span class="pre">ForwardStage.restart_files</span></code> names for Omega’s final stage, and the
+extinction coefficients. It depends on the final stage and on that stage’s
+check, as the MPAS-Ocean step does, so a failed check stops the restart from
+being staged.</p>
+<p>The step is not an <code class="docutils literal notranslate"><span class="pre">OceanIOStep</span></code>. A component-inputs config has no <code class="docutils literal notranslate"><span class="pre">[ocean]</span></code>
+section, which is why the MOC-mask step could not subclass the ocean
+feature-mask step. Its sources are already in Omega’s names.</p>
+<p>The extinction coefficients, <code class="docutils literal notranslate"><span class="pre">ExtinctionCoeffRedCell</span></code> and
+<code class="docutils literal notranslate"><span class="pre">ExtinctionCoeffBlueCell</span></code>, are read from the realistic-global init step that
+writes them. Their remapping depends only on the mesh, so that step is expected
+to be model-neutral and to sit beside <code class="docutils literal notranslate"><span class="pre">remap_jra55</span></code>. If it writes them for
+Omega only, it is model-dependent and goes under <code class="docutils literal notranslate"><span class="pre">init/omega/</span></code> instead. The
+initial-condition step reads its output either way.</p>
+<p><code class="docutils literal notranslate"><span class="pre">polaris.e3sm.init.inputdata</span></code> gains <code class="docutils literal notranslate"><span class="pre">omega_dir(grid)</span></code> and
+<code class="docutils literal notranslate"><span class="pre">omega_initial_condition_path(grid,</span> <span class="pre">ocean_date)</span></code>, which give
+<code class="docutils literal notranslate"><span class="pre">inputdata/ocn/omega/&lt;grid&gt;/omega.&lt;grid&gt;.&lt;date&gt;.nc</span></code>. The Omega assembly
+stages:</p>
+<ol class="arabic simple">
+<li><p>The model-neutral products every task stages, at the mesh date.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">ocn/omega/&lt;grid&gt;/omega.&lt;grid&gt;.&lt;ocean</span> <span class="pre">date&gt;.nc</span></code>.</p></li>
+<li><p>The two ocean SCRIP files again under <code class="docutils literal notranslate"><span class="pre">ocn/omega/&lt;grid&gt;/</span></code>, at the mesh date
+(<a class="reference internal" href="#decisions">D10</a>).</p></li>
+</ol>
+<p>E3SM’s <code class="docutils literal notranslate"><span class="pre">input_files.yaml</span></code> lists the initial condition once, for the
+<code class="docutils literal notranslate"><span class="pre">HorzMeshIn</span></code>, <code class="docutils literal notranslate"><span class="pre">InitialVertCoord</span></code>, <code class="docutils literal notranslate"><span class="pre">InitialState</span></code> and <code class="docutils literal notranslate"><span class="pre">ShortwaveExtinctionIn</span></code>
+streams. Pointing it at these files is a follow-on change to E3SM, which
+replaces the converted files.</p>
+</section>
+<section id="implementation-omega-s-inputs-hold-what-omega-reads-and-nothing-only-mpas-ocean-reads">
+<h3>Implementation: Omega’s inputs hold what Omega reads, and nothing only MPAS-Ocean reads<a class="headerlink" href="#implementation-omega-s-inputs-hold-what-omega-reads-and-nothing-only-mpas-ocean-reads" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/12</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p><code class="docutils literal notranslate"><span class="pre">get_component_inputs_steps()</span></code> takes the ocean model and a target. Its product
+table, <code class="docutils literal notranslate"><span class="pre">TARGET_PRODUCTS</span></code> in <code class="docutils literal notranslate"><span class="pre">assemble.py</span></code>, becomes a table per model:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">mpas-ocean</span></code>: <code class="docutils literal notranslate"><span class="pre">ocean_mesh</span></code>, <code class="docutils literal notranslate"><span class="pre">ocean_initial_condition</span></code>,
+<code class="docutils literal notranslate"><span class="pre">ocean_graph_partition</span></code>, <code class="docutils literal notranslate"><span class="pre">ocean_moc_masks</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">omega</span></code>: <code class="docutils literal notranslate"><span class="pre">ocean_initial_condition</span></code>, which carries the extinction
+coefficients.</p></li>
+</ul>
+<p>The sea-ice products and the shared products are unchanged.
+<code class="docutils literal notranslate"><span class="pre">models.check_ocean_model()</span></code> no longer rejects Omega. It now checks that the
+ocean component’s model is the one the task was built for.</p>
+</section>
+<section id="implementation-both-models-inputs-for-a-mesh-can-be-produced-in-one-work-directory">
+<h3>Implementation: Both models’ inputs for a mesh can be produced in one work directory<a class="headerlink" href="#implementation-both-models-inputs-for-a-mesh-can-be-produced-in-one-work-directory" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/12</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p><code class="docutils literal notranslate"><span class="pre">get_realistic_init_steps()</span></code> and <code class="docutils literal notranslate"><span class="pre">get_realistic_dynamic_adjustment_steps()</span></code>
+take a <code class="docutils literal notranslate"><span class="pre">model</span></code> argument. They place the model-dependent steps and their copy of
+the config file under the model’s directory. The resulting layout, for one mesh:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">ocean</span><span class="o">/</span><span class="n">spherical</span><span class="o">/</span><span class="n">realistic_global</span><span class="o">/&lt;</span><span class="n">mesh</span><span class="o">&gt;/</span>
+  <span class="n">init</span><span class="o">/</span>                           <span class="n">init</span> <span class="n">task</span><span class="p">;</span> <span class="n">model</span><span class="o">-</span><span class="n">neutral</span> <span class="n">steps</span>
+    <span class="n">cull_topo</span><span class="o">/</span>  <span class="n">woa23_map</span><span class="o">/</span>  <span class="n">remap_woa23</span><span class="o">/</span>  <span class="n">jra55_map</span><span class="o">/</span>  <span class="n">remap_jra55</span><span class="o">/</span>
+    <span class="n">pstar_init</span><span class="o">/</span>  <span class="o">&lt;</span><span class="n">shortwave</span><span class="o">-</span><span class="n">extinction</span> <span class="n">steps</span><span class="o">&gt;/</span>  <span class="n">init</span><span class="o">.</span><span class="n">cfg</span>
+    <span class="n">mpas</span><span class="o">-</span><span class="n">ocean</span><span class="o">/</span>  <span class="n">init</span><span class="o">.</span><span class="n">cfg</span>  <span class="n">initial_state</span><span class="o">/</span>  <span class="n">forcing</span><span class="o">/</span>  <span class="n">viz</span><span class="o">/</span>
+    <span class="n">omega</span><span class="o">/</span>       <span class="n">init</span><span class="o">.</span><span class="n">cfg</span>  <span class="n">initial_state</span><span class="o">/</span>  <span class="n">forcing</span><span class="o">/</span>  <span class="n">viz</span><span class="o">/</span>
+  <span class="n">dynamic_adjustment</span><span class="o">/</span>             <span class="n">dynamic</span><span class="o">-</span><span class="n">adjustment</span> <span class="n">task</span>
+    <span class="n">mpas</span><span class="o">-</span><span class="n">ocean</span><span class="o">/</span>  <span class="n">dynamic_adjustment</span><span class="o">.</span><span class="n">cfg</span>  <span class="o">&lt;</span><span class="n">stages</span><span class="o">&gt;/</span>  <span class="o">&lt;</span><span class="n">stage</span><span class="o">&gt;</span><span class="n">_check</span><span class="o">/</span>
+                 <span class="n">summary</span><span class="o">/</span>  <span class="n">viz</span><span class="o">/</span>  <span class="n">restarts</span><span class="o">/</span>
+    <span class="n">omega</span><span class="o">/</span>       <span class="p">(</span><span class="n">the</span> <span class="n">same</span><span class="p">)</span>
+<span class="n">e3sm</span><span class="o">/</span><span class="n">init</span><span class="o">/&lt;</span><span class="n">mesh</span><span class="o">&gt;/</span><span class="n">component_inputs</span><span class="o">/</span>
+  <span class="n">component_inputs</span><span class="o">.</span><span class="n">cfg</span>  <span class="n">base_mesh</span><span class="o">/</span>  <span class="n">scrip</span><span class="o">/</span>  <span class="n">seaice_</span><span class="o">*/</span>  <span class="n">assemble</span><span class="o">/</span><span class="n">seaice</span><span class="o">/</span>
+  <span class="n">ocean_graph_partition</span><span class="o">/</span>  <span class="n">moc_masks</span><span class="o">/</span>
+  <span class="n">mpas</span><span class="o">-</span><span class="n">ocean</span><span class="o">/</span>  <span class="n">component_inputs</span><span class="o">.</span><span class="n">cfg</span>  <span class="n">ocean_mesh</span><span class="o">/</span>  <span class="n">ocean_initial_condition</span><span class="o">/</span>
+               <span class="n">assemble</span><span class="o">/</span><span class="p">{</span><span class="n">ocean</span><span class="p">,</span><span class="nb">all</span><span class="p">}</span><span class="o">/</span>
+  <span class="n">omega</span><span class="o">/</span>       <span class="n">component_inputs</span><span class="o">.</span><span class="n">cfg</span>  <span class="n">ocean_initial_condition</span><span class="o">/</span>
+               <span class="n">assemble</span><span class="o">/</span><span class="p">{</span><span class="n">ocean</span><span class="p">,</span><span class="nb">all</span><span class="p">}</span><span class="o">/</span>
+  <span class="n">tasks</span><span class="o">/</span><span class="n">seaice</span><span class="o">/</span>  <span class="n">tasks</span><span class="o">/</span><span class="n">mpas</span><span class="o">-</span><span class="n">ocean</span><span class="o">/</span><span class="p">{</span><span class="n">ocean</span><span class="p">,</span><span class="nb">all</span><span class="p">}</span><span class="o">/</span>  <span class="n">tasks</span><span class="o">/</span><span class="n">omega</span><span class="o">/</span><span class="p">{</span><span class="n">ocean</span><span class="p">,</span><span class="nb">all</span><span class="p">}</span><span class="o">/</span>
+</pre></div>
+</div>
+<p>The realistic-global tasks that consume these chains are <code class="docutils literal notranslate"><span class="pre">init</span></code>,
+<code class="docutils literal notranslate"><span class="pre">dynamic_adjustment</span></code>, <code class="docutils literal notranslate"><span class="pre">forward</span></code> and <code class="docutils literal notranslate"><span class="pre">analysis_output</span></code>. They stay model-agnostic.
+Each builds its chain for <code class="docutils literal notranslate"><span class="pre">mpas-ocean</span></code> at construction. In <code class="docutils literal notranslate"><span class="pre">configure()</span></code>, if the
+ocean component’s model is Omega, each removes the steps under <code class="docutils literal notranslate"><span class="pre">mpas-ocean/</span></code>
+and adds the Omega chain. This extends the schedule rebuild the
+dynamic-adjustment task already does in <code class="docutils literal notranslate"><span class="pre">configure()</span></code>. <code class="docutils literal notranslate"><span class="pre">Task.remove_step()</span></code>
+drops a step from the component only when no task still uses it, so the
+model-neutral steps survive.</p>
+<p>The component-input tasks are built per model (<a class="reference internal" href="#decisions">D3</a>). Each passes
+its model to the factories at construction and needs no swap. A task whose
+model differs from the ocean component’s raises an error at setup that names
+both models.</p>
+<p>The forward and analysis-output tasks’ own steps keep their model-agnostic
+directories (<a class="reference internal" href="#decisions">D12</a>). They consume the model-dependent init steps,
+so they take part in the swap. The restart task starts from a cached initial
+condition and is unaffected.</p>
+<p>Work directories set up before this change are not migrated. Setting one up
+again puts the model-dependent steps in new directories, where they will run
+again.</p>
+<p>The layout change is in the ocean component and lands in its own pull request
+from <code class="docutils literal notranslate"><span class="pre">main</span></code>, before the Omega staging that depends on it. The
+shortwave-extinction steps also land in the realistic-global workflow first.
+Until they do, everything up to the Omega adjustment’s final restart can be
+built and run; only the initial-condition step waits.</p>
+</section>
+<section id="implementation-setting-up-again-does-not-rename-staged-products">
+<h3>Implementation: Setting up again does not rename staged products<a class="headerlink" href="#implementation-setting-up-again-does-not-rename-staged-products" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/12</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p><code class="docutils literal notranslate"><span class="pre">[component_inputs]</span></code> gains <code class="docutils literal notranslate"><span class="pre">ocean_creation_date</span></code> beside <code class="docutils literal notranslate"><span class="pre">creation_date</span></code>. Both
+are blank by default. The mesh date is filled in for the model-neutral config
+file, and the ocean date for each model’s copy.</p>
+<p><code class="docutils literal notranslate"><span class="pre">set_creation_date()</span></code> in <code class="docutils literal notranslate"><span class="pre">polaris.e3sm.init.inputdata</span></code> reads
+<code class="docutils literal notranslate"><span class="pre">&lt;base_work_dir&gt;/&lt;config.filepath&gt;</span></code> before falling back to today’s date, so a
+date already recorded in the work directory survives a new setup. The option
+name becomes an argument, so MISOMIP’s staging can use the same rule.</p>
+</section>
+</section>
+<section id="testing">
+<h2>Testing<a class="headerlink" href="#testing" title="Link to this heading"></a></h2>
+<section id="testing-and-validation-polaris-stages-omega-s-e3sm-inputs-for-a-unified-mesh">
+<h3>Testing and Validation: Polaris stages Omega’s E3SM inputs for a unified mesh<a class="headerlink" href="#testing-and-validation-polaris-stages-omega-s-e3sm-inputs-for-a-unified-mesh" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/12</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>Unit tests build the initial condition from small stand-in files. They check
+that every variable in the four sources arrives, that a variable in both the
+initial state and the restart takes the restart’s value, and that the
+restart’s time is gone.</p>
+<p>Omega inputs for <code class="docutils literal notranslate"><span class="pre">u04</span></code> and <code class="docutils literal notranslate"><span class="pre">u05</span></code> are produced from the model-neutral outputs of
+the work directories that made their MPAS-Ocean inputs. The new work directories
+link to those outputs and never write into the originals. Every Omega stage
+check must pass. The staged mesh must be identical to the mesh in the converted
+files on the inputdata server, and the extinction coefficients close to theirs.</p>
+<p>An E3SM case on each mesh must start from the staged file and run for a few
+days.</p>
+</section>
+<section id="testing-and-validation-omega-s-inputs-hold-what-omega-reads-and-nothing-only-mpas-ocean-reads">
+<h3>Testing and Validation: Omega’s inputs hold what Omega reads, and nothing only MPAS-Ocean reads<a class="headerlink" href="#testing-and-validation-omega-s-inputs-hold-what-omega-reads-and-nothing-only-mpas-ocean-reads" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/12</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>Unit tests check each model’s step list: no graph partition, MOC-mask or
+<code class="docutils literal notranslate"><span class="pre">ocean_mesh</span></code> step in an Omega task, and no shortwave-extinction step in an
+MPAS-Ocean task.</p>
+<p>The assembly test compares the whole staged Omega tree with the expected set,
+as the MPAS-Ocean test does.</p>
+</section>
+<section id="testing-and-validation-both-models-inputs-for-a-mesh-can-be-produced-in-one-work-directory">
+<h3>Testing and Validation: Both models’ inputs for a mesh can be produced in one work directory<a class="headerlink" href="#testing-and-validation-both-models-inputs-for-a-mesh-can-be-produced-in-one-work-directory" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/12</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>Unit tests check that the factories put model-dependent steps under the model’s
+directory and leave the model-neutral ones where they were. They also check
+that both chains share the same model-neutral step instances, and that a
+model-agnostic task set up for Omega keeps no step under <code class="docutils literal notranslate"><span class="pre">mpas-ocean/</span></code>.</p>
+<p>On <code class="docutils literal notranslate"><span class="pre">u-oi240-lr240</span></code>, one work directory is set up and run for MPAS-Ocean, then
+set up and run for Omega, then the MPAS-Ocean assembly is run again. Every file
+under the MPAS-Ocean directories, and their config files, must be unchanged
+after the Omega setup and run. The model-neutral steps must run once.</p>
+</section>
+<section id="testing-and-validation-setting-up-again-does-not-rename-staged-products">
+<h3>Testing and Validation: Setting up again does not rename staged products<a class="headerlink" href="#testing-and-validation-setting-up-again-does-not-rename-staged-products" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/12</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>Unit tests cover the three sources of a date and their order, including a work
+directory whose recorded date differs from today’s.</p>
+<p>In the <code class="docutils literal notranslate"><span class="pre">u-oi240-lr240</span></code> test, the two trees must share the mesh date on every
+model-neutral product.</p>
+</section>
+</section>
+<section id="decisions">
+<h2>Decisions<a class="headerlink" href="#decisions" title="Link to this heading"></a></h2>
+<section id="d1-model-directories-for-model-dependent-steps-only">
+<h3>D1: Model directories for model-dependent steps only<a class="headerlink" href="#d1-model-directories-for-model-dependent-steps-only" title="Link to this heading"></a></h3>
+<p>Rejected alternatives:</p>
+<ul class="simple">
+<li><p><strong>A work directory per model.</strong> It fails the one-work-directory requirement,
+and either runs the model-neutral steps twice or needs a way to link steps
+across work directories.</p></li>
+<li><p><strong>The model in every step’s directory.</strong> The model-neutral steps would run
+once per model, including the hours of mesh and topography work.</p></li>
+<li><p><strong>Directories resolved from the model at setup.</strong> Steps build other steps’
+paths when they are constructed, such as the stage checks’ <code class="docutils literal notranslate"><span class="pre">mesh_target</span></code>, so
+a directory that changes later would leave them pointing at the wrong place.</p></li>
+</ul>
+</section>
+<section id="d2-model-agnostic-ocean-tasks-swap-their-chain-in-configure">
+<h3>D2: Model-agnostic ocean tasks swap their chain in <code class="docutils literal notranslate"><span class="pre">configure()</span></code><a class="headerlink" href="#d2-model-agnostic-ocean-tasks-swap-their-chain-in-configure" title="Link to this heading"></a></h3>
+<p>The realistic-global tasks keep one name for both models, like every other
+ocean task, and the suites refer to them that way. Registering them per model
+would double the task list.</p>
+<p>The cost is that a task directory reflects the most recent setup. Switching
+models means setting up again, and nothing in a model directory changes when
+that happens.</p>
+</section>
+<section id="d3-component-input-tasks-are-per-model">
+<h3>D3: Component-input tasks are per model<a class="headerlink" href="#d3-component-input-tasks-are-per-model" title="Link to this heading"></a></h3>
+<p>An E3SM configuration is per model, like a compset, and these tasks produce the
+files one configuration reads. Per-model tasks keep each model’s task
+directory, logs and results apart. Today’s <code class="docutils literal notranslate"><span class="pre">tasks/ocean</span></code> and <code class="docutils literal notranslate"><span class="pre">tasks/all</span></code>
+become <code class="docutils literal notranslate"><span class="pre">tasks/mpas-ocean/ocean</span></code> and <code class="docutils literal notranslate"><span class="pre">tasks/mpas-ocean/all</span></code>.</p>
+<p>Keeping today’s names and letting each setup choose the model was rejected. A
+task directory would then reflect whichever model was set up last, as the
+ocean tasks’ do under <a class="reference internal" href="#decisions">D2</a>.</p>
+<p>The model in the task name can disagree with the ocean component’s. Setup
+raises an error rather than choosing one.</p>
+</section>
+<section id="d4-a-config-file-per-model-directory">
+<h3>D4: A config file per model directory<a class="headerlink" href="#d4-a-config-file-per-model-directory" title="Link to this heading"></a></h3>
+<p>The model options written into a config file are what a step reads at run time.
+A config file shared between models would hand one model’s steps the other’s
+<code class="docutils literal notranslate"><span class="pre">[ocean]</span> <span class="pre">model</span></code> and build paths after the second setup.</p>
+</section>
+<section id="d5-model-neutral-steps-that-only-one-model-needs-stay-model-neutral">
+<h3>D5: Model-neutral steps that only one model needs stay model-neutral<a class="headerlink" href="#d5-model-neutral-steps-that-only-one-model-needs-stay-model-neutral" title="Link to this heading"></a></h3>
+<p>The ocean graph partitions, MOC masks and extinction coefficients are computed
+from the culled mesh and datasets alone. Where a step lives follows from its
+inputs. Which tasks include it follows from what each model reads.</p>
+<p>Omega gets MOC masks once its MOC analysis reads region masks. Nothing needs to
+move then.</p>
+</section>
+<section id="d6-build-the-initial-condition-from-omega-s-own-adjustment">
+<h3>D6: Build the initial condition from Omega’s own adjustment<a class="headerlink" href="#d6-build-the-initial-condition-from-omega-s-own-adjustment" title="Link to this heading"></a></h3>
+<p>Converting the adjusted MPAS-Ocean state gives Omega a state balanced for
+another model’s physics and tracer conversion. The adjustment exists to remove
+that kind of imbalance. Omega’s adjustment passes its checks on every unified
+mesh, so no reason remains to start from MPAS-Ocean.</p>
+</section>
+<section id="d7-one-file-per-omega-initial-condition">
+<h3>D7: One file per Omega initial condition<a class="headerlink" href="#d7-one-file-per-omega-initial-condition" title="Link to this heading"></a></h3>
+<p>Every mesh in E3SM’s <code class="docutils literal notranslate"><span class="pre">input_files.yaml</span></code> today has one file for all four
+streams, and so does <code class="docutils literal notranslate"><span class="pre">mpaso.&lt;grid&gt;.&lt;date&gt;.nc</span></code> for MPAS-Ocean. Splitting the
+extinction coefficients into a file of their own was considered. They change
+only with the dataset, but a second file per mesh gains little.</p>
+<p>The name, <code class="docutils literal notranslate"><span class="pre">omega.&lt;grid&gt;.&lt;date&gt;.nc</span></code>, follows MPAS-Ocean’s and keeps the rule
+that the last dotted field is the creation date. It leaves out the equation of
+state, which is TEOS-10 for every initial condition Polaris builds. The
+converted files’ form, <code class="docutils literal notranslate"><span class="pre">omega.&lt;grid&gt;.&lt;mesh</span> <span class="pre">date&gt;.teos10.&lt;date&gt;.nc</span></code>, was
+rejected: the mesh date already names the mesh’s own files.</p>
+</section>
+<section id="d8-a-mesh-date-and-an-ocean-date">
+<h3>D8: A mesh date and an ocean date<a class="headerlink" href="#d8-a-mesh-date-and-an-ocean-date" title="Link to this heading"></a></h3>
+<p>One date per work directory cannot work with two models. A product on the
+inputdata server cannot change once uploaded, so a regenerated initial condition
+needs a new name. With one date, that new name would also rename the
+model-neutral products already uploaded. With a date per model and none for the
+mesh, the two trees would stage the same model-neutral products under two names.</p>
+<p>The culled ocean mesh takes the mesh date although an MPAS-Ocean step makes it,
+because it describes the mesh.</p>
+</section>
+<section id="d9-no-culled-ocean-mesh-from-an-omega-only-work-directory">
+<h3>D9: No culled ocean mesh from an Omega-only work directory<a class="headerlink" href="#d9-no-culled-ocean-mesh-from-an-omega-only-work-directory" title="Link to this heading"></a></h3>
+<p>The culled ocean mesh in the shared mesh directory is in MPAS format, with
+MPAS-Ocean’s vertical coordinate. It is made from MPAS-Ocean’s initial state, so
+an Omega task cannot make it without setting up an MPAS-Ocean step. Every
+unified mesh headed for E3SM gets MPAS-Ocean inputs too, so the file exists.</p>
+<p>This holds only while E3SM supports MPAS-Ocean. MPAS-Ocean is deprecated in
+E3SM v4 and will be dropped in v5. These workflows will then need to produce
+the culled ocean mesh, and the other model-neutral products that now come
+through MPAS-Ocean, without it.</p>
+</section>
+<section id="d10-scrip-copies-beside-omega-s-products">
+<h3>D10: SCRIP copies beside Omega’s products<a class="headerlink" href="#d10-scrip-copies-beside-omega-s-products" title="Link to this heading"></a></h3>
+<p>The MPAS-Ocean tree stages the two ocean SCRIP files beside its products as well
+as in the shared mesh directory, because developers look in both places. The
+same holds for Omega’s directory.</p>
+</section>
+<section id="d11-a-suite-name-per-model-at-the-work-directory-s-root">
+<h3>D11: A suite name per model at the work directory’s root<a class="headerlink" href="#d11-a-suite-name-per-model-at-the-work-directory-s-root" title="Link to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">polaris</span> <span class="pre">setup</span></code> names its pickle, job script and provenance file for the
+suite, <code class="docutils literal notranslate"><span class="pre">custom</span></code> by default, so a second setup with the same name replaces the
+first’s. The User’s Guide asks for a suite name per model.</p>
+<p>Each job script loads the environment it was set up with, so the two setups
+can use different compilers. Each model also builds into a default directory
+of its own, so neither build overwrites the other.</p>
+</section>
+<section id="d12-other-realistic-global-tasks-keep-model-agnostic-step-directories">
+<h3>D12: Other realistic-global tasks keep model-agnostic step directories<a class="headerlink" href="#d12-other-realistic-global-tasks-keep-model-agnostic-step-directories" title="Link to this heading"></a></h3>
+<p>The forward and analysis-output tasks test a model rather than produce
+E3SM inputs, so they run in one work directory per model like the other ocean
+tasks. Their own steps can move to model directories when that changes.</p>
+</section>
+<section id="d13-shortwave-extinction-comes-from-the-realistic-global-workflow">
+<h3>D13: Shortwave extinction comes from the realistic-global workflow<a class="headerlink" href="#d13-shortwave-extinction-comes-from-the-realistic-global-workflow" title="Link to this heading"></a></h3>
+<p>Remapping the extinction dataset to the mesh could have been a component-inputs
+step. It belongs with the realistic-global init steps instead, so that Polaris’
+standalone Omega runs and the E3SM initial condition use the same coefficients.
+The Omega initial condition then consumes an upstream product, like the rest of
+component inputs.</p>
+</section>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="e3sm_init_component_inputs.html" class="btn btn-neutral float-left" title="E3SM Init Component Inputs" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="global_ocean_dynamic_adjustment.html" class="btn btn-neutral float-right" title="Global Ocean Dynamic Adjustment" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Energy Exascale Earth System Model Project.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+   
+
+  <!-- Meta tags for JS to use -->
+  <meta name="doc-version" content="main">
+  <meta name="doc-site-root" content="../">
+
+  <!-- Create version switcher container -->
+  <script>
+    const sidebar = document.querySelector('.wy-side-nav-search');
+    if (sidebar) {
+      const versionDiv = document.createElement('div');
+      versionDiv.id = 'version-switcher';
+      versionDiv.style.marginTop = '1em';
+      sidebar.appendChild(versionDiv);
+    }
+  </script>
+
+  <!-- Load version-switcher.js using the correct relative path -->
+  <script src="../../shared/version-switcher.js"></script>
+
+
+</body>
+</html>

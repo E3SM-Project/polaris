@@ -479,7 +479,6 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">from</span><span class="w"> </span><span class="nn">mpas_tools.io</span><span class="w"> </span><span class="kn">import</span> <span class="n">write_netcdf</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">polaris</span><span class="w"> </span><span class="kn">import</span> <span class="n">Step</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">polaris.tasks.e3sm.init.component_inputs.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_ocean_model</span>
 
 
 <div class="viewcode-block" id="OceanInitialConditionStep">
@@ -565,16 +564,6 @@ window.runMermaid = runMermaid;</script>
         <span class="c1"># is still running, and a failed check would not stop it</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">add_dependency</span><span class="p">(</span><span class="n">check_step</span><span class="p">,</span> <span class="n">check_step</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">add_output_file</span><span class="p">(</span><span class="n">filename</span><span class="o">=</span><span class="s1">'ocean_initial_condition.nc'</span><span class="p">)</span></div>
-
-
-<div class="viewcode-block" id="OceanInitialConditionStep.setup">
-<a class="viewcode-back" href="../../../../../../developers_guide/e3sm/init/generated/polaris.tasks.e3sm.init.component_inputs.ocean_initial_condition.OceanInitialConditionStep.setup.html#polaris.tasks.e3sm.init.component_inputs.ocean_initial_condition.OceanInitialConditionStep.setup">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">setup</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Refuse a model whose packaging is not supported, before anything runs.</span>
-<span class="sd">        """</span>
-        <span class="n">check_ocean_model</span><span class="p">()</span>
-        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">setup</span><span class="p">()</span></div>
 
 
 <div class="viewcode-block" id="OceanInitialConditionStep.run">

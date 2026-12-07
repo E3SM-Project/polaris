@@ -1,6 +1,0 @@
-﻿polaris.tasks.e3sm.init.component\_inputs.moc\_masks.MocMasksStep.setup
-=======================================================================
-
-.. currentmodule:: polaris.tasks.e3sm.init.component_inputs.moc_masks
-
-.. automethod:: MocMasksStep.setup

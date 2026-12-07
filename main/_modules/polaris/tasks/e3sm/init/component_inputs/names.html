@@ -486,7 +486,11 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">"""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">polaris.config</span><span class="w"> </span><span class="kn">import</span> <span class="n">PolarisConfigParser</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">polaris.e3sm.init.inputdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_nonempty_option</span><span class="p">,</span> <span class="n">ocean_dir</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">polaris.e3sm.init.inputdata</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">get_nonempty_option</span><span class="p">,</span>
+    <span class="n">ocean_dir</span><span class="p">,</span>
+    <span class="n">omega_dir</span><span class="p">,</span>
+<span class="p">)</span>
 
 <span class="c1">#: The culled-mesh regions a SCRIP file is staged for, matching the prefixes</span>
 <span class="c1">#: the cull step writes.</span>
@@ -496,6 +500,9 @@ window.runMermaid = runMermaid;</script>
 <span class="c1">#: products, where the ``ocean`` in the region name is redundant and is</span>
 <span class="c1">#: dropped from the filename.</span>
 <span class="n">OCEAN_SCRIP_REGIONS</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'ocean'</span><span class="p">,</span> <span class="s1">'ocean_no_cavities'</span><span class="p">)</span>
+
+<span class="c1">#: Each ocean model's inputdata directory for a grid</span>
+<span class="n">OCEAN_MODEL_DIRS</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'mpas-ocean'</span><span class="p">:</span> <span class="n">ocean_dir</span><span class="p">,</span> <span class="s1">'omega'</span><span class="p">:</span> <span class="n">omega_dir</span><span class="p">}</span>
 
 <span class="c1">#: The culled-mesh regions whose mesh itself is staged.  ``ocean_no_cavities``</span>
 <span class="c1">#: is not among them: it exists to build mapping files, and under the</span>
@@ -627,7 +634,9 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="ocean_scrip_path">
 <a class="viewcode-back" href="../../../../../../developers_guide/e3sm/init/generated/polaris.tasks.e3sm.init.component_inputs.names.ocean_scrip_path.html#polaris.tasks.e3sm.init.component_inputs.names.ocean_scrip_path">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">ocean_scrip_path</span><span class="p">(</span><span class="n">short_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">creation_date</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">region</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">ocean_scrip_path</span><span class="p">(</span>
+    <span class="n">short_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">creation_date</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">region</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'mpas-ocean'</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Where a SCRIP description is staged beside the ocean products.</span>
 
@@ -636,8 +645,9 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    for them in both: with the mesh files and with the ocean files that were</span>
 <span class="sd">    built from them.</span>
 
-<span class="sd">    Under ``ocn/mpas-o/`` the ``ocean`` in a region name says nothing -- every</span>
-<span class="sd">    file there is the ocean's -- so it is dropped, leaving</span>
+<span class="sd">    In an ocean model's directory, such as ``ocn/mpas-o/`` or ``ocn/omega/``,</span>
+<span class="sd">    the ``ocean`` in a region name says nothing -- every file there is the</span>
+<span class="sd">    ocean's -- so it is dropped, leaving</span>
 <span class="sd">    ``&lt;short&gt;.scrip.&lt;date&gt;.nc`` for the ocean domain and</span>
 <span class="sd">    ``&lt;short&gt;.no_cavities.scrip.&lt;date&gt;.nc`` for the one without ice-shelf</span>
 <span class="sd">    cavities.  Land has no copy here, having no business in an ocean</span>
@@ -653,6 +663,10 @@ window.runMermaid = runMermaid;</script>
 
 <span class="sd">    region : str</span>
 <span class="sd">        The culled-mesh region, one of :py:data:`OCEAN_SCRIP_REGIONS`.</span>
+
+<span class="sd">    model : str, optional</span>
+<span class="sd">        The ocean model whose directory the file is staged in, a key of</span>
+<span class="sd">        :py:data:`OCEAN_MODEL_DIRS`.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -674,7 +688,7 @@ window.runMermaid = runMermaid;</script>
     <span class="n">suffix</span> <span class="o">=</span> <span class="n">region</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="s1">'ocean'</span><span class="p">)</span> <span class="p">:]</span><span class="o">.</span><span class="n">lstrip</span><span class="p">(</span><span class="s1">'_'</span><span class="p">)</span>
     <span class="n">stem</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">short_name</span><span class="si">}</span><span class="s1">.</span><span class="si">{</span><span class="n">suffix</span><span class="si">}</span><span class="s1">.scrip'</span> <span class="k">if</span> <span class="n">suffix</span> <span class="k">else</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">short_name</span><span class="si">}</span><span class="s1">.scrip'</span>
     <span class="n">grid</span> <span class="o">=</span> <span class="n">ocean_grid_name</span><span class="p">(</span><span class="n">short_name</span><span class="p">)</span>
-    <span class="k">return</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">ocean_dir</span><span class="p">(</span><span class="n">grid</span><span class="p">)</span><span class="si">}</span><span class="s1">/</span><span class="si">{</span><span class="n">stem</span><span class="si">}</span><span class="s1">.</span><span class="si">{</span><span class="n">creation_date</span><span class="si">}</span><span class="s1">.nc'</span></div>
+    <span class="k">return</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">OCEAN_MODEL_DIRS</span><span class="p">[</span><span class="n">model</span><span class="p">](</span><span class="n">grid</span><span class="p">)</span><span class="si">}</span><span class="s1">/</span><span class="si">{</span><span class="n">stem</span><span class="si">}</span><span class="s1">.</span><span class="si">{</span><span class="n">creation_date</span><span class="si">}</span><span class="s1">.nc'</span></div>
 
 
 

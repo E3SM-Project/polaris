@@ -474,7 +474,7 @@ window.runMermaid = runMermaid;</script>
              
   <h1>Source code for polaris.tasks.e3sm.init.component_inputs.tasks</h1><div class="highlight"><pre>
 <span></span><span class="kn">from</span><span class="w"> </span><span class="nn">polaris.mesh.spherical.unified</span><span class="w"> </span><span class="kn">import</span> <span class="n">UNIFIED_MESH_NAMES</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">polaris.tasks.e3sm.init.component_inputs.assemble</span><span class="w"> </span><span class="kn">import</span> <span class="n">TARGET_PRODUCTS</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">polaris.tasks.e3sm.init.component_inputs.assemble</span><span class="w"> </span><span class="kn">import</span> <span class="n">OCEAN_PRODUCTS</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">polaris.tasks.e3sm.init.component_inputs.task</span><span class="w"> </span><span class="kn">import</span> <span class="n">ComponentInputsTask</span>
 
 
@@ -482,7 +482,10 @@ window.runMermaid = runMermaid;</script>
 <a class="viewcode-back" href="../../../../../../developers_guide/e3sm/init/generated/polaris.tasks.e3sm.init.component_inputs.add_component_inputs_tasks.html#polaris.tasks.e3sm.init.component_inputs.add_component_inputs_tasks">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">add_component_inputs_tasks</span><span class="p">(</span><span class="n">component</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Add a task per unified mesh for staging E3SM component input files.</span>
+<span class="sd">    Add tasks per unified mesh for staging E3SM component input files.</span>
+
+<span class="sd">    Each mesh gets a task for its sea-ice products, and for each ocean model a</span>
+<span class="sd">    task for its ocean products and one for both.</span>
 
 <span class="sd">    Unified meshes only.  These stage the products an E3SM run needs from a</span>
 <span class="sd">    mesh that took hours to build, which is not something a simple base mesh</span>
@@ -494,14 +497,21 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        the e3sm/init component that the tasks will be added to</span>
 <span class="sd">    """</span>
     <span class="k">for</span> <span class="n">mesh_name</span> <span class="ow">in</span> <span class="n">UNIFIED_MESH_NAMES</span><span class="p">:</span>
-        <span class="k">for</span> <span class="n">target</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">TARGET_PRODUCTS</span><span class="p">):</span>
-            <span class="n">component</span><span class="o">.</span><span class="n">add_task</span><span class="p">(</span>
-                <span class="n">ComponentInputsTask</span><span class="p">(</span>
-                    <span class="n">component</span><span class="o">=</span><span class="n">component</span><span class="p">,</span>
-                    <span class="n">mesh_name</span><span class="o">=</span><span class="n">mesh_name</span><span class="p">,</span>
-                    <span class="n">target</span><span class="o">=</span><span class="n">target</span><span class="p">,</span>
-                <span class="p">)</span>
-            <span class="p">)</span></div>
+        <span class="n">component</span><span class="o">.</span><span class="n">add_task</span><span class="p">(</span>
+            <span class="n">ComponentInputsTask</span><span class="p">(</span>
+                <span class="n">component</span><span class="o">=</span><span class="n">component</span><span class="p">,</span> <span class="n">mesh_name</span><span class="o">=</span><span class="n">mesh_name</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="s1">'seaice'</span>
+            <span class="p">)</span>
+        <span class="p">)</span>
+        <span class="k">for</span> <span class="n">model</span> <span class="ow">in</span> <span class="n">OCEAN_PRODUCTS</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">target</span> <span class="ow">in</span> <span class="p">[</span><span class="s1">'ocean'</span><span class="p">,</span> <span class="s1">'all'</span><span class="p">]:</span>
+                <span class="n">component</span><span class="o">.</span><span class="n">add_task</span><span class="p">(</span>
+                    <span class="n">ComponentInputsTask</span><span class="p">(</span>
+                        <span class="n">component</span><span class="o">=</span><span class="n">component</span><span class="p">,</span>
+                        <span class="n">mesh_name</span><span class="o">=</span><span class="n">mesh_name</span><span class="p">,</span>
+                        <span class="n">target</span><span class="o">=</span><span class="n">target</span><span class="p">,</span>
+                        <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
+                    <span class="p">)</span>
+                <span class="p">)</span></div>
 
 </pre></div>
 

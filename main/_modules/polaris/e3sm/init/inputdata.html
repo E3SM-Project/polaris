@@ -482,6 +482,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">rest of the staging helpers, this module imports no step and opens no file.</span>
 <span class="sd">"""</span>
 
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">polaris.config</span><span class="w"> </span><span class="kn">import</span> <span class="n">PolarisConfigParser</span>
@@ -526,7 +527,9 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="get_creation_date">
 <a class="viewcode-back" href="../../../../developers_guide/e3sm/init/generated/polaris.e3sm.init.inputdata.get_creation_date.html#polaris.e3sm.init.inputdata.get_creation_date">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">get_creation_date</span><span class="p">(</span><span class="n">config</span><span class="p">:</span> <span class="n">PolarisConfigParser</span><span class="p">,</span> <span class="n">section</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_creation_date</span><span class="p">(</span>
+    <span class="n">config</span><span class="p">:</span> <span class="n">PolarisConfigParser</span><span class="p">,</span> <span class="n">section</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'creation_date'</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    The creation date the staged files are stamped with, as ``YYYYMMDD``.</span>
 
@@ -539,7 +542,10 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        The config options.</span>
 
 <span class="sd">    section : str</span>
-<span class="sd">        The config section with the ``creation_date`` option.</span>
+<span class="sd">        The config section with the date.</span>
+
+<span class="sd">    option : str, optional</span>
+<span class="sd">        The config option with the date.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -552,11 +558,11 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        If the date has not been set.  :py:func:`set_creation_date` sets it at</span>
 <span class="sd">        setup time, so this means it was cleared afterwards.</span>
 <span class="sd">    """</span>
-    <span class="n">creation_date</span> <span class="o">=</span> <span class="n">get_nonempty_option</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">section</span><span class="p">,</span> <span class="s1">'creation_date'</span><span class="p">)</span>
+    <span class="n">creation_date</span> <span class="o">=</span> <span class="n">get_nonempty_option</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">section</span><span class="p">,</span> <span class="n">option</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">creation_date</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-            <span class="sa">f</span><span class="s1">'No [</span><span class="si">{</span><span class="n">section</span><span class="si">}</span><span class="s1">] creation_date is set.  It is normally filled in '</span>
-            <span class="sa">f</span><span class="s1">'at setup time.'</span>
+            <span class="sa">f</span><span class="s1">'No [</span><span class="si">{</span><span class="n">section</span><span class="si">}</span><span class="s1">] </span><span class="si">{</span><span class="n">option</span><span class="si">}</span><span class="s1"> is set.  It is normally filled in at '</span>
+            <span class="sa">f</span><span class="s1">'setup time.'</span>
         <span class="p">)</span>
     <span class="k">return</span> <span class="n">creation_date</span></div>
 
@@ -564,32 +570,100 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="set_creation_date">
 <a class="viewcode-back" href="../../../../developers_guide/e3sm/init/generated/polaris.e3sm.init.inputdata.set_creation_date.html#polaris.e3sm.init.inputdata.set_creation_date">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">set_creation_date</span><span class="p">(</span><span class="n">config</span><span class="p">:</span> <span class="n">PolarisConfigParser</span><span class="p">,</span> <span class="n">section</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">set_creation_date</span><span class="p">(</span>
+    <span class="n">config</span><span class="p">:</span> <span class="n">PolarisConfigParser</span><span class="p">,</span>
+    <span class="n">section</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">option</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'creation_date'</span><span class="p">,</span>
+    <span class="n">recorded_in</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Set the creation date to today if it is not already set, and return it.</span>
+<span class="sd">    Set a creation date if it is not already set, and return it.</span>
 
 <span class="sd">    Called at setup so the date lands in the work directory's config file.</span>
 <span class="sd">    Re-running a step then reuses the date it was set up with, rather than</span>
 <span class="sd">    silently renaming every staged file to today's.</span>
 
+<span class="sd">    A date that is not set is taken from the work directory's copy of the</span>
+<span class="sd">    config file, if a previous setup recorded one there, and is otherwise</span>
+<span class="sd">    today's.  Setting the work directory up again therefore keeps the names</span>
+<span class="sd">    already staged; to stamp a new date, set it in a user config file.</span>
+
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    config : polaris.config.PolarisConfigParser</span>
-<span class="sd">        The config options, updated in place.</span>
+<span class="sd">        The config options, updated in place.  Its ``[paths] base_work_dir``</span>
+<span class="sd">        locates the work directory.</span>
 
 <span class="sd">    section : str</span>
-<span class="sd">        The config section with the ``creation_date`` option.</span>
+<span class="sd">        The config section with the date.</span>
+
+<span class="sd">    option : str, optional</span>
+<span class="sd">        The config option with the date.</span>
+
+<span class="sd">    recorded_in : str, optional</span>
+<span class="sd">        The config file, relative to the base work directory, in which a</span>
+<span class="sd">        previous setup recorded the date.  The default is ``config``'s own</span>
+<span class="sd">        file.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    str</span>
 <span class="sd">        The creation date, as ``YYYYMMDD``.</span>
 <span class="sd">    """</span>
-    <span class="n">creation_date</span> <span class="o">=</span> <span class="n">get_nonempty_option</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">section</span><span class="p">,</span> <span class="s1">'creation_date'</span><span class="p">)</span>
+    <span class="n">creation_date</span> <span class="o">=</span> <span class="n">get_nonempty_option</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">section</span><span class="p">,</span> <span class="n">option</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">creation_date</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">recorded_in</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">recorded_in</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">filepath</span>
+        <span class="n">creation_date</span> <span class="o">=</span> <span class="n">get_recorded_option</span><span class="p">(</span>
+            <span class="n">config</span><span class="p">,</span> <span class="n">recorded_in</span><span class="p">,</span> <span class="n">section</span><span class="p">,</span> <span class="n">option</span>
+        <span class="p">)</span>
     <span class="k">if</span> <span class="n">creation_date</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">creation_date</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span><span class="o">.</span><span class="n">strftime</span><span class="p">(</span><span class="s1">'%Y%m</span><span class="si">%d</span><span class="s1">'</span><span class="p">)</span>
-        <span class="n">config</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">section</span><span class="p">,</span> <span class="s1">'creation_date'</span><span class="p">,</span> <span class="n">creation_date</span><span class="p">)</span>
+    <span class="n">config</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">section</span><span class="p">,</span> <span class="n">option</span><span class="p">,</span> <span class="n">creation_date</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">creation_date</span></div>
+
+
+
+<div class="viewcode-block" id="get_recorded_option">
+<a class="viewcode-back" href="../../../../developers_guide/e3sm/init/generated/polaris.e3sm.init.inputdata.get_recorded_option.html#polaris.e3sm.init.inputdata.get_recorded_option">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_recorded_option</span><span class="p">(</span>
+    <span class="n">config</span><span class="p">:</span> <span class="n">PolarisConfigParser</span><span class="p">,</span>
+    <span class="n">filepath</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">section</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">option</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    The value a previous setup recorded in the work directory's copy of a</span>
+<span class="sd">    config file, if there is one.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    config : polaris.config.PolarisConfigParser</span>
+<span class="sd">        Config options with ``[paths] base_work_dir``.</span>
+
+<span class="sd">    filepath : str or None</span>
+<span class="sd">        The config file, relative to the base work directory.</span>
+
+<span class="sd">    section : str</span>
+<span class="sd">        The config section.</span>
+
+<span class="sd">    option : str</span>
+<span class="sd">        The config option.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    str or None</span>
+<span class="sd">        The recorded value, or ``None`` if there is no such file or it records</span>
+<span class="sd">        no value.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">filepath</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">config</span><span class="o">.</span><span class="n">has_option</span><span class="p">(</span><span class="s1">'paths'</span><span class="p">,</span> <span class="s1">'base_work_dir'</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'paths'</span><span class="p">,</span> <span class="s1">'base_work_dir'</span><span class="p">),</span> <span class="n">filepath</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isfile</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">recorded</span> <span class="o">=</span> <span class="n">PolarisConfigParser</span><span class="p">()</span>
+    <span class="n">recorded</span><span class="o">.</span><span class="n">add_from_file</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">get_nonempty_option</span><span class="p">(</span><span class="n">recorded</span><span class="p">,</span> <span class="n">section</span><span class="p">,</span> <span class="n">option</span><span class="p">)</span></div>
 
 
 
@@ -610,6 +684,26 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        The path, relative to :py:data:`ASSEMBLED_FILES`.</span>
 <span class="sd">    """</span>
     <span class="k">return</span> <span class="sa">f</span><span class="s1">'inputdata/ocn/mpas-o/</span><span class="si">{</span><span class="n">grid</span><span class="si">}</span><span class="s1">'</span></div>
+
+
+
+<div class="viewcode-block" id="omega_dir">
+<a class="viewcode-back" href="../../../../developers_guide/e3sm/init/generated/polaris.e3sm.init.inputdata.omega_dir.html#polaris.e3sm.init.inputdata.omega_dir">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">omega_dir</span><span class="p">(</span><span class="n">grid</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    The Omega directory for a grid.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    grid : str</span>
+<span class="sd">        E3SM's name for the ocean grid.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    str</span>
+<span class="sd">        The path, relative to :py:data:`ASSEMBLED_FILES`.</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s1">'inputdata/ocn/omega/</span><span class="si">{</span><span class="n">grid</span><span class="si">}</span><span class="s1">'</span></div>
 
 
 
@@ -653,6 +747,32 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        The path, relative to :py:data:`ASSEMBLED_FILES`.</span>
 <span class="sd">    """</span>
     <span class="k">return</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">ocean_dir</span><span class="p">(</span><span class="n">grid</span><span class="p">)</span><span class="si">}</span><span class="s1">/mpaso.</span><span class="si">{</span><span class="n">grid</span><span class="si">}</span><span class="s1">.</span><span class="si">{</span><span class="n">creation_date</span><span class="si">}</span><span class="s1">.nc'</span></div>
+
+
+
+<div class="viewcode-block" id="omega_initial_condition_path">
+<a class="viewcode-back" href="../../../../developers_guide/e3sm/init/generated/polaris.e3sm.init.inputdata.omega_initial_condition_path.html#polaris.e3sm.init.inputdata.omega_initial_condition_path">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">omega_initial_condition_path</span><span class="p">(</span><span class="n">grid</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">creation_date</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Where the Omega initial condition for a grid is staged.</span>
+
+<span class="sd">    The one file holds what Omega reads at startup in E3SM: the horizontal</span>
+<span class="sd">    mesh, the vertical coordinate and the initial state.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    grid : str</span>
+<span class="sd">        E3SM's name for the ocean grid.</span>
+
+<span class="sd">    creation_date : str</span>
+<span class="sd">        The creation date, as ``YYYYMMDD``.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    str</span>
+<span class="sd">        The path, relative to :py:data:`ASSEMBLED_FILES`.</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">omega_dir</span><span class="p">(</span><span class="n">grid</span><span class="p">)</span><span class="si">}</span><span class="s1">/omega.</span><span class="si">{</span><span class="n">grid</span><span class="si">}</span><span class="s1">.</span><span class="si">{</span><span class="n">creation_date</span><span class="si">}</span><span class="s1">.nc'</span></div>
 
 
 

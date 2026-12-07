@@ -1,0 +1,6 @@
+﻿polaris.tasks.e3sm.init.component\_inputs.assemble.target\_products
+===================================================================
+
+.. currentmodule:: polaris.tasks.e3sm.init.component_inputs.assemble
+
+.. autofunction:: target_products

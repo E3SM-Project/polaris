@@ -138,7 +138,7 @@
 <h1>polaris.tasks.e3sm.init.component_inputs.ComponentInputsAssembleStep<a class="headerlink" href="#polaris-tasks-e3sm-init-component-inputs-componentinputsassemblestep" title="Link to this heading"></a></h1>
 <dl class="py class">
 <dt class="sig sig-object py" id="polaris.tasks.e3sm.init.component_inputs.ComponentInputsAssembleStep">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">polaris.tasks.e3sm.init.component_inputs.</span></span><span class="sig-name descname"><span class="pre">ComponentInputsAssembleStep</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">component</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">subdir</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">product_steps</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cull_mesh_step</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../../_modules/polaris/tasks/e3sm/init/component_inputs/assemble.html#ComponentInputsAssembleStep"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polaris.tasks.e3sm.init.component_inputs.ComponentInputsAssembleStep" title="Link to this definition"></a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">polaris.tasks.e3sm.init.component_inputs.</span></span><span class="sig-name descname"><span class="pre">ComponentInputsAssembleStep</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">component</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">subdir</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">product_steps</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cull_mesh_step</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../../_modules/polaris/tasks/e3sm/init/component_inputs/assemble.html#ComponentInputsAssembleStep"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polaris.tasks.e3sm.init.component_inputs.ComponentInputsAssembleStep" title="Link to this definition"></a></dt>
 <dd><p>A step for materializing the staged tree of component input files.</p>
 <p>Compass scatters <code class="docutils literal notranslate"><span class="pre">symlink()</span></code> calls through the product steps, which is
 what makes its <code class="docutils literal notranslate"><span class="pre">assembled_files</span></code> tree hard to reason about: to know what
@@ -147,11 +147,16 @@ their own outputs and this step builds the tree, so the layout lives in
 one place – <code class="xref py py-mod docutils literal notranslate"><span class="pre">polaris.e3sm.init.inputdata</span></code> and
 <code class="xref py py-mod docutils literal notranslate"><span class="pre">names</span></code> for the paths,
 and this step for what goes where.</p>
-<p>One assembly step per task, because the three tasks stage different sets.</p>
+<p>One assembly step per task, because each task stages a different set.</p>
+<p>Model-neutral products are stamped with the mesh’s creation date and each
+model’s initial condition with the ocean creation date of its own, so
+that a second model’s products can join a mesh’s tree without renaming
+what is already staged.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Variables<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>target</strong> (<em>{'ocean'</em><em>, </em><em>'seaice'</em><em>, </em><em>'all'}</em>) – Which products this step stages.</p></li>
+<li><p><strong>model</strong> (<em>{'mpas-ocean'</em><em>, </em><em>'omega'}</em><em> or </em><em>None</em>) – The ocean model whose products it stages.</p></li>
 <li><p><strong>product_steps</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a><em> of </em><em>{str: polaris.Step}</em>) – The steps whose outputs are staged, keyed as
 <code class="xref py py-func docutils literal notranslate"><span class="pre">get_component_inputs_steps()</span></code>
 keys them.</p></li>
@@ -160,7 +165,7 @@ keys them.</p></li>
 </dl>
 <dl class="py method">
 <dt class="sig sig-object py" id="polaris.tasks.e3sm.init.component_inputs.ComponentInputsAssembleStep.__init__">
-<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">component</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">subdir</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">product_steps</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cull_mesh_step</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../../_modules/polaris/tasks/e3sm/init/component_inputs/assemble.html#ComponentInputsAssembleStep.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polaris.tasks.e3sm.init.component_inputs.ComponentInputsAssembleStep.__init__" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">component</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">subdir</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">product_steps</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cull_mesh_step</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../../_modules/polaris/tasks/e3sm/init/component_inputs/assemble.html#ComponentInputsAssembleStep.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polaris.tasks.e3sm.init.component_inputs.ComponentInputsAssembleStep.__init__" title="Link to this definition"></a></dt>
 <dd><p>Create a new step.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -168,6 +173,8 @@ keys them.</p></li>
 <li><p><strong>component</strong> (<a class="reference internal" href="../../../generated/polaris.Component.html#polaris.Component" title="polaris.Component"><em>polaris.Component</em></a>) – The component the step belongs to.</p></li>
 <li><p><strong>subdir</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – The subdirectory for the step.</p></li>
 <li><p><strong>target</strong> (<em>{'ocean'</em><em>, </em><em>'seaice'</em><em>, </em><em>'all'}</em>) – Which products to stage.</p></li>
+<li><p><strong>model</strong> (<em>{'mpas-ocean'</em><em>, </em><em>'omega'}</em><em> or </em><em>None</em>) – The ocean model whose products to stage, for the <code class="docutils literal notranslate"><span class="pre">ocean</span></code> and
+<code class="docutils literal notranslate"><span class="pre">all</span></code> targets.</p></li>
 <li><p><strong>product_steps</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a><em> of </em><em>{str: polaris.Step}</em>) – All component-input steps, from which this picks what <code class="docutils literal notranslate"><span class="pre">target</span></code>
 calls for.</p></li>
 <li><p><strong>cull_mesh_step</strong> (<a class="reference internal" href="polaris.tasks.e3sm.init.topo.cull.CullMeshStep.html#polaris.tasks.e3sm.init.topo.cull.CullMeshStep" title="polaris.tasks.e3sm.init.topo.cull.cull.CullMeshStep"><em>polaris.tasks.e3sm.init.topo.cull.cull.CullMeshStep</em></a>) – The step that wrote the culled land mesh.</p></li>
@@ -180,7 +187,7 @@ calls for.</p></li>
 <p class="rubric">Methods</p>
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polaris.tasks.e3sm.init.component_inputs.ComponentInputsAssembleStep.__init__" title="polaris.tasks.e3sm.init.component_inputs.ComponentInputsAssembleStep.__init__"><code class="xref py py-obj docutils literal notranslate"><span class="pre">__init__</span></code></a>(component, subdir, target, ...[, name])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polaris.tasks.e3sm.init.component_inputs.ComponentInputsAssembleStep.__init__" title="polaris.tasks.e3sm.init.component_inputs.ComponentInputsAssembleStep.__init__"><code class="xref py py-obj docutils literal notranslate"><span class="pre">__init__</span></code></a>(component, subdir, target, model, ...)</p></td>
 <td><p>Create a new step.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">add_cf_check</span></code>([filename])</p></td>

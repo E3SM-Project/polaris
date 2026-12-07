@@ -139,9 +139,13 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="polaris.tasks.e3sm.init.component_inputs.ComponentInputsTask.configure">
 <span class="sig-prename descclassname"><span class="pre">ComponentInputsTask.</span></span><span class="sig-name descname"><span class="pre">configure</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../../_modules/polaris/tasks/e3sm/init/component_inputs/task.html#ComponentInputsTask.configure"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polaris.tasks.e3sm.init.component_inputs.ComponentInputsTask.configure" title="Link to this definition"></a></dt>
-<dd><p>Fill in the creation date so it lands in the work directory’s config.</p>
+<dd><p>Check the ocean model and fill in the creation dates, so they land in
+the work directory’s config files.</p>
 <p>Doing this at setup rather than at run time is what keeps a re-run
-from renaming every staged file to today’s date.</p>
+from renaming every staged file to today’s date.  The mesh’s date is
+recorded in the config file of the model-neutral steps, which every
+task’s setup writes, so a task for the other model picks it up rather
+than stamping the shared products with a second date.</p>
 </dd></dl>
 
 </section>

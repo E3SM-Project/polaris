@@ -19,7 +19,7 @@
     <script src="../../../../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../../../../genindex.html" />
     <link rel="search" title="Search" href="../../../../search.html" />
-    <link rel="next" title="polaris.tasks.e3sm.init.component_inputs.add_component_inputs_tasks" href="polaris.tasks.e3sm.init.component_inputs.add_component_inputs_tasks.html" />
+    <link rel="next" title="polaris.tasks.e3sm.init.component_inputs.steps.get_component_inputs_config" href="polaris.tasks.e3sm.init.component_inputs.steps.get_component_inputs_config.html" />
     <link rel="prev" title="polaris.tasks.e3sm.init.component_inputs.ComponentInputsTask.configure" href="polaris.tasks.e3sm.init.component_inputs.ComponentInputsTask.configure.html" />
     <link href="../../../../_static/style.css" rel="stylesheet" type="text/css">
 
@@ -138,7 +138,7 @@
 <h1>polaris.tasks.e3sm.init.component_inputs.get_component_inputs_steps<a class="headerlink" href="#polaris-tasks-e3sm-init-component-inputs-get-component-inputs-steps" title="Link to this heading"></a></h1>
 <dl class="py function">
 <dt class="sig sig-object py" id="polaris.tasks.e3sm.init.component_inputs.get_component_inputs_steps">
-<span class="sig-prename descclassname"><span class="pre">polaris.tasks.e3sm.init.component_inputs.</span></span><span class="sig-name descname"><span class="pre">get_component_inputs_steps</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">mesh_name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'all'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../../_modules/polaris/tasks/e3sm/init/component_inputs/steps.html#get_component_inputs_steps"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polaris.tasks.e3sm.init.component_inputs.get_component_inputs_steps" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">polaris.tasks.e3sm.init.component_inputs.</span></span><span class="sig-name descname"><span class="pre">get_component_inputs_steps</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">mesh_name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'all'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../../_modules/polaris/tasks/e3sm/init/component_inputs/steps.html#get_component_inputs_steps"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polaris.tasks.e3sm.init.component_inputs.get_component_inputs_steps" title="Link to this definition"></a></dt>
 <dd><p>Get shared steps for staging E3SM component input files for one mesh.</p>
 <p>Composes the full dependency chain: the upstream cull-topography steps
 from <code class="docutils literal notranslate"><span class="pre">e3sm/init</span></code> (via
@@ -148,27 +148,36 @@ then the steps that stage products from them.</p>
 target genuinely independent of the ocean: asking for it does not create
 the dynamic-adjustment chain at all, so a sea-ice task cannot end up
 waiting on a model run it has no use for.</p>
+<p>The ocean products are for one ocean model.  The steps whose outputs are
+written for that model live under <code class="docutils literal notranslate"><span class="pre">&lt;model&gt;/</span></code> with a copy of the config
+file of their own, so one work directory can hold both models’ products
+(see <code class="xref py py-mod docutils literal notranslate"><span class="pre">polaris.tasks.ocean.realistic_global.models</span></code>).  The other
+steps keep one directory and are shared by both models’ tasks.</p>
 <p>All steps are created via
-<a class="reference internal" href="../../../generated/polaris.Component.get_or_create_shared_step.html#polaris.Component.get_or_create_shared_step" title="polaris.Component.get_or_create_shared_step"><code class="xref py py-meth docutils literal notranslate"><span class="pre">polaris.Component.get_or_create_shared_step()</span></code></a>, so the three tasks
-that share most of these steps get the same instances rather than three
-copies of the work.</p>
+<a class="reference internal" href="../../../generated/polaris.Component.get_or_create_shared_step.html#polaris.Component.get_or_create_shared_step" title="polaris.Component.get_or_create_shared_step"><code class="xref py py-meth docutils literal notranslate"><span class="pre">polaris.Component.get_or_create_shared_step()</span></code></a>, so the tasks that
+share most of these steps get the same instances rather than copies of
+the work.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>mesh_name</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – The name of the base mesh to stage component inputs for.</p></li>
 <li><p><strong>target</strong> (<em>{'all'</em><em>, </em><em>'ocean'</em><em>, </em><em>'seaice'}</em><em>, </em><em>optional</em>) – Which products to build steps for.</p></li>
+<li><p><strong>model</strong> (<em>{'mpas-ocean'</em><em>, </em><em>'omega'}</em><em>, </em><em>optional</em>) – The ocean model to stage ocean products for.  Required for the
+<code class="docutils literal notranslate"><span class="pre">ocean</span></code> and <code class="docutils literal notranslate"><span class="pre">all</span></code> targets, and not given for <code class="docutils literal notranslate"><span class="pre">seaice</span></code>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p><ul class="simple">
 <li><p><strong>steps</strong> (<em>dict of {str: polaris.Step}</em>) – The upstream shared steps this target needs, plus its component-input
 steps, keyed by their suggested symlink names.</p></li>
-<li><p><strong>config</strong> (<em>polaris.config.PolarisConfigParser</em>) – The shared config options for the component-input steps.</p></li>
+<li><p><strong>config</strong> (<em>polaris.config.PolarisConfigParser</em>) – The shared config options for the target’s tasks: the model’s for an
+ocean target, and the model-neutral ones for <code class="docutils literal notranslate"><span class="pre">seaice</span></code>.</p></li>
 </ul>
 </p>
 </dd>
 <dt class="field-odd">Raises<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">target</span></code> is not one this workflow stages.</p>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">target</span></code> or <code class="docutils literal notranslate"><span class="pre">model</span></code> is not one this workflow stages, or a
+    model is missing or given where it does not belong.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -180,7 +189,7 @@ steps, keyed by their suggested symlink names.</p></li>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
         <a href="polaris.tasks.e3sm.init.component_inputs.ComponentInputsTask.configure.html" class="btn btn-neutral float-left" title="polaris.tasks.e3sm.init.component_inputs.ComponentInputsTask.configure" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="polaris.tasks.e3sm.init.component_inputs.add_component_inputs_tasks.html" class="btn btn-neutral float-right" title="polaris.tasks.e3sm.init.component_inputs.add_component_inputs_tasks" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="polaris.tasks.e3sm.init.component_inputs.steps.get_component_inputs_config.html" class="btn btn-neutral float-right" title="polaris.tasks.e3sm.init.component_inputs.steps.get_component_inputs_config" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>

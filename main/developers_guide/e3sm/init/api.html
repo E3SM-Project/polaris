@@ -232,10 +232,16 @@
 <td><p>The creation date the staged files are stamped with, as <code class="docutils literal notranslate"><span class="pre">YYYYMMDD</span></code>.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.e3sm.init.inputdata.set_creation_date.html#polaris.e3sm.init.inputdata.set_creation_date" title="polaris.e3sm.init.inputdata.set_creation_date"><code class="xref py py-obj docutils literal notranslate"><span class="pre">inputdata.set_creation_date</span></code></a>(config, section)</p></td>
-<td><p>Set the creation date to today if it is not already set, and return it.</p></td>
+<td><p>Set a creation date if it is not already set, and return it.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.e3sm.init.inputdata.ocean_dir.html#polaris.e3sm.init.inputdata.ocean_dir" title="polaris.e3sm.init.inputdata.ocean_dir"><code class="xref py py-obj docutils literal notranslate"><span class="pre">inputdata.ocean_dir</span></code></a>(grid)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.e3sm.init.inputdata.get_recorded_option.html#polaris.e3sm.init.inputdata.get_recorded_option" title="polaris.e3sm.init.inputdata.get_recorded_option"><code class="xref py py-obj docutils literal notranslate"><span class="pre">inputdata.get_recorded_option</span></code></a>(config, ...)</p></td>
+<td><p>The value a previous setup recorded in the work directory's copy of a config file, if there is one.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.e3sm.init.inputdata.ocean_dir.html#polaris.e3sm.init.inputdata.ocean_dir" title="polaris.e3sm.init.inputdata.ocean_dir"><code class="xref py py-obj docutils literal notranslate"><span class="pre">inputdata.ocean_dir</span></code></a>(grid)</p></td>
 <td><p>The MPAS-Ocean directory for a grid.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.e3sm.init.inputdata.omega_dir.html#polaris.e3sm.init.inputdata.omega_dir" title="polaris.e3sm.init.inputdata.omega_dir"><code class="xref py py-obj docutils literal notranslate"><span class="pre">inputdata.omega_dir</span></code></a>(grid)</p></td>
+<td><p>The Omega directory for a grid.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.e3sm.init.inputdata.seaice_dir.html#polaris.e3sm.init.inputdata.seaice_dir" title="polaris.e3sm.init.inputdata.seaice_dir"><code class="xref py py-obj docutils literal notranslate"><span class="pre">inputdata.seaice_dir</span></code></a>(grid)</p></td>
 <td><p>The MPAS-Seaice directory for a grid.</p></td>
@@ -243,37 +249,40 @@
 <tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.e3sm.init.inputdata.ocean_initial_condition_path.html#polaris.e3sm.init.inputdata.ocean_initial_condition_path" title="polaris.e3sm.init.inputdata.ocean_initial_condition_path"><code class="xref py py-obj docutils literal notranslate"><span class="pre">inputdata.ocean_initial_condition_path</span></code></a>(grid, ...)</p></td>
 <td><p>Where the MPAS-Ocean initial condition for a grid is staged.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.e3sm.init.inputdata.ocean_graph_path.html#polaris.e3sm.init.inputdata.ocean_graph_path" title="polaris.e3sm.init.inputdata.ocean_graph_path"><code class="xref py py-obj docutils literal notranslate"><span class="pre">inputdata.ocean_graph_path</span></code></a>(grid, creation_date)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.e3sm.init.inputdata.omega_initial_condition_path.html#polaris.e3sm.init.inputdata.omega_initial_condition_path" title="polaris.e3sm.init.inputdata.omega_initial_condition_path"><code class="xref py py-obj docutils literal notranslate"><span class="pre">inputdata.omega_initial_condition_path</span></code></a>(grid, ...)</p></td>
+<td><p>Where the Omega initial condition for a grid is staged.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.e3sm.init.inputdata.ocean_graph_path.html#polaris.e3sm.init.inputdata.ocean_graph_path" title="polaris.e3sm.init.inputdata.ocean_graph_path"><code class="xref py py-obj docutils literal notranslate"><span class="pre">inputdata.ocean_graph_path</span></code></a>(grid, creation_date)</p></td>
 <td><p>Where the unpartitioned MPAS-Ocean graph is staged, beside its partitions.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.e3sm.init.inputdata.ocean_partition_path.html#polaris.e3sm.init.inputdata.ocean_partition_path" title="polaris.e3sm.init.inputdata.ocean_partition_path"><code class="xref py py-obj docutils literal notranslate"><span class="pre">inputdata.ocean_partition_path</span></code></a>(grid, ...)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.e3sm.init.inputdata.ocean_partition_path.html#polaris.e3sm.init.inputdata.ocean_partition_path" title="polaris.e3sm.init.inputdata.ocean_partition_path"><code class="xref py py-obj docutils literal notranslate"><span class="pre">inputdata.ocean_partition_path</span></code></a>(grid, ...)</p></td>
 <td><p>Where one MPAS-Ocean graph partition is staged.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.e3sm.init.inputdata.seaice_initial_condition_path.html#polaris.e3sm.init.inputdata.seaice_initial_condition_path" title="polaris.e3sm.init.inputdata.seaice_initial_condition_path"><code class="xref py py-obj docutils literal notranslate"><span class="pre">inputdata.seaice_initial_condition_path</span></code></a>(...)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.e3sm.init.inputdata.seaice_initial_condition_path.html#polaris.e3sm.init.inputdata.seaice_initial_condition_path" title="polaris.e3sm.init.inputdata.seaice_initial_condition_path"><code class="xref py py-obj docutils literal notranslate"><span class="pre">inputdata.seaice_initial_condition_path</span></code></a>(...)</p></td>
 <td><p>Where the MPAS-Seaice initial condition for a grid is staged.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.e3sm.init.inputdata.seaice_partition_path.html#polaris.e3sm.init.inputdata.seaice_partition_path" title="polaris.e3sm.init.inputdata.seaice_partition_path"><code class="xref py py-obj docutils literal notranslate"><span class="pre">inputdata.seaice_partition_path</span></code></a>(grid, ...)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.e3sm.init.inputdata.seaice_partition_path.html#polaris.e3sm.init.inputdata.seaice_partition_path" title="polaris.e3sm.init.inputdata.seaice_partition_path"><code class="xref py py-obj docutils literal notranslate"><span class="pre">inputdata.seaice_partition_path</span></code></a>(grid, ...)</p></td>
 <td><p>Where one MPAS-Seaice graph partition is staged.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.e3sm.init.partitions.get_core_list.html#polaris.e3sm.init.partitions.get_core_list" title="polaris.e3sm.init.partitions.get_core_list"><code class="xref py py-obj docutils literal notranslate"><span class="pre">partitions.get_core_list</span></code></a>(ncells[, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.e3sm.init.partitions.get_core_list.html#polaris.e3sm.init.partitions.get_core_list" title="polaris.e3sm.init.partitions.get_core_list"><code class="xref py py-obj docutils literal notranslate"><span class="pre">partitions.get_core_list</span></code></a>(ncells[, ...])</p></td>
 <td><p>A fairly exhaustive list of core counts to partition a mesh into.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.e3sm.init.partitions.partitions_to_build.html#polaris.e3sm.init.partitions.partitions_to_build" title="polaris.e3sm.init.partitions.partitions_to_build"><code class="xref py py-obj docutils literal notranslate"><span class="pre">partitions.partitions_to_build</span></code></a>(cores, ...)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.e3sm.init.partitions.partitions_to_build.html#polaris.e3sm.init.partitions.partitions_to_build" title="polaris.e3sm.init.partitions.partitions_to_build"><code class="xref py py-obj docutils literal notranslate"><span class="pre">partitions.partitions_to_build</span></code></a>(cores, ...)</p></td>
 <td><p>The core counts from <code class="docutils literal notranslate"><span class="pre">cores</span></code> that still need a partition file.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.e3sm.init.partitions.read_graph_cell_count.html#polaris.e3sm.init.partitions.read_graph_cell_count" title="polaris.e3sm.init.partitions.read_graph_cell_count"><code class="xref py py-obj docutils literal notranslate"><span class="pre">partitions.read_graph_cell_count</span></code></a>(graph_filename)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.e3sm.init.partitions.read_graph_cell_count.html#polaris.e3sm.init.partitions.read_graph_cell_count" title="polaris.e3sm.init.partitions.read_graph_cell_count"><code class="xref py py-obj docutils literal notranslate"><span class="pre">partitions.read_graph_cell_count</span></code></a>(graph_filename)</p></td>
 <td><p>The number of cells a METIS graph file describes.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.e3sm.init.partitions.build_partitions.html#polaris.e3sm.init.partitions.build_partitions" title="polaris.e3sm.init.partitions.build_partitions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">partitions.build_partitions</span></code></a>(regions, cores, ...)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.e3sm.init.partitions.build_partitions.html#polaris.e3sm.init.partitions.build_partitions" title="polaris.e3sm.init.partitions.build_partitions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">partitions.build_partitions</span></code></a>(regions, cores, ...)</p></td>
 <td><p>Write the partition file for each core count, several at a time.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.e3sm.init.partitions.RegionGraph.html#polaris.e3sm.init.partitions.RegionGraph" title="polaris.e3sm.init.partitions.RegionGraph"><code class="xref py py-obj docutils literal notranslate"><span class="pre">partitions.RegionGraph</span></code></a>(filename[, cells])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.e3sm.init.partitions.RegionGraph.html#polaris.e3sm.init.partitions.RegionGraph" title="polaris.e3sm.init.partitions.RegionGraph"><code class="xref py py-obj docutils literal notranslate"><span class="pre">partitions.RegionGraph</span></code></a>(filename[, cells])</p></td>
 <td><p>A graph file to partition, and which of a mesh's cells it covers.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.e3sm.init.partitions.get_region_graph.html#polaris.e3sm.init.partitions.get_region_graph" title="polaris.e3sm.init.partitions.get_region_graph"><code class="xref py py-obj docutils literal notranslate"><span class="pre">partitions.get_region_graph</span></code></a>(cells_on_cell, ...)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.e3sm.init.partitions.get_region_graph.html#polaris.e3sm.init.partitions.get_region_graph" title="polaris.e3sm.init.partitions.get_region_graph"><code class="xref py py-obj docutils literal notranslate"><span class="pre">partitions.get_region_graph</span></code></a>(cells_on_cell, ...)</p></td>
 <td><p>The graph of a region's cells, keeping only the edges between them.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.e3sm.init.partitions.write_graph.html#polaris.e3sm.init.partitions.write_graph" title="polaris.e3sm.init.partitions.write_graph"><code class="xref py py-obj docutils literal notranslate"><span class="pre">partitions.write_graph</span></code></a>(filename, xadj, adjncy)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.e3sm.init.partitions.write_graph.html#polaris.e3sm.init.partitions.write_graph" title="polaris.e3sm.init.partitions.write_graph"><code class="xref py py-obj docutils literal notranslate"><span class="pre">partitions.write_graph</span></code></a>(filename, xadj, adjncy)</p></td>
 <td><p>Write a graph in the format <code class="docutils literal notranslate"><span class="pre">gpmetis</span></code> reads.</p></td>
 </tr>
 </tbody>
@@ -529,17 +538,23 @@
 <tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.tasks.e3sm.init.component_inputs.ComponentInputsAssembleStep.run.html#polaris.tasks.e3sm.init.component_inputs.ComponentInputsAssembleStep.run" title="polaris.tasks.e3sm.init.component_inputs.ComponentInputsAssembleStep.run"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ComponentInputsAssembleStep.run</span></code></a>()</p></td>
 <td><p>Build the staged tree, from empty.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.tasks.e3sm.init.component_inputs.ComponentInputsTask.html#polaris.tasks.e3sm.init.component_inputs.ComponentInputsTask" title="polaris.tasks.e3sm.init.component_inputs.ComponentInputsTask"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ComponentInputsTask</span></code></a>(component, mesh_name, target)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.tasks.e3sm.init.component_inputs.assemble.target_products.html#polaris.tasks.e3sm.init.component_inputs.assemble.target_products" title="polaris.tasks.e3sm.init.component_inputs.assemble.target_products"><code class="xref py py-obj docutils literal notranslate"><span class="pre">assemble.target_products</span></code></a>(target, model)</p></td>
+<td><p>The products a target stages for an ocean model, besides the shared ones.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.tasks.e3sm.init.component_inputs.ComponentInputsTask.html#polaris.tasks.e3sm.init.component_inputs.ComponentInputsTask" title="polaris.tasks.e3sm.init.component_inputs.ComponentInputsTask"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ComponentInputsTask</span></code></a>(component, mesh_name, target)</p></td>
 <td><p>A task for staging the E3SM component input files for one mesh.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.tasks.e3sm.init.component_inputs.ComponentInputsTask.configure.html#polaris.tasks.e3sm.init.component_inputs.ComponentInputsTask.configure" title="polaris.tasks.e3sm.init.component_inputs.ComponentInputsTask.configure"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ComponentInputsTask.configure</span></code></a>()</p></td>
-<td><p>Fill in the creation date so it lands in the work directory's config.</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.tasks.e3sm.init.component_inputs.ComponentInputsTask.configure.html#polaris.tasks.e3sm.init.component_inputs.ComponentInputsTask.configure" title="polaris.tasks.e3sm.init.component_inputs.ComponentInputsTask.configure"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ComponentInputsTask.configure</span></code></a>()</p></td>
+<td><p>Check the ocean model and fill in the creation dates, so they land in the work directory's config files.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.tasks.e3sm.init.component_inputs.get_component_inputs_steps.html#polaris.tasks.e3sm.init.component_inputs.get_component_inputs_steps" title="polaris.tasks.e3sm.init.component_inputs.get_component_inputs_steps"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_component_inputs_steps</span></code></a>(mesh_name[, target])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.tasks.e3sm.init.component_inputs.get_component_inputs_steps.html#polaris.tasks.e3sm.init.component_inputs.get_component_inputs_steps" title="polaris.tasks.e3sm.init.component_inputs.get_component_inputs_steps"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_component_inputs_steps</span></code></a>(mesh_name[, ...])</p></td>
 <td><p>Get shared steps for staging E3SM component input files for one mesh.</p></td>
 </tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.tasks.e3sm.init.component_inputs.steps.get_component_inputs_config.html#polaris.tasks.e3sm.init.component_inputs.steps.get_component_inputs_config" title="polaris.tasks.e3sm.init.component_inputs.steps.get_component_inputs_config"><code class="xref py py-obj docutils literal notranslate"><span class="pre">steps.get_component_inputs_config</span></code></a>(mesh_name)</p></td>
+<td><p>Get or create the shared per-mesh config for the component-input steps.</p></td>
+</tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.tasks.e3sm.init.component_inputs.add_component_inputs_tasks.html#polaris.tasks.e3sm.init.component_inputs.add_component_inputs_tasks" title="polaris.tasks.e3sm.init.component_inputs.add_component_inputs_tasks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">add_component_inputs_tasks</span></code></a>(component)</p></td>
-<td><p>Add a task per unified mesh for staging E3SM component input files.</p></td>
+<td><p>Add tasks per unified mesh for staging E3SM component input files.</p></td>
 </tr>
 </tbody>
 </table>
@@ -550,29 +565,29 @@
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.tasks.e3sm.init.component_inputs.ocean_mesh.OceanMeshStep.html#polaris.tasks.e3sm.init.component_inputs.ocean_mesh.OceanMeshStep" title="polaris.tasks.e3sm.init.component_inputs.ocean_mesh.OceanMeshStep"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ocean_mesh.OceanMeshStep</span></code></a>(component, subdir, ...)</p></td>
 <td><p>A step for staging the MPAS-Ocean mesh file.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.tasks.e3sm.init.component_inputs.ocean_mesh.OceanMeshStep.setup.html#polaris.tasks.e3sm.init.component_inputs.ocean_mesh.OceanMeshStep.setup" title="polaris.tasks.e3sm.init.component_inputs.ocean_mesh.OceanMeshStep.setup"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ocean_mesh.OceanMeshStep.setup</span></code></a>()</p></td>
-<td><p>Refuse a model whose packaging is not supported, before anything runs.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.tasks.e3sm.init.component_inputs.ocean_mesh.OceanMeshStep.run.html#polaris.tasks.e3sm.init.component_inputs.ocean_mesh.OceanMeshStep.run" title="polaris.tasks.e3sm.init.component_inputs.ocean_mesh.OceanMeshStep.run"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ocean_mesh.OceanMeshStep.run</span></code></a>()</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.tasks.e3sm.init.component_inputs.ocean_mesh.OceanMeshStep.run.html#polaris.tasks.e3sm.init.component_inputs.ocean_mesh.OceanMeshStep.run" title="polaris.tasks.e3sm.init.component_inputs.ocean_mesh.OceanMeshStep.run"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ocean_mesh.OceanMeshStep.run</span></code></a>()</p></td>
 <td><p>Combine the horizontal mesh and the vertical coordinate.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.tasks.e3sm.init.component_inputs.ocean_mesh.VERT_COORD_VARS.html#polaris.tasks.e3sm.init.component_inputs.ocean_mesh.VERT_COORD_VARS" title="polaris.tasks.e3sm.init.component_inputs.ocean_mesh.VERT_COORD_VARS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ocean_mesh.VERT_COORD_VARS</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.tasks.e3sm.init.component_inputs.ocean_mesh.VERT_COORD_VARS.html#polaris.tasks.e3sm.init.component_inputs.ocean_mesh.VERT_COORD_VARS" title="polaris.tasks.e3sm.init.component_inputs.ocean_mesh.VERT_COORD_VARS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ocean_mesh.VERT_COORD_VARS</span></code></a></p></td>
 <td><p>The vertical-coordinate fields the staged mesh carries, all of which the initial-state step already writes.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.tasks.e3sm.init.component_inputs.ocean_initial_condition.OceanInitialConditionStep.html#polaris.tasks.e3sm.init.component_inputs.ocean_initial_condition.OceanInitialConditionStep" title="polaris.tasks.e3sm.init.component_inputs.ocean_initial_condition.OceanInitialConditionStep"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ocean_initial_condition.OceanInitialConditionStep</span></code></a>(...)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.tasks.e3sm.init.component_inputs.ocean_initial_condition.OceanInitialConditionStep.html#polaris.tasks.e3sm.init.component_inputs.ocean_initial_condition.OceanInitialConditionStep" title="polaris.tasks.e3sm.init.component_inputs.ocean_initial_condition.OceanInitialConditionStep"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ocean_initial_condition.OceanInitialConditionStep</span></code></a>(...)</p></td>
 <td><p>A step for staging the MPAS-Ocean initial condition.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.tasks.e3sm.init.component_inputs.ocean_initial_condition.OceanInitialConditionStep.setup.html#polaris.tasks.e3sm.init.component_inputs.ocean_initial_condition.OceanInitialConditionStep.setup" title="polaris.tasks.e3sm.init.component_inputs.ocean_initial_condition.OceanInitialConditionStep.setup"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ocean_initial_condition.OceanInitialConditionStep.setup</span></code></a>()</p></td>
-<td><p>Refuse a model whose packaging is not supported, before anything runs.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.tasks.e3sm.init.component_inputs.ocean_initial_condition.OceanInitialConditionStep.run.html#polaris.tasks.e3sm.init.component_inputs.ocean_initial_condition.OceanInitialConditionStep.run" title="polaris.tasks.e3sm.init.component_inputs.ocean_initial_condition.OceanInitialConditionStep.run"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ocean_initial_condition.OceanInitialConditionStep.run</span></code></a>()</p></td>
 <td><p>Stage the adjusted restart as the initial condition.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.tasks.e3sm.init.component_inputs.ocean_graph_partition.OceanGraphPartitionStep.html#polaris.tasks.e3sm.init.component_inputs.ocean_graph_partition.OceanGraphPartitionStep" title="polaris.tasks.e3sm.init.component_inputs.ocean_graph_partition.OceanGraphPartitionStep"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ocean_graph_partition.OceanGraphPartitionStep</span></code></a>(...)</p></td>
-<td><p>A step for partitioning the ocean graph into the core counts E3SM runs use.</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.tasks.e3sm.init.component_inputs.omega_initial_condition.OmegaInitialConditionStep.html#polaris.tasks.e3sm.init.component_inputs.omega_initial_condition.OmegaInitialConditionStep" title="polaris.tasks.e3sm.init.component_inputs.omega_initial_condition.OmegaInitialConditionStep"><code class="xref py py-obj docutils literal notranslate"><span class="pre">omega_initial_condition.OmegaInitialConditionStep</span></code></a>(...)</p></td>
+<td><p>A step for building the Omega initial condition from the adjusted state.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.tasks.e3sm.init.component_inputs.ocean_graph_partition.OceanGraphPartitionStep.setup.html#polaris.tasks.e3sm.init.component_inputs.ocean_graph_partition.OceanGraphPartitionStep.setup" title="polaris.tasks.e3sm.init.component_inputs.ocean_graph_partition.OceanGraphPartitionStep.setup"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ocean_graph_partition.OceanGraphPartitionStep.setup</span></code></a>()</p></td>
-<td><p>Refuse a model whose packaging is not supported, before anything runs.</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.tasks.e3sm.init.component_inputs.omega_initial_condition.OmegaInitialConditionStep.run.html#polaris.tasks.e3sm.init.component_inputs.omega_initial_condition.OmegaInitialConditionStep.run" title="polaris.tasks.e3sm.init.component_inputs.omega_initial_condition.OmegaInitialConditionStep.run"><code class="xref py py-obj docutils literal notranslate"><span class="pre">omega_initial_condition.OmegaInitialConditionStep.run</span></code></a>()</p></td>
+<td><p>Merge the mesh, the vertical coordinate, the adjusted state and the shortwave extinction coefficients.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.tasks.e3sm.init.component_inputs.omega_initial_condition.STATE_VARS.html#polaris.tasks.e3sm.init.component_inputs.omega_initial_condition.STATE_VARS" title="polaris.tasks.e3sm.init.component_inputs.omega_initial_condition.STATE_VARS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">omega_initial_condition.STATE_VARS</span></code></a></p></td>
+<td><p>its <code class="docutils literal notranslate"><span class="pre">State</span></code> group (<code class="docutils literal notranslate"><span class="pre">NormalVelocity</span></code> and <code class="docutils literal notranslate"><span class="pre">PseudoThickness</span></code> from the ocean state, <code class="docutils literal notranslate"><span class="pre">SurfacePressure</span></code> from the vertical coordinate) and its <code class="docutils literal notranslate"><span class="pre">Base</span></code> tracers.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.tasks.e3sm.init.component_inputs.ocean_graph_partition.OceanGraphPartitionStep.html#polaris.tasks.e3sm.init.component_inputs.ocean_graph_partition.OceanGraphPartitionStep" title="polaris.tasks.e3sm.init.component_inputs.ocean_graph_partition.OceanGraphPartitionStep"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ocean_graph_partition.OceanGraphPartitionStep</span></code></a>(...)</p></td>
+<td><p>A step for partitioning the ocean graph into the core counts E3SM runs use.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.tasks.e3sm.init.component_inputs.ocean_graph_partition.OceanGraphPartitionStep.run.html#polaris.tasks.e3sm.init.component_inputs.ocean_graph_partition.OceanGraphPartitionStep.run" title="polaris.tasks.e3sm.init.component_inputs.ocean_graph_partition.OceanGraphPartitionStep.run"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ocean_graph_partition.OceanGraphPartitionStep.run</span></code></a>()</p></td>
 <td><p>Partition <code class="docutils literal notranslate"><span class="pre">graph.info</span></code> into each core count.</p></td>
@@ -580,13 +595,10 @@
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.tasks.e3sm.init.component_inputs.moc_masks.MocMasksStep.html#polaris.tasks.e3sm.init.component_inputs.moc_masks.MocMasksStep" title="polaris.tasks.e3sm.init.component_inputs.moc_masks.MocMasksStep"><code class="xref py py-obj docutils literal notranslate"><span class="pre">moc_masks.MocMasksStep</span></code></a>(component, subdir, ...)</p></td>
 <td><p>A step for the MOC basin masks and southern-boundary transects that MPAS-Ocean reads at run time.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.tasks.e3sm.init.component_inputs.moc_masks.MocMasksStep.setup.html#polaris.tasks.e3sm.init.component_inputs.moc_masks.MocMasksStep.setup" title="polaris.tasks.e3sm.init.component_inputs.moc_masks.MocMasksStep.setup"><code class="xref py py-obj docutils literal notranslate"><span class="pre">moc_masks.MocMasksStep.setup</span></code></a>()</p></td>
-<td><p>Set up the step, failing early for a model that cannot be packaged.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.tasks.e3sm.init.component_inputs.moc_masks.MocMasksStep.run.html#polaris.tasks.e3sm.init.component_inputs.moc_masks.MocMasksStep.run" title="polaris.tasks.e3sm.init.component_inputs.moc_masks.MocMasksStep.run"><code class="xref py py-obj docutils literal notranslate"><span class="pre">moc_masks.MocMasksStep.run</span></code></a>()</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.tasks.e3sm.init.component_inputs.moc_masks.MocMasksStep.run.html#polaris.tasks.e3sm.init.component_inputs.moc_masks.MocMasksStep.run" title="polaris.tasks.e3sm.init.component_inputs.moc_masks.MocMasksStep.run"><code class="xref py py-obj docutils literal notranslate"><span class="pre">moc_masks.MocMasksStep.run</span></code></a>()</p></td>
 <td><p>Run the feature-mask step.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.tasks.e3sm.init.component_inputs.moc_masks.MESH_FILENAME.html#polaris.tasks.e3sm.init.component_inputs.moc_masks.MESH_FILENAME" title="polaris.tasks.e3sm.init.component_inputs.moc_masks.MESH_FILENAME"><code class="xref py py-obj docutils literal notranslate"><span class="pre">moc_masks.MESH_FILENAME</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.tasks.e3sm.init.component_inputs.moc_masks.MESH_FILENAME.html#polaris.tasks.e3sm.init.component_inputs.moc_masks.MESH_FILENAME" title="polaris.tasks.e3sm.init.component_inputs.moc_masks.MESH_FILENAME"><code class="xref py py-obj docutils literal notranslate"><span class="pre">moc_masks.MESH_FILENAME</span></code></a></p></td>
 <td><p>the full ocean domain, matching what the ocean initial condition is built from.</p></td>
 </tr>
 </tbody>
@@ -651,7 +663,7 @@
 <tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.tasks.e3sm.init.component_inputs.names.scrip_path.html#polaris.tasks.e3sm.init.component_inputs.names.scrip_path" title="polaris.tasks.e3sm.init.component_inputs.names.scrip_path"><code class="xref py py-obj docutils literal notranslate"><span class="pre">names.scrip_path</span></code></a>(short_name, creation_date, ...)</p></td>
 <td><p>Where the SCRIP description of one culled mesh is staged.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.tasks.e3sm.init.component_inputs.names.ocean_scrip_path.html#polaris.tasks.e3sm.init.component_inputs.names.ocean_scrip_path" title="polaris.tasks.e3sm.init.component_inputs.names.ocean_scrip_path"><code class="xref py py-obj docutils literal notranslate"><span class="pre">names.ocean_scrip_path</span></code></a>(short_name, ...)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.tasks.e3sm.init.component_inputs.names.ocean_scrip_path.html#polaris.tasks.e3sm.init.component_inputs.names.ocean_scrip_path" title="polaris.tasks.e3sm.init.component_inputs.names.ocean_scrip_path"><code class="xref py py-obj docutils literal notranslate"><span class="pre">names.ocean_scrip_path</span></code></a>(short_name, ...[, model])</p></td>
 <td><p>Where a SCRIP description is staged beside the ocean products.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.tasks.e3sm.init.component_inputs.names.culled_mesh_path.html#polaris.tasks.e3sm.init.component_inputs.names.culled_mesh_path" title="polaris.tasks.e3sm.init.component_inputs.names.culled_mesh_path"><code class="xref py py-obj docutils literal notranslate"><span class="pre">names.culled_mesh_path</span></code></a>(short_name, ...)</p></td>
@@ -666,8 +678,8 @@
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.tasks.e3sm.init.component_inputs.maps.base_to_culled_maps.html#polaris.tasks.e3sm.init.component_inputs.maps.base_to_culled_maps" title="polaris.tasks.e3sm.init.component_inputs.maps.base_to_culled_maps"><code class="xref py py-obj docutils literal notranslate"><span class="pre">maps.base_to_culled_maps</span></code></a>(...)</p></td>
 <td><p>All nine base-to-culled index maps, one per culled mesh and element type.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.tasks.e3sm.init.component_inputs.models.check_ocean_model.html#polaris.tasks.e3sm.init.component_inputs.models.check_ocean_model" title="polaris.tasks.e3sm.init.component_inputs.models.check_ocean_model"><code class="xref py py-obj docutils literal notranslate"><span class="pre">models.check_ocean_model</span></code></a>()</p></td>
-<td><p>The ocean model the dynamic adjustment runs, if its files can be staged.</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.tasks.e3sm.init.component_inputs.models.check_ocean_model.html#polaris.tasks.e3sm.init.component_inputs.models.check_ocean_model" title="polaris.tasks.e3sm.init.component_inputs.models.check_ocean_model"><code class="xref py py-obj docutils literal notranslate"><span class="pre">models.check_ocean_model</span></code></a>(model)</p></td>
+<td><p>Check that the ocean component is set up for a task's ocean model.</p></td>
 </tr>
 </tbody>
 </table>

@@ -474,58 +474,51 @@ window.runMermaid = runMermaid;</script>
              
   <h1>Source code for polaris.tasks.e3sm.init.component_inputs.models</h1><div class="highlight"><pre>
 <span></span><span class="sd">"""</span>
-<span class="sd">Which ocean model the staged component inputs can be built for.</span>
+<span class="sd">Which ocean model a component-inputs task stages files for.</span>
 
-<span class="sd">The ocean initial condition is the restart of a dynamic adjustment, which runs</span>
-<span class="sd">whichever model the ocean component was set up with (``--ocean_model``, or</span>
-<span class="sd">detected from the build).  The staged files can only be for that same model,</span>
-<span class="sd">so the model is taken from the ocean component rather than from an option of</span>
-<span class="sd">this workflow's own, which could disagree with it.</span>
-
-<span class="sd">The gate is built now, while only MPAS-Ocean is supported, so that adding</span>
-<span class="sd">Omega fills a named gap rather than retrofitting model selection into steps</span>
-<span class="sd">that quietly assumed MPAS-Ocean.</span>
+<span class="sd">Each task that stages ocean products is built for one ocean model, the way an</span>
+<span class="sd">E3SM configuration is.  The ocean initial condition is the restart of a</span>
+<span class="sd">dynamic adjustment, which runs whichever model the ocean component was set up</span>
+<span class="sd">with (``--ocean_model``, or detected from the build), so the two have to</span>
+<span class="sd">agree, and setup stops when they do not rather than choosing one.</span>
 <span class="sd">"""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">polaris.tasks.ocean</span><span class="w"> </span><span class="kn">import</span> <span class="n">ocean</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">polaris.tasks.ocean.realistic_global.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">OCEAN_MODELS</span>
 
 
 <div class="viewcode-block" id="check_ocean_model">
 <a class="viewcode-back" href="../../../../../../developers_guide/e3sm/init/generated/polaris.tasks.e3sm.init.component_inputs.models.check_ocean_model.html#polaris.tasks.e3sm.init.component_inputs.models.check_ocean_model">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">check_ocean_model</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">check_ocean_model</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    The ocean model the dynamic adjustment runs, if its files can be staged.</span>
+<span class="sd">    Check that the ocean component is set up for a task's ocean model.</span>
 
 <span class="sd">    Only meaningful during setup, after the ocean component has been</span>
 <span class="sd">    configured.</span>
 
-<span class="sd">    Returns</span>
-<span class="sd">    -------</span>
-<span class="sd">    str</span>
-<span class="sd">        The ocean model.</span>
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    model : str</span>
+<span class="sd">        The ocean model the task stages files for, one of</span>
+<span class="sd">        :py:data:`~polaris.tasks.ocean.realistic_global.models.OCEAN_MODELS`.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
-<span class="sd">    NotImplementedError</span>
-<span class="sd">        If it is Omega, whose packaging is not supported yet.</span>
-
 <span class="sd">    ValueError</span>
-<span class="sd">        If the ocean component has no model or one this workflow does not</span>
-<span class="sd">        know about.</span>
+<span class="sd">        If the ocean component is set up for another model.</span>
 <span class="sd">    """</span>
-    <span class="n">model</span> <span class="o">=</span> <span class="n">ocean</span><span class="o">.</span><span class="n">model</span>
-    <span class="k">if</span> <span class="n">model</span> <span class="o">==</span> <span class="s1">'omega'</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span>
-            <span class="s1">'Staging component inputs for Omega is not supported yet.  Set '</span>
-            <span class="s1">'up with --ocean_model mpas-ocean, or point --ocean_path at an '</span>
-            <span class="s1">'MPAS-Ocean build.'</span>
-        <span class="p">)</span>
-    <span class="k">if</span> <span class="n">model</span> <span class="o">!=</span> <span class="s1">'mpas-ocean'</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">model</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">OCEAN_MODELS</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
             <span class="sa">f</span><span class="s1">'Cannot stage component inputs for ocean model </span><span class="si">{</span><span class="n">model</span><span class="si">!r}</span><span class="s1">.  '</span>
-            <span class="sa">f</span><span class="s1">'Only mpas-ocean is supported.'</span>
+            <span class="sa">f</span><span class="s1">'Expected one of </span><span class="si">{</span><span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">OCEAN_MODELS</span><span class="p">)</span><span class="si">}</span><span class="s1">.'</span>
         <span class="p">)</span>
-    <span class="k">return</span> <span class="n">model</span></div>
+    <span class="k">if</span> <span class="n">ocean</span><span class="o">.</span><span class="n">model</span> <span class="o">!=</span> <span class="n">model</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s1">'This task stages component inputs for </span><span class="si">{</span><span class="n">model</span><span class="si">}</span><span class="s1">, but the ocean '</span>
+            <span class="sa">f</span><span class="s1">'component is set up for </span><span class="si">{</span><span class="n">ocean</span><span class="o">.</span><span class="n">model</span><span class="si">}</span><span class="s1">.  Set up with '</span>
+            <span class="sa">f</span><span class="s1">'--ocean_model </span><span class="si">{</span><span class="n">model</span><span class="si">}</span><span class="s1">, or point --ocean_path at a </span><span class="si">{</span><span class="n">model</span><span class="si">}</span><span class="s1"> '</span>
+            <span class="sa">f</span><span class="s1">'build.'</span>
+        <span class="p">)</span></div>
 
 </pre></div>
 

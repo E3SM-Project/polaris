@@ -1,0 +1,6 @@
+﻿polaris.tasks.e3sm.init.component\_inputs.omega\_initial\_condition.OmegaInitialConditionStep.run
+=================================================================================================
+
+.. currentmodule:: polaris.tasks.e3sm.init.component_inputs.omega_initial_condition
+
+.. automethod:: OmegaInitialConditionStep.run

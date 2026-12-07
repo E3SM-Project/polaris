@@ -19,7 +19,7 @@
     <script src="../../../../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../../../../genindex.html" />
     <link rel="search" title="Search" href="../../../../search.html" />
-    <link rel="next" title="polaris.e3sm.init.inputdata.ocean_dir" href="polaris.e3sm.init.inputdata.ocean_dir.html" />
+    <link rel="next" title="polaris.e3sm.init.inputdata.get_recorded_option" href="polaris.e3sm.init.inputdata.get_recorded_option.html" />
     <link rel="prev" title="polaris.e3sm.init.inputdata.get_creation_date" href="polaris.e3sm.init.inputdata.get_creation_date.html" />
     <link href="../../../../_static/style.css" rel="stylesheet" type="text/css">
 
@@ -138,16 +138,25 @@
 <h1>polaris.e3sm.init.inputdata.set_creation_date<a class="headerlink" href="#polaris-e3sm-init-inputdata-set-creation-date" title="Link to this heading"></a></h1>
 <dl class="py function">
 <dt class="sig sig-object py" id="polaris.e3sm.init.inputdata.set_creation_date">
-<span class="sig-prename descclassname"><span class="pre">polaris.e3sm.init.inputdata.</span></span><span class="sig-name descname"><span class="pre">set_creation_date</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../../generated/polaris.config.PolarisConfigParser.html#polaris.config.PolarisConfigParser" title="polaris.config.PolarisConfigParser"><span class="pre">PolarisConfigParser</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">section</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></span><a class="reference internal" href="../../../../_modules/polaris/e3sm/init/inputdata.html#set_creation_date"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polaris.e3sm.init.inputdata.set_creation_date" title="Link to this definition"></a></dt>
-<dd><p>Set the creation date to today if it is not already set, and return it.</p>
+<span class="sig-prename descclassname"><span class="pre">polaris.e3sm.init.inputdata.</span></span><span class="sig-name descname"><span class="pre">set_creation_date</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../../generated/polaris.config.PolarisConfigParser.html#polaris.config.PolarisConfigParser" title="polaris.config.PolarisConfigParser"><span class="pre">PolarisConfigParser</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">section</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">option</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'creation_date'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">recorded_in</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></span><a class="reference internal" href="../../../../_modules/polaris/e3sm/init/inputdata.html#set_creation_date"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polaris.e3sm.init.inputdata.set_creation_date" title="Link to this definition"></a></dt>
+<dd><p>Set a creation date if it is not already set, and return it.</p>
 <p>Called at setup so the date lands in the work directory’s config file.
 Re-running a step then reuses the date it was set up with, rather than
 silently renaming every staged file to today’s.</p>
+<p>A date that is not set is taken from the work directory’s copy of the
+config file, if a previous setup recorded one there, and is otherwise
+today’s.  Setting the work directory up again therefore keeps the names
+already staged; to stamp a new date, set it in a user config file.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>config</strong> (<a class="reference internal" href="../../../generated/polaris.config.PolarisConfigParser.html#polaris.config.PolarisConfigParser" title="polaris.config.PolarisConfigParser"><em>polaris.config.PolarisConfigParser</em></a>) – The config options, updated in place.</p></li>
-<li><p><strong>section</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – The config section with the <code class="docutils literal notranslate"><span class="pre">creation_date</span></code> option.</p></li>
+<li><p><strong>config</strong> (<a class="reference internal" href="../../../generated/polaris.config.PolarisConfigParser.html#polaris.config.PolarisConfigParser" title="polaris.config.PolarisConfigParser"><em>polaris.config.PolarisConfigParser</em></a>) – The config options, updated in place.  Its <code class="docutils literal notranslate"><span class="pre">[paths]</span> <span class="pre">base_work_dir</span></code>
+locates the work directory.</p></li>
+<li><p><strong>section</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – The config section with the date.</p></li>
+<li><p><strong>option</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – The config option with the date.</p></li>
+<li><p><strong>recorded_in</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – The config file, relative to the base work directory, in which a
+previous setup recorded the date.  The default is <code class="docutils literal notranslate"><span class="pre">config</span></code>’s own
+file.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -163,7 +172,7 @@ silently renaming every staged file to today’s.</p>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
         <a href="polaris.e3sm.init.inputdata.get_creation_date.html" class="btn btn-neutral float-left" title="polaris.e3sm.init.inputdata.get_creation_date" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="polaris.e3sm.init.inputdata.ocean_dir.html" class="btn btn-neutral float-right" title="polaris.e3sm.init.inputdata.ocean_dir" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="polaris.e3sm.init.inputdata.get_recorded_option.html" class="btn btn-neutral float-right" title="polaris.e3sm.init.inputdata.get_recorded_option" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>

@@ -1,0 +1,48 @@
+﻿polaris.tasks.e3sm.init.component\_inputs.omega\_initial\_condition.OmegaInitialConditionStep
+=============================================================================================
+
+.. currentmodule:: polaris.tasks.e3sm.init.component_inputs.omega_initial_condition
+
+.. autoclass:: OmegaInitialConditionStep
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~OmegaInitialConditionStep.__init__
+      ~OmegaInitialConditionStep.add_cf_check
+      ~OmegaInitialConditionStep.add_dependency
+      ~OmegaInitialConditionStep.add_input_file
+      ~OmegaInitialConditionStep.add_output_file
+      ~OmegaInitialConditionStep.add_property_check
+      ~OmegaInitialConditionStep.check_cf
+      ~OmegaInitialConditionStep.check_properties
+      ~OmegaInitialConditionStep.constrain_resources
+      ~OmegaInitialConditionStep.process_inputs_and_outputs
+      ~OmegaInitialConditionStep.run
+      ~OmegaInitialConditionStep.runtime_setup
+      ~OmegaInitialConditionStep.set_resources
+      ~OmegaInitialConditionStep.set_shared_config
+      ~OmegaInitialConditionStep.setup
+      ~OmegaInitialConditionStep.validate_baselines
+      ~OmegaInitialConditionStep.work_path
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~OmegaInitialConditionStep.cores
+      ~OmegaInitialConditionStep.gpus
+      ~OmegaInitialConditionStep.may_span_nodes
+      ~OmegaInitialConditionStep.min_cores
+      ~OmegaInitialConditionStep.min_gpus
+   
+   
