@@ -33,8 +33,9 @@ ones: Sermilik Fjord in East Greenland received about 30 m/yr of ice
 runoff and built sea ice 22 m thick, and the hemisphere's thickest ice,
 39 m, is in Southeast Alaska next to an ice-runoff hot spot.
 
-The new map spreads snow-capping runoff through the ocean only as far as
-needed to keep its concentration under a limit. It follows MOSART's
+The new map spreads snow-capping runoff through the ocean over at least a
+fixed distance, and farther only as needed to keep its concentration
+under a limit. It follows MOSART's
 routing when the mesh's MOSART parameter file is given. The step is
 written in Python and runs in the
 [component-inputs workflow](e3sm_init_component_inputs.md).
@@ -222,13 +223,15 @@ Contributors: Xylar Asay-Davis, Claude
    entry step then gives each entry cell $e$ a catchment $C_e$: the
    glaciated land area whose outlets enter at $e$.
 2. **Fill.** Each ocean cell $b$ can hold catchment up to
-   $c_{max} A_b$. All entry cells grow at once through the ocean: a single
-   search visits each source's cells in order of ocean distance from its
-   entry cell, nearest first across all sources, and the source claims as
-   much of each cell's remaining capacity as it still needs. A source stops
-   once its whole catchment is placed, so a catchment of at most
-   $c_{max} A_e$ stays in its entry cell. The cells a source claims are
-   its footprint.
+   $c_{max} A_b$. All entry cells with a glaciated catchment grow at once
+   through the ocean: a single search visits each source's cells in order
+   of ocean distance from its entry cell, nearest first across all
+   sources. Within a minimum radius $r_{min}$ of its entry cell, a source
+   claims $C_e A_b / A_e^{min}$ of each cell, where $A_e^{min}$ is the
+   ocean area within $r_{min}$, or the cell's remaining capacity if that is
+   less. Beyond $r_{min}$, it claims as much of each cell's remaining
+   capacity as it still needs. A source stops once its whole catchment is
+   placed. The cells a source claims are its footprint.
 3. **Smoothing.** The fill leaves concentration at the limit up to an
    abrupt edge. Take $k$ explicit diffusion steps on the ocean graph,
    $$
@@ -237,7 +240,7 @@ Contributors: Xylar Asay-Davis, Claude
    $$
    where $c$ is the concentration factor, $n_{max}$ is the most edges any
    cell has and $\beta \le 1$. The steps act only on edges within the
-   footprints of sources that spread, widened by $k$ cells.
+   footprints, widened by $k$ cells.
 
 The weights depend only on the reference runoff, so the final map is still
 linear in the runoff the model produces.
@@ -248,7 +251,8 @@ linear in the runoff the model produces.
 > footprint as a 620,000 km² one, so it over-spreads small catchments or
 > under-spreads large ones. A footprint sized by the catchment avoids both.
 > With $c_{max} = 20$, the Ross inlet's catchment needs about 31,000 km²
-> of ocean. A 100 km² catchment needs no spreading at all.
+> of ocean. A 100 km² catchment needs none, so it gets only its minimum
+> footprint.
 >
 > The fill spreads each catchment only as far as the limit requires, and
 > no cell can go over it, so it needs no iteration. Footprint size matters
@@ -268,8 +272,8 @@ linear in the runoff the model produces.
 > weighted average of a cell's old value and its neighbours', so no cell
 > rises above $c_{max}$. Weights scaled by cell area smooth the same
 > number of cells per step at any resolution. Restricting the steps to the
-> spreading footprints keeps runoff that fits in its entry cell there, so
-> most of the map's columns keep a single entry.
+> footprints keeps runoff that enters away from glaciated coasts in its
+> entry cell, so those columns of the map keep a single entry.
 >
 > Antarctic surface mass balance is about 2,100 Gt/yr over about 14
 > million km², or 0.15 m/yr of water. Nearly all of it leaves ELM as
@@ -288,6 +292,17 @@ linear in the runoff the model produces.
 > nearby sources to over-spread. JRA55-do's solid runoff is no substitute:
 > it places calving where glaciers reach the sea, not across the land that
 > drains to each entry cell in E3SM.
+>
+> The minimum footprint covers the wet coastal glaciers that a uniform
+> reference under-spreads. On u01, v4arc's capped snow, unrouted, through a
+> fill without one reached 126 m/yr in Patagonia and 60 m/yr in Alaska and
+> British Columbia. Through today's map, which spreads every source within
+> 50 km, MOSART's routing gives 23 and 13 m/yr there. A snowfall dataset
+> as the reference would not fix this. JRA55-do's smoothed terrain gives
+> Patagonia's glaciers about 0.1 m/yr of snow, against 2.6 m/yr in v4arc,
+> and a dataset with sharper terrain still need not match E3SM's snowfall.
+> With $r_{min} = 50$ km, a source that the limit does not spread goes
+> about as far as today's map takes it.
 >
 > The reference has to be routed the way MOSART routes it. On u01, an
 > unrouted reference left each of Greenland's outlets in one ocean cell,
@@ -398,7 +413,8 @@ Contributors: Xylar Asay-Davis, Claude
 The fill gives a sparse matrix from entry cells to ocean cells, and the
 entry step one from land cells to entry cells. The smoothing steps are a
 sparse ocean-to-ocean matrix $D$, and the map is $D^k$ times the fill
-times the entry matrix. The step logs the map's number of entries and the
+times the entry matrix. Before the fill, a search bounded at $r_{min}$
+from each glaciated entry cell gives $A_e^{min}$. The step logs the map's number of entries and the
 final maximum.
 
 A `[snow_capping_runoff_map]` config section holds the options:
@@ -406,6 +422,7 @@ A `[snow_capping_runoff_map]` config section holds the options:
 ```cfg
 [snow_capping_runoff_map]
 max_concentration = 20.
+min_footprint_radius_km = 50.
 smoothing_steps = 4
 iceberg_removal_latitude = -57.
 mosart_parameter_file =
@@ -464,8 +481,8 @@ Date last modified: 2026/12/07
 
 Contributors: Xylar Asay-Davis, Claude
 
-- A unit test checks that a one-cell catchment stays in its entry cell,
-  that a large one stays under the limit, that neighbouring large
+- A unit test checks that a small catchment spreads over its minimum
+  footprint and no farther, that a large one stays under the limit, that neighbouring large
   catchments together stay under it, and that smoothing keeps it.
 - On u01, built from u01's MOSART parameter file, the maximum
   concentration factor stays under the limit, against 881 in the Ross
