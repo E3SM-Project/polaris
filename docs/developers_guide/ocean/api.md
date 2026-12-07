@@ -1444,7 +1444,7 @@
    vertical.grid_1d.generate_1d_grid
    vertical.grid_1d.write_1d_grid
    vertical.ice_shelf.compute_ice_shelf_top_depth
-   vertical.ice_shelf.compute_ice_shelf_groups
+   vertical.ice_shelf.compute_ice_basins
    vertical.ice_shelf.weighted_percentile
    vertical.ice_shelf.start_columns_at_top_depth
    vertical.partial_cells.alter_bottom_depth

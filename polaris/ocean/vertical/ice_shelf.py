@@ -22,9 +22,9 @@ that keeps less than ``ice_shelf_min_top_fraction`` of its reference
 thickness merges into the level below.  A top level that shares its level
 with fewer than two neighbors also merges into the level below, since its
 flow cannot reach geostrophic balance.  Film cells start at the surface, and
-every column keeps at least ``min_vert_levels`` levels.  The ice shelves are
-found once, by a flood fill of the floating cells and then of the grounded
-(film) cells.
+every column keeps at least ``min_vert_levels`` levels.  The basins of the
+ice shelves are found once, by a flood fill of the floating cells and then
+of every other cell they reach.
 """
 
 import numpy as np
@@ -60,8 +60,8 @@ def compute_ice_shelf_top_depth(
     logger=None,
 ):
     """
-    Compute the top depth of each column under ice shelves and the ice shelf
-    each cell belongs to.
+    Compute the top depth of each column under ice shelves and the basin of
+    each cell.
 
     With ``[vertical_grid] ice_shelf_top_level = surface``, every column
     starts at the surface.  With ``front_draft``, columns under ice shelves
@@ -108,9 +108,9 @@ def compute_ice_shelf_top_depth(
         The positive-down depth (m) at which each column starts, 0 at the
         surface
 
-    ice_shelf_group : xarray.DataArray
-        The ice shelf of each cell under land ice, numbered from 1, and 0
-        elsewhere
+    ice_basin_id : xarray.DataArray
+        The basin of each cell, numbered from 1, and 0 in cells that no ice
+        shelf reaches (see :py:func:`compute_ice_basins`)
     """
     section = config['vertical_grid']
     top_level = section.get('ice_shelf_top_level')
@@ -127,12 +127,8 @@ def compute_ice_shelf_top_depth(
     floating = land_ice & ~film
     cells_on_edge = ds_mesh.cellsOnEdge.values - 1
 
-    group = compute_ice_shelf_groups(
-        cells_on_edge=cells_on_edge,
-        floating=floating,
-        grounded=land_ice & film,
-    )
-    ice_shelf_group = xr.DataArray(group.astype(np.int32), dims=('nCells',))
+    group = compute_ice_basins(cells_on_edge=cells_on_edge, floating=floating)
+    ice_basin_id = xr.DataArray(group.astype(np.int32), dims=('nCells',))
 
     depth = np.zeros(ssh.sizes['nCells'])
     if top_level == 'front_draft':
@@ -152,18 +148,18 @@ def compute_ice_shelf_top_depth(
         )
 
     top_depth = xr.DataArray(depth, dims=('nCells',))
-    return top_depth, ice_shelf_group
+    return top_depth, ice_basin_id
 
 
-def compute_ice_shelf_groups(cells_on_edge, floating, grounded):
+def compute_ice_basins(cells_on_edge, floating):
     """
-    Number the ice shelves: connected regions of floating cells first, then
-    grounded cells, each joining the shelf that reaches it first.
+    Number the basins of the ice shelves, ``iceBasinId``: each connected
+    region of floating cells starts a basin, and every other cell joins the
+    basin that reaches it first.
 
-    Grounded cells join shelves in rings.  A grounded cell next to cells
-    already in a shelf joins the one with the lowest number among them.
-    Grounded regions that no floating region reaches are shelves of their
-    own.
+    Cells join basins in rings, film and open water alike.  A cell next to
+    cells already in a basin joins the one with the lowest number among
+    them.  Cells that no floating region reaches have no basin.
 
     Parameters
     ----------
@@ -174,36 +170,31 @@ def compute_ice_shelf_groups(cells_on_edge, floating, grounded):
     floating : numpy.ndarray
         A boolean mask of cells under floating ice
 
-    grounded : numpy.ndarray
-        A boolean mask of cells under grounded ice
-
     Returns
     -------
-    group : numpy.ndarray
-        The ice shelf of each cell, numbered from 1, and 0 in cells neither
-        floating nor grounded
+    basin : numpy.ndarray
+        The basin of each cell, numbered from 1, and 0 in cells that no
+        floating region reaches
     """
     both = (cells_on_edge[:, 0] >= 0) & (cells_on_edge[:, 1] >= 0)
     cell_a = cells_on_edge[both, 0]
     cell_b = cells_on_edge[both, 1]
-    group = np.zeros(floating.size, dtype=np.int64)
+    basin = np.zeros(floating.size, dtype=np.int64)
 
-    _label_regions(cell_a, cell_b, floating, group, first=1)
+    _label_regions(cell_a, cell_b, floating, basin, first=1)
 
     unset = np.iinfo(np.int64).max
     while True:
         candidate = np.full(floating.size, unset)
         for src, dst in ((cell_a, cell_b), (cell_b, cell_a)):
-            reach = (group[src] > 0) & grounded[dst] & (group[dst] == 0)
-            np.minimum.at(candidate, dst[reach], group[src[reach]])
+            reach = (basin[src] > 0) & (basin[dst] == 0)
+            np.minimum.at(candidate, dst[reach], basin[src[reach]])
         new = candidate < unset
         if not new.any():
             break
-        group[new] = candidate[new]
+        basin[new] = candidate[new]
 
-    unreached = grounded & (group == 0)
-    _label_regions(cell_a, cell_b, unreached, group, first=group.max() + 1)
-    return group
+    return basin
 
 
 def weighted_percentile(values, weights, percentile):
@@ -655,7 +646,7 @@ def _compute_top_depths(
         _log_top_depths(
             logger=logger,
             column=column,
-            n_shelves=int(np.unique(group[group > 0]).size),
+            n_shelves=int(np.unique(group[floating]).size),
             n_front_shelves=front_groups.size,
             n_front_cells=int(front_cell.sum()),
             n_land_ice=int(land_ice.sum()),
