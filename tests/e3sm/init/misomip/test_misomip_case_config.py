@@ -775,6 +775,18 @@ def test_user_nl_mpaso_ramps_the_land_ice_pressure():
     assert RAMP_OPTION not in _options(text)
 
 
+def test_user_nl_mpaso_writes_the_global_stats_on_startup_once():
+    standalone, defaults = _namelists()
+    startup = 'config_AM_globalStats_write_on_startup'
+    standalone['AM_globalStats'][startup] = '.false.'
+    defaults['AM_globalStats'][startup] = '.false.'
+    text = get_user_nl_mpaso(standalone, defaults, 1e-3)
+    # each job writes the global statistics at the time it starts from,
+    # whatever the standalone run and E3SM's default say
+    lines = [line for line in text.splitlines() if line.startswith(startup)]
+    assert lines == [f'{startup} = {MONITORING_OPTIONS[startup]}']
+
+
 def test_user_nl_mpaso_turns_on_the_daily_means_once():
     standalone, defaults = _namelists()
     custom = 'config_AM_timeSeriesStatsCustom_enable'

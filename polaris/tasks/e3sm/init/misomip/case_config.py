@@ -307,12 +307,15 @@ SNAPSHOT_OCEAN_FIELDS = ['layerThickness']
 SNAPSHOT_INTERVAL = '00-01-00_00:00:00'
 
 #: MPAS-Ocean options of every case that monitor the ocean: the global
-#: statistics, written hourly by the streams edit, the daily maximum of
-#: :py:data:`DAILY_MAX_OCEAN_FIELDS` with the custom time series, checked
-#: every time step, which catches a short burst that daily means smooth
-#: out, and the monthly minimum of :py:data:`MONTHLY_MIN_OCEAN_FIELDS`
+#: statistics, written hourly by the streams edit and also when each job
+#: starts, because the job before it stops without writing that time, the
+#: daily maximum of :py:data:`DAILY_MAX_OCEAN_FIELDS` with the custom time
+#: series, checked every time step, which catches a short burst that daily
+#: means smooth out, and the monthly minimum of
+#: :py:data:`MONTHLY_MIN_OCEAN_FIELDS`
 MONITORING_OPTIONS = {
     'config_AM_globalStats_enable': '.true.',
+    'config_AM_globalStats_write_on_startup': '.true.',
     'config_AM_timeSeriesStatsCustom_enable': '.true.',
     'config_AM_timeSeriesStatsCustom_operation': "'max'",
     'config_AM_timeSeriesStatsCustom_compute_interval': "'dt'",
