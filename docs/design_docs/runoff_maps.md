@@ -105,7 +105,14 @@ of 58°.
 
 ## Open Questions
 
-None at present.
+**Is smoothing worth its cost, and with how many steps?** Smoothing
+softens the abrupt edge that the fill leaves at the limit. On u01, with a
+50 km minimum footprint, 4 steps nearly double the map, from 9.8e7 to
+1.8e8 entries. In the prototype they lower v4arc's highest capped-snow
+rate from 31 to 22 m/yr and barely change the wet-glacier hot spots.
+Whether a smoother edge matters to the ocean and sea ice can only be
+judged in coupled runs, which have not started. Until then, the number of
+steps in the config is a placeholder, and 0 turns smoothing off.
 
 ## Requirements
 
@@ -233,14 +240,16 @@ Contributors: Xylar Asay-Davis, Claude
    capacity as it still needs. A source stops once its whole catchment is
    placed. The cells a source claims are its footprint.
 3. **Smoothing.** The fill leaves concentration at the limit up to an
-   abrupt edge. Take $k$ explicit diffusion steps on the ocean graph,
+   abrupt edge. The map may then take $k$ explicit diffusion steps on the
+   ocean graph,
    $$
    A_i c_i' = A_i c_i + \sum_j w_{ij} (c_j - c_i), \qquad
    w_{ij} = w_{ji} = \beta \frac{\min(A_i, A_j)}{n_{max}},
    $$
    where $c$ is the concentration factor, $n_{max}$ is the most edges any
    cell has and $\beta \le 1$. The steps act only on edges within the
-   footprints, widened by $k$ cells.
+   footprints, widened by $k$ cells. With $k = 0$, the map is the fill
+   alone.
 
 The weights depend only on the reference runoff, so the final map is still
 linear in the runoff the model produces.
@@ -414,8 +423,8 @@ The fill gives a sparse matrix from entry cells to ocean cells, and the
 entry step one from land cells to entry cells. The smoothing steps are a
 sparse ocean-to-ocean matrix $D$, and the map is $D^k$ times the fill
 times the entry matrix. Before the fill, a search bounded at $r_{min}$
-from each glaciated entry cell gives $A_e^{min}$. The step logs the map's number of entries and the
-final maximum.
+from each glaciated entry cell gives $A_e^{min}$. The step logs the
+map's number of entries and the final maximum.
 
 A `[snow_capping_runoff_map]` config section holds the options:
 
@@ -427,6 +436,9 @@ smoothing_steps = 4
 iceberg_removal_latitude = -57.
 mosart_parameter_file =
 ```
+
+`smoothing_steps` is a placeholder until coupled runs show whether
+smoothing is needed.
 
 ### Implementation: Polaris builds the map for each unified mesh.
 
