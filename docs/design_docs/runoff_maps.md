@@ -34,8 +34,9 @@ runoff and built sea ice 22 m thick, and the hemisphere's thickest ice,
 39 m, is in Southeast Alaska next to an ice-runoff hot spot.
 
 The new map spreads snow-capping runoff through the ocean only as far as
-needed to keep its concentration under a limit. The step is written in
-Python and runs in the
+needed to keep its concentration under a limit. It follows MOSART's
+routing when the mesh's MOSART parameter file is given. The step is
+written in Python and runs in the
 [component-inputs workflow](e3sm_init_component_inputs.md).
 
 River runoff keeps its current map. Nothing in the coupled runs so far
@@ -152,8 +153,9 @@ Date last modified: 2026/12/07
 Contributors: Xylar Asay-Davis, Claude
 
 Polaris builds the snow-capping map from the mesh and datasets in the
-Polaris database, with no input from ELM or MOSART, so a new mesh gets it
-from the same workflow as its other component inputs.
+Polaris database, with no input from ELM, so a new mesh gets it from the
+same workflow as its other component inputs. MOSART's parameter file is
+an optional input, until Polaris can compute the same routing itself.
 
 ### Requirement: Concentration is reported.
 
@@ -190,7 +192,7 @@ $\sum_b S_{ba} A_b = A_a$ for every runoff cell, so the map conserves.
 
 ### Algorithm Design: Runoff stays in the ocean it can reach.
 
-Date last modified: 2026/11/30
+Date last modified: 2026/12/07
 
 Contributors: Xylar Asay-Davis, Claude
 
@@ -198,7 +200,7 @@ Contributors: Xylar Asay-Davis, Claude
    ocean cell, by great-circle distance.
 2. **Ocean distance.** Distances from the entry cell are shortest paths
    through ocean cell centers, with `dcEdge` as the length of each step.
-   Spreading uses only these distances.
+   Spreading moves runoff only along this graph.
 
 > **Rationale.** Ocean distance makes runoff spread along the coast and
 > leave an inlet through its mouth. Straight-line distance can reach ocean
@@ -212,23 +214,30 @@ Date last modified: 2026/12/07
 Contributors: Xylar Asay-Davis, Claude
 
 1. **Catchment.** The reference runoff is a uniform rate over glaciated
-   land. Each land cell is its own outlet, as MOSART treats Antarctica, so
-   the entry step alone gives each entry cell $e$ a catchment $C_e$: the
-   glaciated land area nearest to it.
-2. **Footprint.** If $C_e \le c_{max} A_e$, the runoff stays in $e$.
-   Otherwise, weight each ocean cell $b$ by
-   $A_b \exp(-d_b^2 / 2\sigma_e^2)$, where $d_b$ is the ocean distance from
-   $e$, truncated at $3\sigma_e$. The concentration peaks at $e$, at
-   $C_e / A_{eff}(\sigma_e)$, where the effective area is
-   $A_{eff}(\sigma) = \sum_b A_b \exp(-d_b^2 / 2\sigma^2)$. Choose
-   $\sigma_e$ so that $A_{eff}(\sigma_e) = C_e / c_{max}$, and no smaller
-   than a minimum radius $r_{min}$.
-3. **Overlap.** Footprints of neighbouring entry cells can overlap, and
-   their sum can exceed $c_{max}$. Each source whose footprint holds a cell
-   over the limit has its target effective area enlarged by the largest
-   ratio of concentration to $c_{max}$ in its footprint, and is resized.
-   Repeat until no cell is over the limit, up to a maximum number of
-   iterations.
+   land, routed to outlets as MOSART routes ice runoff. Given the mesh's
+   MOSART parameter file, each land cell drains along MOSART's `dnID` to
+   its basin's outlet. Without it, each land cell south of 60°S is its own
+   outlet, as in MOSART, and elsewhere each cell drains down the land
+   mesh's surface elevation, with pits filled, to a coastal outlet. The
+   entry step then gives each entry cell $e$ a catchment $C_e$: the
+   glaciated land area whose outlets enter at $e$.
+2. **Fill.** Each ocean cell $b$ can hold catchment up to
+   $c_{max} A_b$. All entry cells grow at once through the ocean: a single
+   search visits each source's cells in order of ocean distance from its
+   entry cell, nearest first across all sources, and the source claims as
+   much of each cell's remaining capacity as it still needs. A source stops
+   once its whole catchment is placed, so a catchment of at most
+   $c_{max} A_e$ stays in its entry cell. The cells a source claims are
+   its footprint.
+3. **Smoothing.** The fill leaves concentration at the limit up to an
+   abrupt edge. Take $k$ explicit diffusion steps on the ocean graph,
+   $$
+   A_i c_i' = A_i c_i + \sum_j w_{ij} (c_j - c_i), \qquad
+   w_{ij} = w_{ji} = \beta \frac{\min(A_i, A_j)}{n_{max}},
+   $$
+   where $c$ is the concentration factor, $n_{max}$ is the most edges any
+   cell has and $\beta \le 1$. The steps act only on edges within the
+   footprints of sources that spread, widened by $k$ cells.
 
 The weights depend only on the reference runoff, so the final map is still
 linear in the runoff the model produces.
@@ -238,21 +247,29 @@ linear in the runoff the model produces.
 > about 11. A fixed radius still gives a one-cell catchment the same
 > footprint as a 620,000 km² one, so it over-spreads small catchments or
 > under-spreads large ones. A footprint sized by the catchment avoids both.
-> With $c_{max} = 20$, the Ross inlet's catchment needs an effective area
-> of about 31,000 km². On a straight coast that is a Gaussian with
-> $\sigma$ of about 100 km, reaching 300 km. A 100 km² catchment needs no
-> spreading at all.
+> With $c_{max} = 20$, the Ross inlet's catchment needs about 31,000 km²
+> of ocean. A 100 km² catchment needs no spreading at all.
 >
-> A footprint with equal weights would hit the limit exactly but end
-> abruptly. The Gaussian costs reach, not compute time: its width comes
-> from a short bisection over distances already computed. Along the
-> Antarctic coast, neighbouring wedges overlap, so their footprints add
-> up to several times the limit. Moving the excess outward one cell at a
-> time would take hundreds of sweeps there. Resizing whole footprints
-> should take a few iterations. Diffusing the nearest-neighbour field on
-> the ocean graph would respect land barriers without distances, but the
-> map would be a product of hundreds of sparse steps, which costs far
-> more.
+> The fill spreads each catchment only as far as the limit requires, and
+> no cell can go over it, so it needs no iteration. Footprint size matters
+> beyond the limit: every land cell's column of the map holds its entry
+> cell's whole footprint, so large footprints make a large map. Gaussian
+> footprints sized one source at a time failed on u01. Antarctica's entry
+> cells form a nearly continuous line along the coast, so each Gaussian
+> overlapped its neighbours along the coast as much as it spread offshore,
+> and enlarging them lowered the coastal concentration only as the square
+> root of their area. After 20 rounds of resizing, $\sigma$ reached
+> 986 km, the maximum factor was still 21 and the map had 8.0e9 entries,
+> against 6.8e7 in today's. At the limit, Antarctica's runoff needs about
+> 700,000 km² of ocean, a band about 40 km wide along its coast.
+>
+> Each smoothing step conserves runoff exactly, because the exchange terms
+> cancel in pairs. Since $\sum_j w_{ij} \le A_i$, each new value is a
+> weighted average of a cell's old value and its neighbours', so no cell
+> rises above $c_{max}$. Weights scaled by cell area smooth the same
+> number of cells per step at any resolution. Restricting the steps to the
+> spreading footprints keeps runoff that fits in its entry cell there, so
+> most of the map's columns keep a single entry.
 >
 > Antarctic surface mass balance is about 2,100 Gt/yr over about 14
 > million km², or 0.15 m/yr of water. Nearly all of it leaves ELM as
@@ -272,12 +289,25 @@ linear in the runoff the model produces.
 > it places calving where glaciers reach the sea, not across the land that
 > drains to each entry cell in E3SM.
 >
-> MOSART's parameter file, like ELM's surface data, is made after the mesh
-> and outside Polaris, so the map cannot wait for it. Without MOSART's
-> routing, footprints are exact for Antarctica, but at Greenland's largest
-> outlets they are sized for less than the basin MOSART sends there. If
-> that gap proves large, Polaris could route along its own surface
-> elevation.
+> The reference has to be routed the way MOSART routes it. On u01, an
+> unrouted reference left each of Greenland's outlets in one ocean cell,
+> and MOSART's routing then put a factor of 3,886 at Jakobshavn, against
+> 133 on today's map. Routing down the surface elevation Polaris remaps
+> to the mesh is no substitute: it sends only 19% of Greenland's glaciated
+> area to the same entry cell as MOSART does, and with MOSART's routing its
+> map reaches a factor of 1,749 in Greenland. MOSART's parameter file is
+> made after the mesh and outside Polaris, so for now a new mesh's inputs
+> take three steps: Polaris, then the MOSART file, then this map.
+>
+> That should be temporary. u01's MOSART file matches the output of
+> HexWatershed's MOSART converter, which takes `dnID` from HexWatershed's
+> flow directions alone: the mesh's elevation, with HydroRIVERS lines
+> burned in and depressions filled. Only channel width and depth use
+> runoff data, and the map needs neither. `hexwatershed` and `pyflowline`
+> are on conda-forge, and Polaris's `river_simplify` is already a port from
+> the same tools. Polaris could compute the routing itself, for this map
+> and for MOSART's parameter file alike, making the workflow one step.
+> That work is outside this design.
 
 ### Algorithm Design: The map has no effect where data icebergs replace ice runoff.
 
@@ -285,8 +315,8 @@ Date last modified: 2026/12/07
 
 Contributors: Xylar Asay-Davis, Claude
 
-Ocean distances are computed on a graph with no edges across 57°S, so
-each footprint stays on the same side of 57°S as its entry cell. South of
+The ocean graph that the fill and smoothing use has no edges across
+57°S, so runoff stays on the same side of 57°S as its entry cell. South of
 57°S, MPAS-Ocean removes ice runoff when data icebergs are on.
 
 > **Rationale.** Antarctic runoff enters the ocean south of 57°S and stays
@@ -307,6 +337,7 @@ The inputs are:
 - the culled ocean mesh: cell centers, areas, `cellsOnCell` and `dcEdge`;
 - the runoff grid: the SCRIP file of the culled land mesh, which is the
   runoff grid on unified meshes;
+- optionally, the mesh's MOSART parameter file, for its `dnID`;
 - the glacier fraction on the land mesh, remapped conservatively from
   `mksrf_glacier_3x3min_simyr2000.c120926.nc`, the 3-arcminute dataset
   that ELM's `PCT_GLACIER` comes from.
@@ -343,16 +374,20 @@ Date last modified: 2026/12/07
 
 Contributors: Xylar Asay-Davis, Claude
 
+- With a MOSART parameter file, the step matches MOSART's cells to land
+  cells by their centers with a `cKDTree`, and fails if any match is not
+  exact, then follows `dnID` from each cell to its outlet.
+- Without one, routing uses a priority-flood search from the coastal land
+  cells, which fills pits and gives each cell the neighbour it drains to
+  in one pass. Surface elevation comes from the topography that Polaris
+  already remaps to the base mesh.
 - Entry cells come from a `scipy.spatial.cKDTree` of coastal ocean cells in
   Cartesian coordinates. Andrew Nolan's ESMF-based nearest-neighbour script
   ([E3SM-Project/E3SM-init#3](https://github.com/E3SM-Project/E3SM-init/pull/3))
   does the same step and may be ported instead.
-- Ocean distances come from `scipy.sparse.csgraph.dijkstra`, run once for
-  each entry cell that needs spreading, on the ocean cells within a
-  great-circle ball around it found with the `cKDTree`. Ocean distance is
-  never shorter than great-circle distance, so the ball holds every cell
-  the footprint can reach. One small call per source avoids the dense
-  sources-by-cells array that a single call with many sources returns.
+- Ocean distances come from one multi-source Dijkstra search with a
+  single heap, which runs the fill as it goes. A source leaves the search
+  once its catchment is placed, so no sources-by-cells array is formed.
 
 ### Implementation: Runoff concentration is bounded.
 
@@ -360,19 +395,20 @@ Date last modified: 2026/12/07
 
 Contributors: Xylar Asay-Davis, Claude
 
-Each $\sigma_e$ comes from bisection on $A_{eff}$ over the source's
-Dijkstra distances. Resizing recomputes only the sources it enlarges, and
-reuses their distances while the larger footprint still fits in the ball.
-The step logs the number of iterations and the final maximum.
+The fill gives a sparse matrix from entry cells to ocean cells, and the
+entry step one from land cells to entry cells. The smoothing steps are a
+sparse ocean-to-ocean matrix $D$, and the map is $D^k$ times the fill
+times the entry matrix. The step logs the map's number of entries and the
+final maximum.
 
 A `[snow_capping_runoff_map]` config section holds the options:
 
 ```cfg
 [snow_capping_runoff_map]
 max_concentration = 20.
-min_radius_km = 0.
-max_resize_iterations = 20
+smoothing_steps = 4
 iceberg_removal_latitude = -57.
+mosart_parameter_file =
 ```
 
 ### Implementation: Polaris builds the map for each unified mesh.
@@ -429,15 +465,17 @@ Date last modified: 2026/12/07
 Contributors: Xylar Asay-Davis, Claude
 
 - A unit test checks that a one-cell catchment stays in its entry cell,
-  that a large one stays under the limit, and that overlapping footprints
-  of neighbouring large catchments end under the limit.
-- On u01, the maximum concentration factor stays under the limit, against
-  881 in the Ross inlet, 1,016 at the worst hot spot in Antarctica and 153
-  in Greenland today. The step's run time and iteration count are
-  reported.
-- On u01, applying MOSART's routing from u01's parameter file to the
-  reference shows how far Greenland's outlets go over the limit without
-  routing.
+  that a large one stays under the limit, that neighbouring large
+  catchments together stay under it, and that smoothing keeps it.
+- On u01, built from u01's MOSART parameter file, the maximum
+  concentration factor stays under the limit, against 881 in the Ross
+  inlet, 1,016 at the worst hot spot in Antarctica and 153 in Greenland
+  today. The step's run time and the map's number of entries are
+  reported; the entries should stay near the 6.8e7 of today's map.
+- On u01, built without the MOSART file, the test reports where Polaris's
+  routing sends Greenland's glaciated land to different entry cells from
+  MOSART's. This measures how close Polaris is to computing the routing
+  itself.
 
 ### Testing and Validation: The map has no effect where data icebergs replace ice runoff.
 
