@@ -1915,18 +1915,17 @@ mode, the ocean's melt is not limited.
 IceOcean1r takes the fix at a job boundary once it is tested, and its
 analysis marks the year. The other stage E runs need no change.
 
-Follow-up: melt that no neighbor can cover needs a non-local remedy, in a
-separate design for realistic runs. MISOMIP does not take it: the stage E
-runs keep repayment from neighbors and report what is carried. In
-IceOcean1r, a thin tongue at the calving front
-vanished within two days, most likely calved, and left a cell and all its
-neighbors without ice. About $10^5$ kg of melt has been carried there ever
-since. Calving can remove many cells at once, so repayment from neighbors
-will not always be enough. The remedy is to spread such melt over the
-floating cells of a predefined ice-sheet basin. Realistic meshes need a
-mask of potentially contiguous ice-sheet basins anyway, to give each basin
-a common calving-front depth in vertical layers, and the same mask can
-serve here.
+Melt that no neighbor can cover stays with its cell. IceOcean1r keeps
+repayment from neighbors and records what can never be repaid: in years 84
+and 99, calving at the front left a cell and all its neighbors without ice,
+and about $1.9 \times 10^5$ kg is carried in the two cells, a few parts per
+billion of a year's melt. IceOcean1ra instead spreads such melt over the
+floating ice of its labeled basin, the whole domain in MISOMIP, and starts
+once that scheme is tested. Calving can remove many cells at once, so
+repayment from neighbors will not always be enough. Realistic meshes need
+a mask of potentially contiguous ice-sheet basins anyway, to give each
+basin a common calving-front depth in vertical layers, and the same mask
+can label the basins here.
 
 ```{admonition} Rationale
 In IceOcean1r, MALI dropped the melt it could not apply: 0.2–0.35 Gt/yr
