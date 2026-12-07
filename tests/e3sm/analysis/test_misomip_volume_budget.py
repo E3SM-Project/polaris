@@ -72,6 +72,22 @@ def test_a_day_s_volume_change_needs_the_volume_at_both_its_ends():
     np.testing.assert_allclose(ds.dayStart, [0.0, 1.0])
     np.testing.assert_allclose(ds.dayEnd, [1.0, 2.0])
     np.testing.assert_allclose(ds.volumeChange, [np.nan, 3.0e7])
+    np.testing.assert_array_equal(ds.volumeEndsFromSnapshots, [0, 0])
+
+
+def test_a_snapshot_gives_the_volume_where_the_statistics_have_none():
+    """The snapshot at the start of a segment fills in the volume the
+    statistics lack there, and never replaces a volume they have"""
+    ds = compute_daily_volume_budget(
+        _means(STARTS, ENDS),
+        _stats(ENDS, [5.0e12, 5.0e12 + 3.0e7]),
+        _mesh(),
+        REF_DENSITY,
+        snapshot_days=np.array([0.0, 1.0]),
+        snapshot_volumes=np.array([5.0e12 - 2.0e7, 1.0]),
+    )
+    np.testing.assert_allclose(ds.volumeChange, [2.0e7, 3.0e7])
+    np.testing.assert_array_equal(ds.volumeEndsFromSnapshots, [1, 0])
 
 
 def test_melt_is_a_volume_at_the_reference_density():

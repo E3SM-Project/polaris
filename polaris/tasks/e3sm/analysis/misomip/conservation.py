@@ -595,6 +595,7 @@ class OceanVolumeBudget(ProductStep):
     def _plot_summed_months(self, ds, terms, valid, stem, title, names):
         """Plot monthly terms summed from the start over the valid months"""
         time = days_to_model_year(ds.monthEnd.values)
+        title = _with_left_out(title, valid, 'months')
         total = [
             Series(
                 time[valid],
@@ -662,6 +663,20 @@ class OceanVolumeBudget(ProductStep):
             self.logger.info('No day has the volume at both of its ends.')
             return
         valid = has_change & np.isfinite(frazil) & np.isfinite(rest)
+        if 'volumeEndsFromSnapshots' in ds:
+            filled = np.count_nonzero(ds.volumeEndsFromSnapshots.values > 0)
+            if filled:
+                self.logger.info(
+                    f'{filled} days have the volume at an end from a '
+                    f'snapshot of layer thickness, where the global '
+                    f'statistics have none, as at the start of a segment.'
+                )
+        no_change = np.count_nonzero(~has_change)
+        if no_change:
+            self.logger.info(
+                f'{no_change} days have no volume at an end and are left '
+                f'out of the sums.'
+            )
         without = np.count_nonzero(has_change & ~np.isfinite(frazil))
         if without:
             self.logger.info(
@@ -784,7 +799,7 @@ class OceanVolumeBudget(ProductStep):
         self._plot(
             total,
             f'{stem}_total',
-            f'{title}, summed from the start',
+            _with_left_out(f'{title}, summed from the start', valid, 'days'),
             'volume (km$^3$)',
             ds,
             names,
@@ -826,6 +841,15 @@ class OceanVolumeBudget(ProductStep):
 def _all_finite(terms):
     """Whether every term is finite, for each time"""
     return np.all([np.isfinite(values) for _, values, _ in terms], axis=0)
+
+
+def _with_left_out(title, valid, unit):
+    """A sum's title, saying how many of the days or months without every
+    term it leaves out"""
+    left_out = np.count_nonzero(~valid)
+    if left_out == 0:
+        return title
+    return f'{title} ({left_out} of {len(valid)} {unit} left out)'
 
 
 def _frazil_label(ds, change):

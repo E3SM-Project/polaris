@@ -987,6 +987,14 @@ def reduce_year(inputs):
             ds_init,
         )
 
+    snapshot_volumes = None
+    if options['has_monthly_volume']:
+        snapshot_volumes = _snapshot_volumes(
+            ds_init,
+            paths(inputs.snapshots),
+            os.path.join(step_dir, TIDAL_MASK_FILENAME),
+        )
+
     if inputs.daily_means:
         # a file a month, each one chunk, so that the 3D daily means of the
         # first months are not filled out for every day
@@ -1019,15 +1027,19 @@ def reduce_year(inputs):
                     [ds_context, ds_volumes], dim='Time', data_vars='minimal'
                 )
             datasets['daily_volume'] = _daily_volume(
-                ds_init, ds_means, ds_volumes, options, messages
+                ds_init,
+                ds_means,
+                ds_volumes,
+                snapshot_volumes,
+                options,
+                messages,
             ).load()
 
-    if options['has_monthly_volume']:
+    if snapshot_volumes is not None:
         datasets['monthly_volume'] = _monthly_volume(
             ds,
             ds_init,
-            paths(inputs.snapshots),
-            os.path.join(step_dir, TIDAL_MASK_FILENAME),
+            snapshot_volumes,
             options['ref_density'],
             messages,
         )
@@ -1234,10 +1246,13 @@ def _daily_exchange(ds_init, ds, min_floating_fraction, messages):
     )
 
 
-def _daily_volume(ds_init, ds_means, ds_stats, options, messages):
+def _daily_volume(
+    ds_init, ds_means, ds_stats, snapshot_volumes, options, messages
+):
     """
     Compute the ocean's daily volume budget from its daily global
-    statistics and daily means
+    statistics and daily means, with the volumes of the snapshots where the
+    statistics have none
     """
     missing = [
         name
@@ -1254,22 +1269,28 @@ def _daily_volume(ds_init, ds_means, ds_stats, options, messages):
             f"The ocean's global statistics have no {FRAZIL_SUM}, so the "
             f'daily volume budget has no frazil term.'
         )
+    snapshot_days = None
+    snapshot_totals = None
+    if snapshot_volumes is not None:
+        _, snapshot_days, volumes = snapshot_volumes
+        snapshot_totals = volumes.sum(axis=1)
     return compute_daily_volume_budget(
         ds_means,
         ds_stats,
         ds_init,
         options['ref_density'],
         options['tidal_forcing_type'],
+        snapshot_days=snapshot_days,
+        snapshot_volumes=snapshot_totals,
     )
 
 
-def _monthly_volume(
-    ds, ds_init, snapshot_filenames, mask_filename, ref_density, messages
-):
+def _snapshot_volumes(ds_init, snapshot_filenames, mask_filename):
     """
-    Compute the volume budgets of the tidally forced cells and of the cells
-    outside them each month, from the snapshots of layer thickness and the
-    monthly means
+    The cells outside the tidally forced ones, and the days (since
+    0001-01-01) of the initial condition and of each snapshot of layer
+    thickness with the volumes (m3) of those cells and of the forced ones
+    then
     """
     ds_mask = _open_without_time(mask_filename)
     interior = ds_mask.tidalInputMask.values == 0
@@ -1291,6 +1312,16 @@ def _monthly_volume(
                 volumes.append(
                     _region_volumes(ds_one.layerThickness, area, interior)
                 )
+    return interior, np.array(days), np.array(volumes)
+
+
+def _monthly_volume(ds, ds_init, snapshot_volumes, ref_density, messages):
+    """
+    Compute the volume budgets of the tidally forced cells and of the cells
+    outside them each month, from the snapshots of layer thickness and the
+    monthly means
+    """
+    interior, days, volumes = snapshot_volumes
     missing = [
         name
         for name in [
@@ -1306,12 +1337,11 @@ def _monthly_volume(
             f'so the monthly volume budget leaves out the terms that '
             f'need them.'
         )
-    volumes_array = np.array(volumes)
     return compute_monthly_volume_budget(
         ds,
-        np.array(days),
-        volumes_array[:, 0],
-        volumes_array[:, 1],
+        days,
+        volumes[:, 0],
+        volumes[:, 1],
         ds_init,
         interior,
         ref_density,
@@ -2064,6 +2094,8 @@ def compute_daily_volume_budget(
     ds_init,
     ref_density,
     tidal_forcing_type=None,
+    snapshot_days=None,
+    snapshot_volumes=None,
 ):
     """
     Compute the ocean's daily volume budget
@@ -2107,6 +2139,14 @@ def compute_daily_volume_budget(
         The run's ``config_tidal_forcing_type``, if it has tidal forcing.
         The tidal tendency is used only for ``thickness_source``.
 
+    snapshot_days : numpy.ndarray, optional
+        The days (since 0001-01-01) of the initial condition and the
+        snapshots of layer thickness, which give the volume where the
+        statistics have none, as at the start of each segment of a run
+
+    snapshot_volumes : numpy.ndarray, optional
+        The ocean's volume (m3) at each of ``snapshot_days``
+
     Returns
     -------
     ds_volume : xarray.Dataset
@@ -2123,16 +2163,35 @@ def compute_daily_volume_budget(
     seconds = 86400.0 * (day_end - day_start)
 
     # the statistics are instantaneous, so a day's change needs them at
-    # both of its ends; a segment writes none at its start
+    # both of its ends; a segment writes none at its start, where the
+    # snapshot of layer thickness at the start of the month, which gives
+    # the same volume, fills in
     stats_seconds = np.round(86400.0 * xtime_to_days(ds_stats.xtime.values))
     volumes = dict(
         zip(stats_seconds, ds_stats.volumeCellGlobal.values, strict=True)
     )
+    from_snapshots = {}
+    if snapshot_days is not None:
+        from_snapshots = {
+            second: volume
+            for second, volume in zip(
+                np.round(86400.0 * np.asarray(snapshot_days)),
+                snapshot_volumes,
+                strict=True,
+            )
+            if second not in volumes
+        }
 
     def volume_at(days):
-        return np.array(
-            [volumes.get(second, np.nan) for second in np.round(86400 * days)]
+        seconds = np.round(86400 * days)
+        values = np.array(
+            [
+                volumes.get(second, from_snapshots.get(second, np.nan))
+                for second in seconds
+            ]
         )
+        snapshot = np.array([second in from_snapshots for second in seconds])
+        return values, snapshot
 
     ds_volume = xr.Dataset()
     ds_volume.attrs['tidal_forcing_type'] = tidal_forcing_type or 'none'
@@ -2143,12 +2202,21 @@ def compute_daily_volume_budget(
             long_name=f'{name[3:].lower()} of the day',
             units='days since 0001-01-01',
         )
-    ds_volume['volumeChange'] = (
-        'Time',
-        volume_at(day_end) - volume_at(day_start),
-    )
+    end_volume, end_snapshot = volume_at(day_end)
+    start_volume, start_snapshot = volume_at(day_start)
+    ds_volume['volumeChange'] = ('Time', end_volume - start_volume)
     ds_volume.volumeChange.attrs = dict(
         long_name="change in the ocean's volume", units='m3'
+    )
+    ds_volume['volumeEndsFromSnapshots'] = (
+        'Time',
+        end_snapshot.astype(np.int8) + start_snapshot.astype(np.int8),
+    )
+    ds_volume.volumeEndsFromSnapshots.attrs = dict(
+        long_name=(
+            "how many of the day's ends have the volume from a snapshot of "
+            'layer thickness, not the global statistics'
+        )
     )
 
     area = ds_init.areaCell
