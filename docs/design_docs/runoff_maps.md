@@ -99,20 +99,11 @@ of 58°.
 
 ## Open Questions
 
-1. What concentration limit suits snow-capping runoff? With an observed
-   reference runoff (question 3), the limit could instead be in physical
-   units: a maximum latent cooling (W/m²). In the v4arc run, ice runoff
-   cooled the Ross embayment by 630 W/m² on average. Nine of the ten
-   strongest hot spots of latent cooling were Antarctic; the tenth, at
-   354 W/m², was in Sermilik Fjord.
-2. Until unified meshes have data icebergs, should Antarctic runoff follow
+1. Until unified meshes have data icebergs, should Antarctic runoff follow
    an iceberg-melt climatology within its footprint? E3SM v3 used the
    Merino et al. (2016) climatology with data icebergs. Polaris has no such
    climatology for unified meshes yet.
-3. What reference runoff sets each source's footprint: a uniform rate, an
-   observed climatology such as the 0.25° JRA55-do runoff that G cases use,
-   or a climatology from a previous run? The map stays linear either way.
-4. Should the step also map JRA55-do ice runoff for G cases? u01 has a
+2. Should the step also map JRA55-do ice runoff for G cases? u01 has a
    JRA025 map built the same way as its runoff-model map.
 
 ## Requirements
@@ -217,12 +208,12 @@ Contributors: Xylar Asay-Davis, Claude
 
 ### Algorithm Design: Runoff concentration is bounded.
 
-Date last modified: 2026/12/02
+Date last modified: 2026/12/07
 
 Contributors: Xylar Asay-Davis, Claude
 
-1. **Catchment.** Apply the entry step to the reference runoff. Each entry
-   cell $e$ receives a catchment $C_e$, in units of land area.
+1. **Catchment.** Apply the entry step to a uniform reference runoff.
+   Each entry cell $e$ receives a catchment $C_e$, in units of land area.
 2. **Footprint.** Grow the set of ocean cells closest to $e$ by ocean
    distance until its area reaches $C_e / c_{max}$. Never stop before a
    minimum radius $r_{min}$. Weight cells in the footprint by a Gaussian in
@@ -232,7 +223,7 @@ Contributors: Xylar Asay-Davis, Claude
    to its neighbours, in proportion to their area, until no cell is over
    the limit.
 4. **Climatology.** Antarctic runoff may instead follow an iceberg-melt
-   climatology within its footprint (open question 2).
+   climatology within its footprint (open question 1).
 
 The weights depend only on the reference runoff, so the final map is still
 linear in the runoff the model produces.
@@ -245,15 +236,27 @@ linear in the runoff the model produces.
 > With $c_{max} = 20$, the Ross inlet's catchment needs about 31,000 km² of
 > ocean: a half-disc of about 140 km radius on a straight coast. A 100 km²
 > catchment needs no spreading at all.
+>
+> In the v4arc run, the Ross inlet received 60 m/yr at a factor of 419,
+> so Antarctic snow-capping runoff averages about 0.14 m/yr. A factor of
+> 20 then means about 3 m/yr, or about 30 W/m² of latent cooling. That is
+> well under the 136 to 354 W/m² at the Northern Hemisphere hot spots that
+> built thick sea ice, and within the range of E3SM v3's maps (11 to 30).
+>
+> A uniform reference needs no data. It over-spreads catchments that reach
+> into a dry interior and under-spreads wet coastal ones. If that matters,
+> an observed climatology such as the 0.25° JRA55-do runoff that G cases
+> use can replace it, and the map stays linear either way.
 
 ### Algorithm Design: The map has no effect where data icebergs replace ice runoff.
 
-Date last modified: 2026/12/02
+Date last modified: 2026/12/07
 
 Contributors: Xylar Asay-Davis, Claude
 
-Each footprint stays on the same side of 57°S as its entry cell. South of
-57°S, MPAS-Ocean removes ice runoff when data icebergs are on.
+Each footprint stays on the same side of 57°S as its entry cell, and the
+excess pass never moves runoff across 57°S. South of 57°S, MPAS-Ocean
+removes ice runoff when data icebergs are on.
 
 > **Rationale.** Antarctic runoff enters the ocean south of 57°S and stays
 > there, so the ocean removes all of it, and conservation keeps the
@@ -316,7 +319,7 @@ Contributors: Xylar Asay-Davis, Claude
 
 ### Implementation: Runoff concentration is bounded.
 
-Date last modified: 2026/12/02
+Date last modified: 2026/12/07
 
 Contributors: Xylar Asay-Davis, Claude
 
@@ -327,7 +330,7 @@ A `[snow_capping_runoff_map]` config section holds the options:
 
 ```cfg
 [snow_capping_runoff_map]
-max_concentration = ...
+max_concentration = 20.
 min_radius_km = ...
 iceberg_removal_latitude = -57.
 reference_runoff = uniform
