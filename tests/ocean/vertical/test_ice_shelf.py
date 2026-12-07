@@ -15,7 +15,7 @@ from polaris.config import PolarisConfigParser
 from polaris.constants import get_constant
 from polaris.ocean.vertical import init_vertical_coord
 from polaris.ocean.vertical.ice_shelf import (
-    compute_ice_shelf_groups,
+    compute_ice_basins,
     compute_ice_shelf_top_depth,
     weighted_percentile,
 )
@@ -27,24 +27,22 @@ FILM = 0.05
 FILM_COLUMN = 3 * FILM
 
 
-def test_groups_join_grounded_cells_to_the_first_shelf_to_reach_them():
+def test_basins_join_cells_to_the_first_shelf_to_reach_them():
     """
-    Floating cells 0-1 and 5-6 are two shelves.  Grounded cells 2-4 between
-    them join the one that reaches them first, and 3, reached by both at
-    once, the lower.  Grounded cells 8-9, which neither reaches, are a shelf
-    of their own, and open-water cell 7 is in none.
+    Floating cells 0-1 and 5-6 are two shelves, each starting a basin.  Film
+    cells 2-4 between them join the basin that reaches them first, and 3,
+    reached by both at once, the lower.  Open-water cell 7 joins the basin
+    next to it.  Film cells 8-9, which neither shelf reaches, have no basin.
     """
     cells_on_edge = np.array(
         [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [8, 9]]
     )
     floating = np.zeros(10, dtype=bool)
     floating[[0, 1, 5, 6]] = True
-    grounded = np.zeros(10, dtype=bool)
-    grounded[[2, 3, 4, 8, 9]] = True
 
-    group = compute_ice_shelf_groups(cells_on_edge, floating, grounded)
+    basin = compute_ice_basins(cells_on_edge, floating)
 
-    assert group.tolist() == [1, 1, 1, 1, 2, 2, 2, 0, 3, 3]
+    assert basin.tolist() == [1, 1, 1, 1, 2, 2, 2, 2, 0, 0]
 
 
 def test_weighted_percentile_is_the_value_reaching_the_weight():
@@ -65,7 +63,7 @@ def test_surface_keeps_every_column_at_the_surface():
     )
 
     assert top_depth.values.tolist() == [0.0, 0.0, 0.0, 0.0]
-    assert group.values.tolist() == [0, 1, 1, 1]
+    assert group.values.tolist() == [1, 1, 1, 1]
 
 
 @pytest.mark.parametrize(
@@ -162,7 +160,7 @@ def test_film_cells_start_at_the_surface():
     )
 
     np.testing.assert_allclose(top_depth.values, [0.0, 250.0, 250.0, 0.0])
-    assert group.values.tolist() == [0, 1, 1, 1]
+    assert group.values.tolist() == [1, 1, 1, 1]
 
 
 def test_a_steep_edge_gets_the_shallowest_deeper_top_depth():

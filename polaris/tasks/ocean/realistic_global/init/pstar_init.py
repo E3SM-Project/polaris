@@ -448,7 +448,7 @@ class RealisticPStarInitStep(PStarInitStep):
         )
         top_depth = None
         if land_ice_mask is not None:
-            top_depth, ice_shelf_group = compute_ice_shelf_top_depth(
+            top_depth, ice_basin_id = compute_ice_shelf_top_depth(
                 config=self.config,
                 ds_mesh=ds_mesh,
                 ssh=ssh,
@@ -458,7 +458,7 @@ class RealisticPStarInitStep(PStarInitStep):
                 thin_film_layer_thickness=thin_film_layer_thickness,
                 logger=self.logger,
             )
-            self._thin_film['iceShelfGroup'] = ice_shelf_group
+            self._thin_film['iceBasinId'] = ice_basin_id
         return self.run_pstar_init(
             ds_mesh,
             geom_z_bot,
@@ -791,8 +791,8 @@ def add_land_ice_fields(ds_out, ds_topo, land_ice_pressure, thin_film):
         The full pressure (Pa) of the land ice, before MPAS-Ocean caps it
 
     thin_film : xarray.Dataset
-        ``thinFilmMask`` from the last p-star solve, and ``iceShelfGroup`` if
-        columns under ice shelves start below the top reference level
+        ``thinFilmMask`` from the last p-star solve, and ``iceBasinId`` if
+        the land-ice mask was given
 
     Returns
     -------
@@ -821,8 +821,8 @@ def add_land_ice_fields(ds_out, ds_topo, land_ice_pressure, thin_film):
         'landIceDraft': (ssh, 'm'),
         'thinFilmMask': (thin_film.thinFilmMask, None),
     }
-    if 'iceShelfGroup' in thin_film:
-        fields['iceShelfGroup'] = (thin_film.iceShelfGroup, None)
+    if 'iceBasinId' in thin_film:
+        fields['iceBasinId'] = (thin_film.iceBasinId, None)
     long_names = {
         'landIceMask': 'cells covered by land ice (1) or not (0)',
         'landIceFloatingMask': 'cells covered by floating land ice (1) or '
@@ -834,8 +834,8 @@ def add_land_ice_fields(ds_out, ds_topo, land_ice_pressure, thin_film):
         'landIceDraft': 'elevation of the base of the land ice',
         'thinFilmMask': 'cells holding a thin film under land ice (1) or '
         'not (0)',
-        'iceShelfGroup': 'the ice shelf of each cell under land ice, '
-        'numbered from 1, or 0',
+        'iceBasinId': 'the ice-shelf basin of each cell, numbered from 1, '
+        'or 0 where no ice shelf reaches',
     }
     for name, (field, units) in fields.items():
         da = xr.DataArray(field.values, dims=('nCells',))
