@@ -492,6 +492,28 @@ def test_iceocean1ra_reads_iceocean1r_s_initial_conditions(tmp_path):
     )
 
 
+def test_iceocean1r_needs_no_months_in_iceocean1ra_s_years(tmp_path):
+    """IceOcean1r supplies only its initial conditions, so a page of
+    IceOcean1ra's later years needs none of IceOcean1r's monthly means"""
+    task = _coupled_task(
+        tmp_path,
+        'iceocean1ra',
+        {
+            'iceocean1r': _coupled_case(tmp_path, 'iceocean1r', []),
+            'iceocean1ra': _coupled_case(tmp_path, 'iceocean1ra', [1]),
+        },
+    )
+    diagnostics = next(
+        step
+        for step in task.steps.values()
+        if step.name.endswith('_e3sm_diagnostics_0001-01_0001-01')
+    )
+    targets = {
+        entry['filename']: entry['target'] for entry in diagnostics.input_data
+    }
+    assert targets['init.nc'] == str(tmp_path / 'iceocean1r_ocean_ic.nc')
+
+
 def test_the_coupled_run_s_mali_is_the_primary_ice_sheet_reference(tmp_path):
     """The standalone run with the coupled run's MALI comes first, as the
     primary reference, and runs with another MALI version follow it."""

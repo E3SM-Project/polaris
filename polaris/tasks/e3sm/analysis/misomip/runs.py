@@ -76,7 +76,8 @@ class ConfiguredRun(NamedTuple):
 
     continues : ConfiguredRun or None
         The run of the same kind that this one continues from, whose initial
-        conditions hold the meshes and MALI's bed, or ``None``
+        conditions hold the meshes and MALI's bed, or ``None``.  It supplies
+        only those, so it has no months.
     """
 
     kind: str
@@ -122,7 +123,7 @@ def runs_section(mesh_name):
     return f'misomip_analysis_{mesh_name}'
 
 
-def get_configured_runs(config, mesh_name, experiment):
+def get_configured_runs(config, mesh_name, experiment, with_months=True):
     """
     Get the runs of an experiment that the config names
 
@@ -137,6 +138,11 @@ def get_configured_runs(config, mesh_name, experiment):
     experiment : str
         The experiment, such as ``ocean0``
 
+    with_months : bool, optional
+        Whether to find the monthly means in the years analyzed.  A run
+        another continues from supplies only its initial conditions, so it
+        needs none in those years.
+
     Returns
     -------
     runs : dict of str to ConfiguredRun
@@ -149,7 +155,7 @@ def get_configured_runs(config, mesh_name, experiment):
     base_runs = dict()
     if experiment in CONTINUES_FROM:
         base_runs = get_configured_runs(
-            config, mesh_name, CONTINUES_FROM[experiment]
+            config, mesh_name, CONTINUES_FROM[experiment], with_months=False
         )
     runs = dict()
     for kind, suffix in RUN_KINDS.items():
@@ -160,9 +166,11 @@ def get_configured_runs(config, mesh_name, experiment):
             run: E3smRun | StandaloneRun = E3smRun(path, 'mpaso')
         else:
             run = StandaloneRun(path)
-        monthly = select_months(
-            run.find_stream_files(MONTHLY_STREAM), start_year, end_year
-        )
+        monthly = []
+        if with_months:
+            monthly = select_months(
+                run.find_stream_files(MONTHLY_STREAM), start_year, end_year
+            )
         continues = None
         if experiment in CONTINUES_FROM:
             base = CONTINUES_FROM[experiment]
@@ -178,7 +186,7 @@ def get_configured_runs(config, mesh_name, experiment):
             path=path,
             run=run,
             monthly=monthly,
-            key=month_range_key(monthly),
+            key=month_range_key(monthly) if monthly else '',
             continues=continues,
         )
     return runs
