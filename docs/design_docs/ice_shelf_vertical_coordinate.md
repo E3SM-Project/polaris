@@ -142,11 +142,12 @@ configured maximum where the column has the levels to meet it.
 The top layer of a column under an ice shelf shall share its level with at
 least two neighboring columns, where the column has such a level.
 
-### Requirement: Each ice shelf is known at init for every possible ocean cell
+### Requirement: Each cell that floating ice can reach has a basin at init
 
-Every cell under land ice, floating or grounded, shall belong to an ice
-shelf at init, so that a cell that becomes ocean later has a shelf whose
-layers it follows.
+Every cell connected to an ice shelf at init shall belong to that shelf's
+basin, so that a cell that comes to lie under floating ice later has a shelf
+whose layers it follows.  A cell that no shelf reaches has no basin, and the
+ocean model shall stop if such a cell ever needs one.
 
 ### Requirement: Ocean tasks with ice-shelf cavities can use the coordinate
 
@@ -301,18 +302,24 @@ visited.
 > - 17 columns have no level with two active edges, and their flow stayed
 >   below 0.17 m/s.
 
-### Algorithm Design: Each ice shelf is known at init for every possible ocean cell
+### Algorithm Design: Each cell that floating ice can reach has a basin at init
 
 Floating cells are under land ice and not a film, and grounded cells are
-films under land ice.  Each connected region of floating cells is a shelf.
-Grounded cells then join shelves in rings: a grounded cell next to a cell
-already in a shelf joins the shelf with the lowest label among those
-neighbors.  Grounded regions that no floating region reaches become shelves
-of their own.
+films under land ice.  Each connected region of floating cells is a shelf,
+and its basin is numbered from 1.  Every other cell then joins a basin in
+rings, film and open water alike: a cell next to cells already in a basin
+joins the one with the lowest number among them.  Cells that no shelf
+reaches, such as a film under grounded ice cut off from every shelf, keep 0,
+no basin.  They do not get basins of their own, since a basin with no
+floating ice at init has no meaningful top depth.  Idealized tasks such as
+ISOMIP+ and MISOMIP have a single basin, numbered 1 in every cell.
 
-The shelves have no history.  A seam between two shelves under grounded ice
-is reached only if the ice collapses a long way.  The shelf of each cell is
-written to the initial state as `iceShelfGroup`, 0 away from land ice.
+The basins have no history.  A seam between two basins is reached only if
+the ice retreats or advances a long way.  The basin of each cell is written
+to the initial state as `iceBasinId`.  MALI uses a field of the same name,
+on its own mesh and by the same rules, to spread melt debt over the floating
+ice of each basin.  Making the labels of the two meshes consistent is left
+to the step that builds the initial conditions of a coupled run.
 
 ### Algorithm Design: Ocean tasks with ice-shelf cavities can use the coordinate
 
@@ -341,7 +348,8 @@ Over the coupling interval that follows, each column's top depth moves
 linearly in time from its old value to its new one, and its resting
 thicknesses follow at each time step.
 
-The shelves are the `iceShelfGroup` of the initial state and never change.
+The basins are the `iceBasinId` of the initial state and never change.  A
+cell with no basin that comes to lie under floating ice stops the model.
 
 ### Algorithm Design: The layers depend only on the current geometry
 
@@ -389,7 +397,7 @@ come from.
 `polaris.ocean.vertical.ice_shelf.compute_ice_shelf_top_depth()` takes the
 config, the mesh, `ssh`, `bottomDepth`, `landIceMask`, the film mask and the
 film's layer thickness, and returns the top depth of each column and
-`iceShelfGroup`.  It builds the reference column of each cell with
+`iceBasinId`.  It builds the reference column of each cell with
 the z-star helpers, including partial bottom cells, to find each cell's
 levels.  The options, in `[vertical_grid]`, are:
 
@@ -435,11 +443,13 @@ levels, given `cellsOnEdge`, which z-star and p-star take from their
 dataset.  It applies to columns whose top depth is below the surface, so
 film cells and open water are unchanged.
 
-### Implementation: Each ice shelf is known at init for every possible ocean cell
+### Implementation: Each cell that floating ice can reach has a basin at init
 
-`compute_ice_shelf_groups()` labels the floating regions with
-`scipy.sparse.csgraph.connected_components()` and grows them into grounded
-cells one ring at a time.
+`compute_ice_basins()` labels the floating regions with
+`scipy.sparse.csgraph.connected_components()` and grows them into every
+other cell one ring at a time.  The fixed-geometry stage gives top depths
+only to floating cells, which are all in basins, so a 0 never needs to be
+caught at init.  Idealized tasks write `iceBasinId = 1` themselves.
 
 ### Implementation: Ocean tasks with ice-shelf cavities can use the coordinate
 
@@ -453,7 +463,7 @@ cells one ring at a time.
 - `realistic_global`: its p-star init step computes the top depths with the
   draft and film mask of each p-star solve, and its cavity options set
   `ice_shelf_top_level = front_draft`.  The initial state writes
-  `iceShelfGroup`.
+  `iceBasinId`.
 - ISOMIP+ and MISOMIP can pass top depths to `init_vertical_coord()` in the
   same way.  They are not changed in the fixed-geometry stage.
 
@@ -464,15 +474,16 @@ work once Omega has ice-shelf cavities.
 
 - The ocean model computes the top depths as
   `compute_ice_shelf_top_depth()` does, after each update of the land-ice
-  fields from the coupler.  It reads `iceShelfGroup` from the initial
-  state, and the `[vertical_grid]` options above become namelist options.
+  fields from the coupler.  It reads `iceBasinId` from the initial state,
+  and stops if a cell with no basin needs a top depth.  The
+  `[vertical_grid]` options above become namelist options.
 - `restingThickness`, `minLevelCell` and the fields derived from them, such
   as the first level of each edge and vertex and the cell and edge masks,
   become time-varying.  They and the top depths at the last two updates go
   in the restart file.
 - Polaris keeps the Python function as the reference.  A Polaris task with
   evolving geometry turns the top depths on in the model's namelist, and
-  its initial state supplies the first top depths and `iceShelfGroup`.
+  its initial state supplies the first top depths and `iceBasinId`.
 
 ### Implementation: The layers depend only on the current geometry
 
@@ -520,10 +531,10 @@ surface are unchanged.  In the so12to30km and qu30km initial states, the
 only top levels left with fewer than two active edges are in columns that
 have no level with two.
 
-### Testing and Validation: Each ice shelf is known at init for every possible ocean cell
+### Testing and Validation: Each cell that floating ice can reach has a basin at init
 
-A unit test with two floating regions, grounded cells reached from each,
-and a grounded region reached from neither.
+A unit test with two floating regions, film and open-water cells reached
+from each, and a film region reached from neither, which keeps 0.
 
 ### Testing and Validation: Ocean tasks with ice-shelf cavities can use the coordinate
 
@@ -572,8 +583,16 @@ depths move and partial top levels merge and split.
 - **Front cells take their own draft, not their shelf's.**  Taking the larger
   of the two walled off open water below the ice by up to 106 m at the 20th
   percentile.
-- **Shelves are fixed at init.**  Labels are not carried from step to step
+- **Basins are fixed at init.**  Labels are not carried from step to step
   or inherited from neighbors at run time.
+- **Cells no shelf reaches have no basin, not one of their own.**  A basin
+  with no floating ice at init would give a cell that later floats a
+  meaningless label.  No run planned soon should grow a shelf there, so an
+  error flags it if one does.
+- **One field, `iceBasinId`, for the ocean and MALI.**  "Basin" because the
+  labels cover film and open water as well as shelves.  MALI's
+  `ismip6shelfMelt_basin` is a different field, the IMBIE drainage basins,
+  which are too coarse to give each shelf its own top depth.
 - **The fixed-geometry stage comes first.**  It needs no MPAS-Ocean changes
   beyond fixes for inactive top levels, and it supports the realistic global
   runs with ice-shelf cavities now.  The evolving-geometry stage needs
