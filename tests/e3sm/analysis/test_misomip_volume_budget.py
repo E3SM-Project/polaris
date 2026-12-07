@@ -74,15 +74,18 @@ def test_a_day_s_volume_change_needs_the_volume_at_both_its_ends():
     np.testing.assert_allclose(ds.volumeChange, [np.nan, 3.0e7])
 
 
-def test_melt_and_frazil_are_volumes_at_the_reference_density():
+def test_melt_is_a_volume_at_the_reference_density():
     ds = compute_daily_volume_budget(
         _means(STARTS, ENDS),
         _stats(ENDS, [0.0, 0.0]),
         _mesh(),
         REF_DENSITY,
     )
-    expected = 86400.0 * AREA * (1.0e-5 - 4 * 1.0e-7) / REF_DENSITY
-    np.testing.assert_allclose(ds.meltAndFrazilVolume, [expected, expected])
+    expected = 86400.0 * AREA * 1.0e-5 / REF_DENSITY
+    np.testing.assert_allclose(ds.meltVolume, [expected, expected])
+    # frazil's freshwater flux is only the frazil under the ice, so it is
+    # never the budget's frazil
+    assert 'frazilVolume' not in ds
 
 
 def test_the_tidal_tendency_of_a_thickness_source_is_its_term():
@@ -191,48 +194,63 @@ def _with_frazil_tendency(ds_means, value, first_day_missing=False):
     return ds_means
 
 
-def test_frazil_s_thickness_tendency_is_its_volume():
-    """The tendency includes open-ocean frazil, which its freshwater flux
-    leaves out"""
+def _stats_with_frazil(rates):
+    """Hourly statistics through the two days, with the volume at the end
+    of each day and frazil's sampled volume rate, a constant each day"""
+    times = []
+    frazil = []
+    for day, rate in enumerate(rates):
+        for hour in range(1, 25):
+            days = day + hour / 24.0
+            whole = int(np.floor(days + 1e-9))
+            hours = int(round(24 * (days - whole)))
+            times.append(f'0001-01-{whole + 1:02d}_{hours:02d}:00:00')
+            frazil.append(rate)
+    ds = _stats(times, np.zeros(len(times)))
+    ds['frazilLayerThicknessTendencySum'] = ('Time', np.array(frazil))
+    return ds
+
+
+def test_frazil_is_the_daily_mean_of_its_sampled_volume_rate():
+    """The global statistic includes open-ocean frazil, which its
+    freshwater flux leaves out"""
     ds = compute_daily_volume_budget(
-        _with_frazil_tendency(_means(STARTS, ENDS), -2.0e-10),
-        _stats(ENDS, [0.0, 0.0]),
+        _means(STARTS, ENDS),
+        _stats_with_frazil([-2.0, -3.0]),
         _mesh(),
         REF_DENSITY,
     )
-    melt = AREA * 1.0e-5 / REF_DENSITY
-    frazil = -2.0e-10 * AREA * 4 * 2
-    expected = 86400.0 * (melt + frazil)
-    np.testing.assert_allclose(ds.meltAndFrazilVolume, [expected, expected])
-    assert ds.meltAndFrazilVolume.frazil == 'thickness tendency'
+    np.testing.assert_allclose(
+        ds.frazilVolume, [-2.0 * 86400.0, -3.0 * 86400.0]
+    )
+    np.testing.assert_array_equal(ds.frazilSamples, [24, 24])
+    assert 'frazilVolumeFromMeans' not in ds
 
 
-def test_frazil_falls_back_to_its_flux_on_days_without_the_tendency():
+def test_a_day_without_samples_has_no_frazil():
+    ds_stats = _stats_with_frazil([-2.0, -3.0])
+    ds_stats = ds_stats.isel(Time=slice(24, None))
+    ds = compute_daily_volume_budget(
+        _means(STARTS, ENDS), ds_stats, _mesh(), REF_DENSITY
+    )
+    assert np.isnan(ds.frazilVolume.values[0])
+    np.testing.assert_array_equal(ds.frazilSamples, [0, 24])
+
+
+def test_the_daily_means_of_the_tendency_are_kept_to_check_the_samples():
     ds = compute_daily_volume_budget(
         _with_frazil_tendency(
             _means(STARTS, ENDS), -2.0e-10, first_day_missing=True
         ),
-        _stats(ENDS, [0.0, 0.0]),
+        _stats_with_frazil([-2.0, -3.0]),
         _mesh(),
         REF_DENSITY,
     )
-    melt = AREA * 1.0e-5 / REF_DENSITY
-    from_flux = 86400.0 * (melt - AREA * 4 * 1.0e-7 / REF_DENSITY)
-    from_tendency = 86400.0 * (melt - 2.0e-10 * AREA * 4 * 2)
+    expected = 86400.0 * -2.0e-10 * AREA * 4 * 2
+    np.testing.assert_allclose(ds.frazilVolumeFromMeans, [np.nan, expected])
     np.testing.assert_allclose(
-        ds.meltAndFrazilVolume, [from_flux, from_tendency]
+        ds.frazilVolume, [-2.0 * 86400.0, -3.0 * 86400.0]
     )
-    assert ds.meltAndFrazilVolume.frazil == 'mixed'
-
-
-def test_without_the_tendency_frazil_comes_from_its_flux():
-    ds = compute_daily_volume_budget(
-        _means(STARTS, ENDS),
-        _stats(ENDS, [0.0, 0.0]),
-        _mesh(),
-        REF_DENSITY,
-    )
-    assert ds.meltAndFrazilVolume.frazil == 'freshwater flux'
 
 
 def _interior_mesh():
@@ -252,13 +270,15 @@ def _interior_mesh():
 
 def _monthly_means():
     """January of year 2, with melt and frazil in every cell, a fill value
-    in an invalid layer, and a thickness flux on every edge"""
+    in an invalid layer, land ice over the first cell and a thickness flux
+    on every edge"""
     ds = xr.Dataset()
     ds['xtime_startMonthly'] = ('Time', np.array(['0002-01-01_00:30:00']))
     ds['landIceFreshwaterFlux'] = (
         ('Time', 'nCells'),
         np.array([[1.0e-5, 2.0e-5, 4.0e-5, 8.0e-5]]),
     )
+    ds['landIceFraction'] = (('Time', 'nCells'), np.array([[1.0, 0, 0, 0]]))
     frazil = np.full((1, 4, 2), -1.0e-9)
     frazil[0, 1, 1] = -1.0e34
     ds['frazilLayerThicknessTendency'] = (
@@ -277,37 +297,64 @@ def _monthly_means():
 JANUARY = 31.0 * 86400.0
 
 
-def test_the_outflow_counts_only_edges_shared_with_the_forced_cells():
+def _monthly_budget(days, interior_volumes, forced_volumes, ds_means=None):
     ds_mesh, interior = _interior_mesh()
-    ds_volume = compute_monthly_volume_budget(
-        _monthly_means(),
-        np.array([365.0, 396.0]),
-        np.array([10.0, 13.0]),
+    if ds_means is None:
+        ds_means = _monthly_means()
+    return compute_monthly_volume_budget(
+        ds_means,
+        np.array(days),
+        np.array(interior_volumes),
+        np.array(forced_volumes),
         ds_mesh,
         interior,
         REF_DENSITY,
     )
+
+
+def test_the_outflow_counts_only_edges_shared_with_the_forced_cells():
+    ds_volume = _monthly_budget([365.0, 396.0], [10.0, 13.0], [5.0, 9.0])
     # out across edge 1 (2 m wide, both layers) and in across edge 2
     # (3 m wide, the valid layer only)
     expected = JANUARY * (2.0 * 1.0 - 3.0 * 0.5)
     assert ds_volume.outflow.values[0] == pytest.approx(expected)
-    assert ds_volume.volumeChange.values[0] == pytest.approx(3.0)
-    melt = (1.0e-5 + 2.0e-5) * AREA / REF_DENSITY
-    frazil = -3.0e-9 * AREA
-    assert ds_volume.meltAndFrazilVolume.values[0] == pytest.approx(
-        JANUARY * (melt + frazil)
+    assert ds_volume.interiorVolumeChange.values[0] == pytest.approx(3.0)
+    assert ds_volume.forcedVolumeChange.values[0] == pytest.approx(4.0)
+
+
+def test_melt_and_frazil_are_split_by_region():
+    """Frazil is its thickness tendency, split into the forced cells, the
+    interior under land ice and the interior's open ocean"""
+    ds_volume = _monthly_budget([365.0, 396.0], [10.0, 13.0], [5.0, 9.0])
+    assert ds_volume.interiorMeltVolume.values[0] == pytest.approx(
+        JANUARY * (1.0e-5 + 2.0e-5) * AREA / REF_DENSITY
     )
+    assert ds_volume.forcedMeltVolume.values[0] == pytest.approx(
+        JANUARY * (4.0e-5 + 8.0e-5) * AREA / REF_DENSITY
+    )
+    # the first cell is under land ice; the second's invalid layer is a fill
+    assert ds_volume.interiorIceFrazilVolume.values[0] == pytest.approx(
+        JANUARY * -2.0e-9 * AREA
+    )
+    assert ds_volume.interiorOpenFrazilVolume.values[0] == pytest.approx(
+        JANUARY * -1.0e-9 * AREA
+    )
+    assert ds_volume.forcedFrazilVolume.values[0] == pytest.approx(
+        JANUARY * -4.0e-9 * AREA
+    )
+
+
+def test_a_month_without_the_frazil_tendency_has_no_frazil():
+    ds_means = _monthly_means().drop_vars('frazilLayerThicknessTendency')
+    ds_volume = _monthly_budget(
+        [365.0, 396.0], [10.0, 13.0], [5.0, 9.0], ds_means
+    )
+    assert 'forcedFrazilVolume' not in ds_volume
+    assert 'interiorOpenFrazilVolume' not in ds_volume
 
 
 def test_a_month_without_the_volume_at_its_end_has_no_change():
-    ds_mesh, interior = _interior_mesh()
-    ds_volume = compute_monthly_volume_budget(
-        _monthly_means(),
-        np.array([365.0]),
-        np.array([10.0]),
-        ds_mesh,
-        interior,
-        REF_DENSITY,
-    )
-    assert np.isnan(ds_volume.volumeChange.values[0])
+    ds_volume = _monthly_budget([365.0], [10.0], [5.0])
+    assert np.isnan(ds_volume.interiorVolumeChange.values[0])
+    assert np.isnan(ds_volume.forcedVolumeChange.values[0])
     assert ds_volume.monthEnd.values[0] == 396.0

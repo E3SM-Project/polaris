@@ -202,16 +202,25 @@ tidal forcing's term.  That nothing else adds volume is shown by the cells
 outside the forced ones: where the run writes monthly snapshots of layer
 thickness (`layerThicknessSnapshot`) and the monthly mean of
 `normalLayerThicknessFlux`, the step also plots their budget each month,
-summed from the start.  Their volume changes by their melt and frazil and
-by the transport in across the edges they share with the forced cells,
-from the monthly mean of the thickness flux the ocean applies, and the rest
-is round-off.  The exception is the first month of a run from its initial
-condition, which in the 2 km Ocean1 and IceOcean1r runs misses by about a
-fifth of that month's melt; the log gives the largest rest.
-Frazil's volume is the daily mean of `frazilLayerThicknessTendency`,
-summed over the layers, where the ocean writes it.  Otherwise it comes
-from `frazilIceFreshwaterFlux`, which leaves out the frazil that forms in
-the open ocean, and the plot marks the frazil as approximate.  The load
+summed from the start.  Their volume changes by their melt, their frazil
+under land ice and in the open ocean, and the transport in across the
+edges they share with the forced cells, from the monthly mean of the
+thickness flux the ocean applies, and the rest is round-off.  The exception
+is the first month of a run from its initial condition, which in the 2 km
+Ocean1 and IceOcean1r runs misses by about a fifth of that month's melt;
+the log gives the largest rest.  A third plot, the budget by region, sums
+the whole ocean's budget each month: melt, frazil in the forced cells,
+under land ice and in the rest of the open ocean, all from the monthly
+means, and the tidal forcing as what is left of the forced cells' budget
+after their frazil and the transport in.
+Each day's frazil is the mean over the day of the global statistic
+`frazilLayerThicknessTendencySum`, the whole ocean's frazil volume rate,
+sampled each time the statistics are written (hourly in the MISOMIP runs),
+since the daily means have `frazilLayerThicknessTendency` only in some
+years.  Where they have it, the log gives how far the samples are from it,
+and each month how far their sum is from the monthly mean.  Frazil's
+freshwater flux is not used: it is only the frazil that forms under the
+ice.  The load
 needs the daily means of `landIcePressure`.  The
 statistics are instantaneous and a segment writes none at its start, so
 each segment's first day has no volume change and is left out of the sums.

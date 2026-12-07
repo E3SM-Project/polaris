@@ -308,16 +308,18 @@ class CouplerConservation(ProductStep):
 class OceanVolumeBudget(ProductStep):
     """
     A step that plots the ocean's daily volume budget and, where the run
-    has the snapshots, the monthly budget of the cells outside the tidally
-    forced ones
+    has the snapshots, the monthly budgets of the tidally forced cells and
+    of the cells outside them
 
-    The ocean's volume changes by the melt and frazil under the ice and by
-    the volume the tidal forcing adds in the cells of the restoring region
-    whose sea-surface height it holds.  As the land ice on the ocean grows
-    heavier, the water it displaces leaves through those cells, so that
-    volume follows the change in the land-ice load.  The cells outside the
-    forced ones change by their melt and frazil and by the transport out
-    to the forced cells, a budget that closes to round-off.
+    The ocean's volume changes by the melt under the ice, by frazil, under
+    the ice and in the open ocean, and by the volume the tidal forcing adds
+    in the cells of the restoring region whose sea-surface height it holds.
+    As the land ice on the ocean grows heavier, the water it displaces
+    leaves through those cells, so that volume follows the change in the
+    land-ice load.  The cells outside the forced ones change by their melt
+    and frazil and by the transport out to the forced cells, a budget that
+    closes to round-off, and the forced cells by their frazil, that
+    transport and the tidal forcing, which is what is left of their budget.
     """
 
     def __init__(self, component, subdir, diagnostics, kind):
@@ -362,49 +364,75 @@ class OceanVolumeBudget(ProductStep):
     def run(self):
         """
         Plot the budget and the volume beside the land-ice load, each day
-        and summed over the run, and the monthly budget outside the tidally
-        forced cells
+        and summed over the run, and the monthly budgets of the tidally
+        forced cells and the cells outside them
         """
+        ds_monthly = None
         if os.path.exists(MONTHLY_VOLUME_FILENAME):
-            self._plot_monthly()
+            ds_monthly = xr.open_dataset(
+                MONTHLY_VOLUME_FILENAME, decode_times=False
+            )
+            self._plot_interior(ds_monthly)
+            self._plot_by_region(ds_monthly)
         if not os.path.exists(DAILY_VOLUME_FILENAME):
             return
         ds = xr.open_dataset(DAILY_VOLUME_FILENAME, decode_times=False)
         time = days_to_model_year(ds.dayEnd.values)
         change = ds.volumeChange.values
-        surface = np.zeros(len(change))
+        zeros = np.zeros(len(change))
         terms = [('volume change', change, '-')]
-        if 'meltAndFrazilVolume' in ds:
-            surface = ds.meltAndFrazilVolume.values
-            source = ds.meltAndFrazilVolume.attrs.get('frazil', 'none')
-            label = 'melt + frazil'
-            if source in ('freshwater flux', 'mixed'):
-                # frazil's freshwater flux leaves out open-ocean frazil
-                label = 'melt + frazil (frazil approximate)'
-            terms.append((label, surface, '-'))
+        melt = zeros
+        if 'meltVolume' in ds:
+            melt = ds.meltVolume.values
+            terms.append(('melt', melt, '-'))
+        has_frazil = 'frazilVolume' in ds
+        frazil = zeros
+        if has_frazil:
+            frazil = ds.frazilVolume.values
+            terms.append((_frazil_label(ds, change), frazil, '-'))
+            self._log_frazil_samples(ds)
+        surface = melt + frazil
+        tidal_forcing = ds.attrs.get('tidal_forcing_type', 'none') != 'none'
         if 'tidalForcingInflow' in ds:
             inflow = ds.tidalForcingInflow.values
             rest = change - surface - inflow
             label = ds.tidalForcingInflow.attrs['long_name']
             terms.append((label, inflow, '-'))
-            terms.append(('the rest', rest, ':'))
-            self._log_budget(ds, change, surface, label, inflow, rest)
+            rest_label = 'the rest' if has_frazil else 'the rest (with frazil)'
+            terms.append((rest_label, rest, ':'))
         else:
             # forcing that sets the thickness directly gives no daily term,
             # but nothing else adds volume: the monthly budget outside the
             # forced cells closes to round-off
-            label = 'the rest'
-            if ds.attrs.get('tidal_forcing_type', 'none') != 'none':
-                label = 'tidal forcing, in the forced cells'
-            terms.append((label, change - surface, ':'))
-        names = ['volumeChange', 'meltAndFrazilVolume', 'tidalForcingInflow']
+            rest = change - surface
+            if not has_frazil:
+                rest_label = 'the rest (with frazil)'
+            elif tidal_forcing:
+                rest_label = 'tidal forcing (the rest of the budget)'
+            else:
+                rest_label = 'the rest'
+            terms.append((rest_label, rest, ':'))
+        self._log_daily(ds, change, melt, frazil, rest, rest_label)
+        if ds_monthly is not None and has_frazil:
+            self._compare_with_monthly(ds, rest, ds_monthly)
+        names = [
+            'volumeChange',
+            'meltVolume',
+            'frazilVolume',
+            'tidalForcingInflow',
+        ]
         self._plot_terms(
             time, terms, 'volume_budget', 'Ocean volume budget', ds, names
         )
 
         if 'landIceLoadChange' in ds:
+            label = (
+                'volume change less melt and frazil'
+                if has_frazil
+                else 'volume change less melt'
+            )
             terms = [
-                ('volume change less melt and frazil', change - surface, '-'),
+                (label, change - surface, '-'),
                 (
                     r'$-\Delta$(land-ice load)$/(\rho_0 g)$',
                     -ds.landIceLoadChange.values,
@@ -413,7 +441,8 @@ class OceanVolumeBudget(ProductStep):
             ]
             names = [
                 'volumeChange',
-                'meltAndFrazilVolume',
+                'meltVolume',
+                'frazilVolume',
                 'landIceLoadChange',
             ]
             self._plot_terms(
@@ -425,32 +454,146 @@ class OceanVolumeBudget(ProductStep):
                 names,
             )
 
-    def _plot_monthly(self):
+    def _plot_interior(self, ds):
         """
         Plot the monthly budget of the cells outside the tidally forced ones,
         summed from the start
         """
-        ds = xr.open_dataset(MONTHLY_VOLUME_FILENAME, decode_times=False)
-        names = ['volumeChange', 'meltAndFrazilVolume', 'outflow']
-        if not all(name in ds for name in names):
+        if not all(name in ds for name in ['interiorVolumeChange', 'outflow']):
             self.logger.info(
                 'The monthly volume budget lacks a term, so it is not plotted.'
             )
             return
-        change = ds.volumeChange.values
-        surface = ds.meltAndFrazilVolume.values
+        change = ds.interiorVolumeChange.values
         inflow = -ds.outflow.values
-        rest = change - surface - inflow
-        terms = [
-            ('volume change', change, '-'),
-            ('melt + frazil', surface, '-'),
-            ('transport in from the forced cells', inflow, '-'),
-            ('the rest', rest, ':'),
-        ]
-        valid = np.all([np.isfinite(values) for _, values, _ in terms], axis=0)
+        terms = [('volume change', change, '-')]
+        rest = change - inflow
+        names = ['interiorVolumeChange', 'outflow']
+        for name, label in [
+            ('interiorMeltVolume', 'melt'),
+            ('interiorIceFrazilVolume', 'frazil under land ice'),
+            ('interiorOpenFrazilVolume', 'frazil in the open ocean'),
+        ]:
+            if name in ds:
+                terms.append((label, ds[name].values, '-'))
+                rest = rest - ds[name].values
+                names.append(name)
+        terms.append(('transport in from the forced cells', inflow, '-'))
+        has_frazil = 'interiorOpenFrazilVolume' in ds
+        terms.append(
+            (
+                'the rest' if has_frazil else 'the rest (with frazil)',
+                rest,
+                ':',
+            )
+        )
+        valid = _all_finite(terms)
         if not np.any(valid):
             self.logger.info('No month has the volume at both of its ends.')
             return
+        self._plot_summed_months(
+            ds,
+            terms,
+            valid,
+            'interior_volume_budget_total',
+            'Volume budget outside the tidally forced cells, summed from '
+            'the start',
+            names,
+        )
+        index = int(np.nanargmax(np.where(valid, np.abs(rest), np.nan)))
+        totals = ', '.join(
+            f'{label} {values[valid].sum():.4g} m3'
+            for label, values, _ in terms
+        )
+        self.logger.info(
+            f'Outside the tidally forced cells, over the '
+            f'{np.count_nonzero(valid)} months with the volume at both '
+            f'ends: {totals}.  The largest rest is {rest[index]:.4g} m3 in '
+            f'the month ending {ds.monthEnd.values[index]:g} (days since '
+            f'0001-01-01).'
+        )
+
+    def _plot_by_region(self, ds):
+        """
+        Plot the monthly budget of the whole ocean, with frazil by region and
+        the tidal forcing as what is left of the forced cells' budget,
+        summed from the start
+        """
+        needed = [
+            'interiorVolumeChange',
+            'forcedVolumeChange',
+            'interiorMeltVolume',
+            'forcedMeltVolume',
+            'interiorIceFrazilVolume',
+            'interiorOpenFrazilVolume',
+            'forcedFrazilVolume',
+            'outflow',
+        ]
+        if not all(name in ds for name in needed):
+            self.logger.info(
+                'The monthly volume budget lacks melt, frazil or the '
+                'transport, so the budget by region is not plotted.'
+            )
+            return
+        forced_melt = ds.forcedMeltVolume.values
+        forced_frazil = ds.forcedFrazilVolume.values
+        # the forced cells gain what the interior loses across their edges
+        tidal = (
+            ds.forcedVolumeChange.values
+            - forced_melt
+            - forced_frazil
+            - ds.outflow.values
+        )
+        interior_rest = (
+            ds.interiorVolumeChange.values
+            - ds.interiorMeltVolume.values
+            - ds.interiorIceFrazilVolume.values
+            - ds.interiorOpenFrazilVolume.values
+            + ds.outflow.values
+        )
+        terms = [
+            (
+                'volume change',
+                ds.interiorVolumeChange.values + ds.forcedVolumeChange.values,
+                '-',
+            ),
+            ('melt', ds.interiorMeltVolume.values + forced_melt, '-'),
+            ('frazil in the tidally forced cells', forced_frazil, '-'),
+            ('frazil under land ice', ds.interiorIceFrazilVolume.values, '-'),
+            (
+                'frazil in the rest of the open ocean',
+                ds.interiorOpenFrazilVolume.values,
+                '-',
+            ),
+            ('tidal forcing (what is left in the forced cells)', tidal, '-'),
+            ('the rest (outside the forced cells)', interior_rest, ':'),
+        ]
+        valid = _all_finite(terms)
+        if not np.any(valid):
+            self.logger.info('No month has the volume at both of its ends.')
+            return
+        ds = ds.copy()
+        ds['tidalForcingRemainder'] = ('Time', tidal)
+        ds.tidalForcingRemainder.attrs = dict(
+            long_name=(
+                "the tidal forcing: the forced cells' volume change less "
+                'their melt and frazil and the transport in from the '
+                'interior'
+            ),
+            units='m3',
+        )
+        self._plot_summed_months(
+            ds,
+            terms,
+            valid,
+            'volume_budget_by_region_total',
+            'Ocean volume budget by region, summed from the start',
+            needed + ['tidalForcingRemainder'],
+        )
+        self._log_years(ds, terms, valid)
+
+    def _plot_summed_months(self, ds, terms, valid, stem, title, names):
+        """Plot monthly terms summed from the start over the valid months"""
         time = days_to_model_year(ds.monthEnd.values)
         total = [
             Series(
@@ -463,33 +606,160 @@ class OceanVolumeBudget(ProductStep):
         ]
         self._plot(
             total,
-            'interior_volume_budget_total',
-            'Volume budget outside the tidally forced cells, summed from '
-            'the start',
+            stem,
+            title,
             'volume (km$^3$)',
             ds,
             names,
             bounds=['monthStart', 'monthEnd'],
             xlabel=MODEL_YEAR_LABEL,
         )
+
+    def _log_years(self, ds, terms, valid):
+        """Log the budget by region of the first and last years with every
+        month, in km3 per year"""
+        years = np.floor(days_to_model_year(ds.monthStart.values)).astype(int)
+        complete = [
+            year
+            for year in np.unique(years)
+            if np.count_nonzero(valid & (years == year)) == 12
+        ]
+        if not complete:
+            return
+        for year in sorted({complete[0], complete[-1]}):
+            in_year = valid & (years == year)
+            values = ', '.join(
+                f'{label} {VOLUME_SCALE * values[in_year].sum():.4g}'
+                for label, values, _ in terms
+            )
+            self.logger.info(
+                f'Volume budget by region in year {year} (km3): {values}.'
+            )
+
+    def _log_frazil_samples(self, ds):
+        """Log how far the daily frazil from samples of the global
+        statistics is from the exact daily means, where a run has them"""
+        if 'frazilVolumeFromMeans' not in ds:
+            return
+        samples = ds.frazilVolume.values
+        means = ds.frazilVolumeFromMeans.values
+        both = np.isfinite(samples) & np.isfinite(means) & (means != 0.0)
+        if not np.any(both):
+            return
+        relative = np.abs(samples[both] / means[both] - 1.0)
+        self.logger.info(
+            f'Frazil from samples of the global statistics against the '
+            f'daily means of its thickness tendency, over the '
+            f'{np.count_nonzero(both)} days with both: relative difference '
+            f'median {np.median(relative):.2e}, largest '
+            f'{relative.max():.2e}.'
+        )
+
+    def _log_daily(self, ds, change, melt, frazil, rest, rest_label):
+        """Log the daily budget's totals and its largest rest"""
+        has_change = np.isfinite(change)
+        if not np.any(has_change):
+            self.logger.info('No day has the volume at both of its ends.')
+            return
+        valid = has_change & np.isfinite(frazil) & np.isfinite(rest)
+        without = np.count_nonzero(has_change & ~np.isfinite(frazil))
+        if without:
+            self.logger.info(
+                f'{without} days with the volume at both ends have no '
+                f'samples of frazil and are left out of the sums.'
+            )
+        if not np.any(valid):
+            return
+        self.logger.info(
+            f'Over the {np.count_nonzero(valid)} days with every term: '
+            f'volume change {change[valid].sum():.4g} m3, melt '
+            f'{melt[valid].sum():.4g} m3, frazil {frazil[valid].sum():.4g} '
+            f'm3, {rest_label} {rest[valid].sum():.4g} m3.'
+        )
         index = int(np.nanargmax(np.where(valid, np.abs(rest), np.nan)))
         self.logger.info(
-            f'Over the {np.count_nonzero(valid)} months with the volume at '
-            f'both ends: volume change {change[valid].sum():.4g} m3, melt + '
-            f'frazil {surface[valid].sum():.4g} m3, transport in '
-            f'{inflow[valid].sum():.4g} m3, the rest '
-            f'{rest[valid].sum():.4g} m3.  The largest rest is '
-            f'{rest[index]:.4g} m3 in the month ending '
-            f'{ds.monthEnd.values[index]:g} (days since 0001-01-01), when '
-            f'melt and frazil added {surface[index]:.4g} m3.'
+            f'The largest daily {rest_label} is {rest[index]:.4g} m3 on the '
+            f'day ending {ds.dayEnd.values[index]:g} (days since '
+            f'0001-01-01), when the volume changed by {change[index]:.4g} m3.'
         )
+
+    def _compare_with_monthly(self, ds, rest, ds_monthly):
+        """
+        Log how far each month's sum of the daily frazil, from samples, is
+        from the exact monthly frazil, and the daily rest from the forced
+        cells' monthly remainder
+        """
+        names = [
+            'forcedFrazilVolume',
+            'interiorIceFrazilVolume',
+            'interiorOpenFrazilVolume',
+        ]
+        if not all(name in ds_monthly for name in names):
+            return
+        monthly_frazil = sum(ds_monthly[name].values for name in names)
+        day_start = ds.dayStart.values
+        frazil = ds.frazilVolume.values
+        relative = []
+        rest_relative = []
+        has_tidal = 'forcedVolumeChange' in ds_monthly and (
+            'outflow' in ds_monthly
+        )
+        tidal = None
+        if has_tidal and 'forcedMeltVolume' in ds_monthly:
+            tidal = (
+                ds_monthly.forcedVolumeChange.values
+                - ds_monthly.forcedMeltVolume.values
+                - ds_monthly.forcedFrazilVolume.values
+                - ds_monthly.outflow.values
+            )
+        for index, (start, end) in enumerate(
+            zip(
+                ds_monthly.monthStart.values,
+                ds_monthly.monthEnd.values,
+                strict=True,
+            )
+        ):
+            days = (day_start >= start) & (day_start < end)
+            if np.count_nonzero(days) != int(round(end - start)):
+                continue
+            if (
+                np.all(np.isfinite(frazil[days]))
+                and monthly_frazil[index] != 0.0
+            ):
+                relative.append(
+                    abs(frazil[days].sum() / monthly_frazil[index] - 1.0)
+                )
+            if (
+                tidal is not None
+                and np.isfinite(tidal[index])
+                and tidal[index] != 0.0
+                and np.all(np.isfinite(rest[days]))
+            ):
+                rest_relative.append(
+                    abs(rest[days].sum() / tidal[index] - 1.0)
+                )
+        if relative:
+            self.logger.info(
+                f'Each month, the daily frazil from samples against the '
+                f'monthly means of its thickness tendency, over '
+                f'{len(relative)} months: relative difference median '
+                f'{np.median(relative):.2e}, largest {max(relative):.2e}.'
+            )
+        if rest_relative:
+            self.logger.info(
+                f"Each month, the daily budget's rest against the forced "
+                f"cells' monthly remainder, over {len(rest_relative)} "
+                f'months: relative difference median '
+                f'{np.median(rest_relative):.2e}, largest '
+                f'{max(rest_relative):.2e}.'
+            )
 
     def _plot_terms(self, time, terms, stem, title, ds, names):
         """
         Plot terms each day and summed from the start, over the days that
         have them all, since a large day hides the others
         """
-        valid = np.all([np.isfinite(values) for _, values, _ in terms], axis=0)
+        valid = _all_finite(terms)
         daily = [
             Series(time, VOLUME_SCALE * values, label, linestyle=linestyle)
             for label, values, linestyle in terms
@@ -552,37 +822,28 @@ class OceanVolumeBudget(ProductStep):
             title=title,
         )
 
-    def _log_budget(self, ds, change, surface, label, inflow, rest):
-        """Log the budget's totals and its largest rest"""
-        has_change = np.isfinite(change)
-        if not np.any(has_change):
-            self.logger.info('No day has the volume at both of its ends.')
-            return
-        valid = np.logical_and(has_change, np.isfinite(inflow))
-        without = np.logical_and(has_change, np.logical_not(valid))
-        if np.any(without):
-            self.logger.info(
-                f'Over the {np.count_nonzero(without)} days with the volume '
-                f'at both ends but without the {label}: volume change '
-                f'{change[without].sum():.4g} m3, melt + frazil '
-                f'{surface[without].sum():.4g} m3.'
-            )
-        if not np.any(valid):
-            return
-        self.logger.info(
-            f'Over the {np.count_nonzero(valid)} days with the volume at '
-            f'both ends and the {label}: volume change '
-            f'{change[valid].sum():.4g} m3, melt + frazil '
-            f'{surface[valid].sum():.4g} m3, {label} '
-            f'{inflow[valid].sum():.4g} m3, the rest '
-            f'{rest[valid].sum():.4g} m3.'
-        )
-        index = int(np.nanargmax(np.abs(rest)))
-        self.logger.info(
-            f'The largest rest is {rest[index]:.4g} m3 on the day ending '
-            f'{ds.dayEnd.values[index]:g} (days since 0001-01-01), when the '
-            f'volume changed by {change[index]:.4g} m3.'
-        )
+
+def _all_finite(terms):
+    """Whether every term is finite, for each time"""
+    return np.all([np.isfinite(values) for _, values, _ in terms], axis=0)
+
+
+def _frazil_label(ds, change):
+    """The legend's label for frazil from samples of the global statistics:
+    how often they are sampled, and how many days with a volume change have
+    none"""
+    samples = ds.frazilSamples.values
+    sampled = samples[samples > 0]
+    per_day = int(np.median(sampled)) if len(sampled) else 0
+    label = (
+        'frazil (from hourly samples)'
+        if per_day == 24
+        else f'frazil (from {per_day} samples a day)'
+    )
+    missing = np.count_nonzero(np.isfinite(change) & (samples == 0))
+    if missing:
+        label = f'{label}; {missing} days without'
+    return label
 
 
 def _ocean_series(ds_ocean, dates, scale):
