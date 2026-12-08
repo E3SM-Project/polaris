@@ -1,5 +1,6 @@
 import json
 import os
+from datetime import datetime
 
 import pytest
 
@@ -116,7 +117,10 @@ def _make_case(tmp_path):
             },
             'env_run.xml': {
                 'RUNDIR': run_dir,
+                'DOUT_S_ROOT': str(tmp_path / 'archive' / CASE),
                 'RUN_TYPE': 'startup',
+                'RUN_STARTDATE': '0001-01-01',
+                'START_TOD': '0',
                 'STOP_N': '48',
                 'OCN_NCPL': '48',
                 'NCPL_BASE_PERIOD': 'day',
@@ -316,6 +320,55 @@ def test_a_secret_in_a_copied_file_stops_the_step(tmp_path):
 
     with pytest.raises(ValueError, match='looks like a secret'):
         step.run()
+
+
+def test_case_files_changed_after_the_years_shown_began_say_so(tmp_path):
+    """The years shown began with the job that ran their first month; a
+    user namelist changed after that says so, and a file changed before
+    it doesn't"""
+    case = _make_case(tmp_path)
+    run_dir = case.run_dir
+    stamps = '\n'.join(
+        f' tStamp_write: model date =   0001{month:02d}01       0'
+        for month in range(2, 13)
+    )
+    # a job that ran year 1, then one that started in year 2, in the
+    # machine's time zone like the files' times
+    _write(os.path.join(run_dir, 'cpl.log.11.261201-100000'), stamps + '\n')
+    _write(
+        os.path.join(run_dir, 'cpl.log.12.261205-100000'),
+        ' restart file from rpointer= case.cpl.r.0002-01-01-00000.nc\n',
+    )
+    began = datetime(2026, 12, 1, 10, 0).timestamp()
+    os.utime(
+        os.path.join(case.case_dir, 'user_nl_mpaso'),
+        (began + 3600.0, began + 3600.0),
+    )
+    streams = os.path.join(case.case_dir, 'SourceMods', 'src.mpaso')
+    os.utime(
+        os.path.join(streams, 'streams.ocean'), (began - 60.0, began - 60.0)
+    )
+    step = CaseProvenance(
+        component=Component(name='e3sm'),
+        subdir='a/provenance',
+        case=case,
+        period=(0.0, 59.0),
+    )
+    step.work_dir = str(tmp_path / 'work')
+    os.makedirs(step.work_dir)
+
+    step.run()
+
+    with open(os.path.join(step.work_dir, PAGE_FILENAME)) as data:
+        page = json.load(data)
+    sections = {section['title']: section for section in page['sections']}
+    options = ' '.join(sections['Options set in user_nl_mpaso']['paragraphs'])
+    assert options.startswith('As in the case directory at ')
+    assert 'user_nl_mpaso changed at 2026-12-01T11:00' in options
+    assert 'after the years shown began at 2026-12-01T10:00' in options
+    source_mods = ' '.join(sections['SourceMods']['paragraphs'])
+    assert source_mods.startswith('As in the case directory at ')
+    assert 'changed at' not in source_mods
 
 
 def test_what_looks_like_a_secret():

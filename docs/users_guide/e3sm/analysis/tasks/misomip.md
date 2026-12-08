@@ -391,7 +391,10 @@ With an E3SM run, the Provenance page records:
 the E3SM commit and libraries it was built with, the commands that created
 and changed the case, the options set in its `user_nl_*` files and its
 `SourceMods`, and copies of the namelists, streams files and Albany input
-the models read in its latest job.
+the models read in its latest job.  Each section says when its files were
+copied.  A file in the case directory changed after the job that ran the
+first month shown began says so, since those months may have run with an
+earlier version.
 
 ### A summary page
 

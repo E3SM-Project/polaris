@@ -9,6 +9,7 @@ from lxml import etree
 
 from polaris.analysis.page import PageStep
 from polaris.e3sm.analysis.case import MODELS
+from polaris.e3sm.analysis.jobs import job_running_at, read_jobs
 
 #: The subdirectory of the step's work directory the files are copied into
 FILES_DIRNAME = 'files'
@@ -92,15 +93,21 @@ class CaseProvenance(PageStep):
     the models read
 
     The files are copied when the step runs, so they are those of the
-    run's most recent job.
+    run's most recent job.  Each section from the case directory says
+    when it was copied, and a file changed after the job that ran the
+    first month shown began says so.
 
     Attributes
     ----------
     case : polaris.e3sm.analysis.case.E3smCase
         The case
+
+    period : tuple of float or None
+        The days since 0001-01-01 at the start and end of the months the
+        page goes with, if any
     """
 
-    def __init__(self, component, subdir, case):
+    def __init__(self, component, subdir, case, period=None):
         """
         Create the step
 
@@ -114,6 +121,10 @@ class CaseProvenance(PageStep):
 
         case : polaris.e3sm.analysis.case.E3smCase
             The case
+
+        period : tuple of float, optional
+            The days since 0001-01-01 at the start and end of the months
+            the page goes with
         """
         super().__init__(
             component=component,
@@ -125,6 +136,9 @@ class CaseProvenance(PageStep):
             page_title='Provenance of the E3SM run',
         )
         self.case = case
+        self.period = period
+        self._copied = ''
+        self._years_began = None
 
     def run(self):
         """
@@ -136,6 +150,8 @@ class CaseProvenance(PageStep):
             shutil.rmtree(files_path)
         os.makedirs(files_path)
 
+        self._copied = _now()
+        self._years_began = self._find_years_began()
         build_dir = case.get_value('EXEROOT')
         hrefs = dict()
         for directory, names in [
@@ -160,6 +176,45 @@ class CaseProvenance(PageStep):
         self._add_source_mods()
         self._add_files(hrefs)
         self.write_page()
+
+    def _find_years_began(self):
+        """When the job that ran the first month shown began, from the
+        coupler's logs, or None"""
+        if self.period is None:
+            return None
+        case = self.case
+        jobs = read_jobs(case.find_logs('cpl'), case.start_days)
+        job = job_running_at(jobs, self.period[0])
+        return None if job is None else job.wall_start
+
+    def _case_dir_text(self, text, filenames):
+        """A section's text, saying when the case directory's files were
+        copied and which changed after the years shown began"""
+        dated = f'As in the case directory at {self._copied}.'
+        if self.period is not None and self._years_began is None:
+            dated = (
+                f'{dated}  The coupler logs do not show when the years '
+                f'shown began, so they may have run with earlier versions.'
+            )
+        notes = [self._change_note(filename) for filename in filenames]
+        parts = [dated] + [note for note in notes if note] + [text]
+        return '  '.join(part for part in parts if part)
+
+    def _change_note(self, filename):
+        """A note on a case directory's file changed after the years
+        shown began, or an empty string"""
+        if self._years_began is None or not os.path.isfile(filename):
+            return ''
+        changed = datetime.fromtimestamp(os.path.getmtime(filename))
+        changed = changed.astimezone()
+        if changed <= self._years_began:
+            return ''
+        return (
+            f'{os.path.basename(filename)} changed at '
+            f'{changed.isoformat(timespec="minutes")}, after the years shown '
+            f'began at {self._years_began.isoformat(timespec="minutes")}; '
+            f'the years shown may have run with an earlier version.'
+        )
 
     def _copy(self, source, name):
         """Copy a file the page publishes, returning its link, or ``None``
@@ -241,7 +296,11 @@ class CaseProvenance(PageStep):
             ('run directory', case.run_dir),
         ]
         entries += _links(CASE_FILES, hrefs)
-        self.page.add_section('Case', entries=entries)
+        self.page.add_section(
+            'Case',
+            text=self._case_dir_text('', []),
+            entries=entries,
+        )
 
         replay = os.path.join(case.case_dir, 'replay.sh')
         if not os.path.isfile(replay):
@@ -256,9 +315,10 @@ class CaseProvenance(PageStep):
         commands = read_case_commands(replay)
         self.page.add_section(
             'Commands',
-            text=(
+            text=self._case_dir_text(
                 'The commands that created and changed the case, as its '
-                'replay.sh records them.'
+                'replay.sh records them.',
+                [replay],
             ),
             entries=[('replay.sh', 'the whole file', hrefs['replay.sh'])],
             code='\n'.join(commands),
@@ -268,10 +328,13 @@ class CaseProvenance(PageStep):
             entries_by_id = read_case_entries(case.case_dir)
             self.page.add_section(
                 'Case variables changed',
-                text=(
+                text=self._case_dir_text(
                     'Each case variable an xmlchange above set, with its '
                     'value now, giving each where the jobs or components '
-                    'have different values.'
+                    'have different values.',
+                    sorted(
+                        glob.glob(os.path.join(case.case_dir, 'env_*.xml'))
+                    ),
                 ),
                 table={
                     'columns': ['variable', 'value'],
@@ -297,9 +360,10 @@ class CaseProvenance(PageStep):
                 groups = read_namelist_groups(namelist)
             self.page.add_section(
                 f'Options set in {name}',
-                text=(
+                text=self._case_dir_text(
                     'The options set explicitly; some may have the value '
-                    'they would have had anyway.'
+                    'they would have had anyway.',
+                    [filename],
                 ),
                 entries=[(name, 'the whole file', hrefs[name])],
                 table={
@@ -314,6 +378,7 @@ class CaseProvenance(PageStep):
     def _add_source_mods(self):
         """The section on the files under SourceMods"""
         rows = []
+        sources = []
         pattern = os.path.join(self.case.case_dir, 'SourceMods', '*', '*')
         for source in sorted(glob.glob(pattern)):
             name = os.path.basename(source)
@@ -322,10 +387,14 @@ class CaseProvenance(PageStep):
             directory = os.path.basename(os.path.dirname(source))
             href = self._copy(source, f'SourceMods_{directory}_{name}')
             rows.append([directory, (name, href)])
+            sources.append(source)
         if rows:
             self.page.add_section(
                 'SourceMods',
-                text='The files the case puts in place of the defaults.',
+                text=self._case_dir_text(
+                    'The files the case puts in place of the defaults.',
+                    sources,
+                ),
                 table={'columns': ['directory', 'file'], 'rows': rows},
             )
 
@@ -334,8 +403,7 @@ class CaseProvenance(PageStep):
         restart = read_restart_date(
             os.path.join(self.case.run_dir, 'rpointer.drv')
         )
-        copied = datetime.now().astimezone().isoformat(timespec='minutes')
-        text = f'Copied from the run directory at {copied}'
+        text = f'Copied from the run directory at {self._copied}'
         if restart is not None:
             text = f'{text}, when its latest restart was for {restart}'
         entries = [
@@ -609,6 +677,11 @@ def read_restart_date(filename):
     with open(filename) as pointer:
         match = _RESTART_DATE.search(pointer.read())
     return None if match is None else match.group(1)
+
+
+def _now():
+    """The time now, in the machine's time zone, to the minute"""
+    return datetime.now().astimezone().isoformat(timespec='minutes')
 
 
 def _read_first_line(filename):

@@ -197,6 +197,7 @@ class MisomipAnalysisTask(Task):
                     CaseProvenance,
                     f'{self.subdir}/e3sm/provenance_{runs["e3sm"].key}',
                     case=case,
+                    period=runs['e3sm'].period,
                 )
             )
             products.append(

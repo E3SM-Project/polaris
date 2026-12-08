@@ -139,3 +139,8 @@ stops the step.
 The options are those set explicitly, whether or not they differ from the
 defaults.  The files are copied when the step runs, so they are those of the
 run's most recent job, and the page gives the date of its latest restart.
+Each section from the case directory gives the time it was copied.  Given
+the months the page goes with, the step finds the job that ran the first
+of them in the coupler's logs, with
+{py:func}`polaris.e3sm.analysis.jobs.read_jobs`, and a case directory's
+file changed after that job began says so.

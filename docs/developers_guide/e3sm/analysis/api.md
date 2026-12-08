@@ -147,6 +147,21 @@
    budget_time_series
 ```
 
+### jobs
+
+```{eval-rst}
+.. currentmodule:: polaris.e3sm.analysis.jobs
+
+.. autosummary::
+   :toctree: generated/
+
+   Job
+   read_jobs
+   job_running_at
+   log_job_id
+   log_wall_start
+```
+
 ### provenance
 
 ```{eval-rst}
