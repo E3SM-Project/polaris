@@ -323,10 +323,15 @@ case's SourceMods:
   `layerThickness`, `activeTracers` and `frazilLayerThicknessTendency`;
 - the ocean's daily maximum of `kineticEnergyCell`, checked every time
   step, with the custom time series, and its global statistics every hour
-  rather than every day;
+  rather than every day, in files a job reopens with
+  `clobber_mode="overwrite"`, so the record the job before it wrote when it
+  stopped stays and no job writes the global statistics when it starts;
 - for `iceocean1r` and `iceocean1ra`, MALI's history every month, with
   the MISMIP+ tasks' output fields and the mesh, and a daily MALI stream
-  with `floatingBasalMassBal` and `floatingBasalMassBalApplied`.
+  with `floatingBasalMassBal` and `floatingBasalMassBalApplied`; these and
+  MALI's global statistics are also reopened with
+  `clobber_mode="overwrite"`, and MALI doesn't write its global statistics
+  when a job starts.
 
 The script stops, writing nothing, if E3SM's streams files lack a stream
 it edits or E3SM's Registry files a field it adds, so an E3SM change cannot

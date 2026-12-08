@@ -159,6 +159,9 @@ def edit_ocean(in_filename, daily_3d):
         add_var(monthly_min, name)
     global_stats = get_stream(root, 'globalStatsOutput')
     global_stats.set('output_interval', GLOBAL_STATS_INTERVAL)
+    # a job reopens the month's file and keeps the record the job before it
+    # wrote when it stopped
+    global_stats.set('clobber_mode', 'overwrite')
     return tree
 {%- if edit_landice %}
 
@@ -168,6 +171,10 @@ def edit_landice(in_filename):
     root = tree.getroot()
     output = get_stream(root, 'output')
     output.set('output_interval', MALI_HISTORY_INTERVAL)
+    # a job reopens the files that span its start and keeps the records the
+    # job before it wrote when it stopped
+    output.set('clobber_mode', 'overwrite')
+    get_stream(root, 'globalStatsOutput').set('clobber_mode', 'overwrite')
     for name in MALI_HISTORY_FIELDS:
         add_var(output, name)
     template = output.get('filename_template')
@@ -180,7 +187,7 @@ def edit_landice(in_filename):
             '.mali.hist.', '.mali.hist.daily.'
         ),
         'filename_interval': '0000-01-00_00:00:00',
-        'clobber_mode': 'truncate',
+        'clobber_mode': 'overwrite',
         'output_interval': '0000-00-01_00:00:00',
     }
     if 'io_type' in output.attrib:

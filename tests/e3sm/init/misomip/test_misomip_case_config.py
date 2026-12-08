@@ -775,14 +775,15 @@ def test_user_nl_mpaso_ramps_the_land_ice_pressure():
     assert RAMP_OPTION not in _options(text)
 
 
-def test_user_nl_mpaso_writes_the_global_stats_on_startup_once():
+def test_user_nl_mpaso_sets_the_global_stats_on_startup_once():
     standalone, defaults = _namelists()
     startup = 'config_AM_globalStats_write_on_startup'
-    standalone['AM_globalStats'][startup] = '.false.'
-    defaults['AM_globalStats'][startup] = '.false.'
+    standalone['AM_globalStats'][startup] = '.true.'
+    defaults['AM_globalStats'][startup] = '.true.'
     text = get_user_nl_mpaso(standalone, defaults, 1e-3)
-    # each job writes the global statistics at the time it starts from,
-    # whatever the standalone run and E3SM's default say
+    # no job writes the global statistics at the time it starts from, which
+    # would replace the record the job before it wrote, whatever the
+    # standalone run and E3SM's default say
     lines = [line for line in text.splitlines() if line.startswith(startup)]
     assert lines == [f'{startup} = {MONITORING_OPTIONS[startup]}']
 
@@ -824,7 +825,11 @@ def test_user_nl_mali_prognostic_takes_the_mismip_plus_options():
         'config_restore_calving_front',
     }
     for option, value in mismip_plus.items():
-        if option in MISMIP_PLUS_STANDALONE_OPTIONS:
+        if option == 'config_AM_globalStats_write_on_startup':
+            # the case's own: a job doesn't write over the record the job
+            # before it wrote when it stopped
+            assert options[option] == '.false.'
+        elif option in MISMIP_PLUS_STANDALONE_OPTIONS:
             assert option not in options
         elif option not in ice1r:
             assert options[option] == value
@@ -874,8 +879,15 @@ def _write_streams(rundir):
     landice = """<streams>
 <stream name="output" type="output" io_type="pnetcdf"
         filename_template="case.mali.hist.$Y-$M-$D_$S.nc"
+        clobber_mode="truncate"
         output_interval="0000-00-10_00:00:00">
     <var name="thickness"/>
+</stream>
+<stream name="globalStatsOutput" type="output"
+        filename_template="case.mali.hist.am.globalStats.$Y-$M-$D.nc"
+        clobber_mode="truncate"
+        output_interval="0000_00:00:01">
+    <var_struct name="globalStatsAM"/>
 </stream>
 </streams>
 """
@@ -984,6 +996,7 @@ def test_edit_streams_script_stops_without_a_registry_field(tmp_path, missing):
         ('streams.ocean', 'timeSeriesStatsMonthlyMinOutput'),
         ('streams.ocean', 'globalStatsOutput'),
         ('streams.landice', 'output'),
+        ('streams.landice', 'globalStatsOutput'),
     ],
 )
 def test_edit_streams_script_stops_without_a_stream(tmp_path, missing):
@@ -1044,6 +1057,7 @@ def test_edit_streams_script(tmp_path):
         assert _vars(monthly_min) == ['xtime'] + MONTHLY_MIN_OCEAN_FIELDS
         global_stats = streams['globalStatsOutput']
         assert global_stats.attrib['output_interval'] == GLOBAL_STATS_INTERVAL
+        assert global_stats.attrib['clobber_mode'] == 'overwrite'
         assert [child.tag for child in global_stats] == ['var_struct']
 
     landice = ET.parse(case_dir / 'SourceMods/src.mali/streams.landice')
@@ -1055,6 +1069,9 @@ def test_edit_streams_script(tmp_path):
         assert history.count(name) == 1
     daily = streams['dailyOutput']
     assert _vars(daily) == ['xtime'] + MALI_DAILY_FIELDS
+    # each job keeps the records the job before it wrote when it stopped
+    for name in ['output', 'globalStatsOutput', 'dailyOutput']:
+        assert streams[name].attrib['clobber_mode'] == 'overwrite'
     assert daily.attrib['filename_template'] == (
         'case.mali.hist.daily.$Y-$M-$D_$S.nc'
     )

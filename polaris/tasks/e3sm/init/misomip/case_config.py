@@ -307,15 +307,15 @@ SNAPSHOT_OCEAN_FIELDS = ['layerThickness']
 SNAPSHOT_INTERVAL = '00-01-00_00:00:00'
 
 #: MPAS-Ocean options of every case that monitor the ocean: the global
-#: statistics, written hourly by the streams edit and also when each job
-#: starts, because the job before it stops without writing that time, the
+#: statistics, written hourly by the streams edit but not when a job starts,
+#: whose file keeps the record the job before it wrote at that time, the
 #: daily maximum of :py:data:`DAILY_MAX_OCEAN_FIELDS` with the custom time
 #: series, checked every time step, which catches a short burst that daily
 #: means smooth out, and the monthly minimum of
 #: :py:data:`MONTHLY_MIN_OCEAN_FIELDS`
 MONITORING_OPTIONS = {
     'config_AM_globalStats_enable': '.true.',
-    'config_AM_globalStats_write_on_startup': '.true.',
+    'config_AM_globalStats_write_on_startup': '.false.',
     'config_AM_timeSeriesStatsCustom_enable': '.true.',
     'config_AM_timeSeriesStatsCustom_operation': "'max'",
     'config_AM_timeSeriesStatsCustom_compute_interval': "'dt'",
@@ -1342,6 +1342,9 @@ def get_user_nl_mali(experiment, flow_param_a):
         options['config_remove_icebergs'] = '.true.'
         options['config_restore_calving_front'] = '.true.'
         options['config_restore_calving_front_prevent_retreat'] = '.false.'
+        # a job keeps the global statistics the job before it wrote at the
+        # time it starts from, rather than writing them again
+        options['config_AM_globalStats_write_on_startup'] = '.false.'
         lines.extend(
             [f'{option} = {value}' for option, value in options.items()]
             + ['', "! MALI's defaults, where E3SM's differ"]
