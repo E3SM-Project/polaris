@@ -139,3 +139,30 @@ def test_an_unknown_model_is_an_error(tmp_path, monkeypatch):
 
     with pytest.raises(ValueError, match='mpaso, mali'):
         case.read_streams('cice')
+
+
+def test_a_branch_run_starts_on_its_reference_date(tmp_path):
+    """A branch run keeps its reference case's clock, so it starts on
+    RUN_REFDATE, and RUN_STARTDATE goes unused"""
+    entries = {
+        'RUN_STARTDATE': '0001-01-01',
+        'START_TOD': '0',
+        'RUN_REFDATE': '0101-01-01',
+        'RUN_REFTOD': '43200',
+    }
+    _write_case(
+        str(tmp_path / 'startup'),
+        {'env_run.xml': dict(entries, RUN_TYPE='startup')},
+    )
+    _write_case(
+        str(tmp_path / 'branch'),
+        {'env_run.xml': dict(entries, RUN_TYPE='branch')},
+    )
+
+    startup = E3smCase(str(tmp_path / 'startup'))
+    branch = E3smCase(str(tmp_path / 'branch'))
+
+    assert startup.start_date == '0001-01-01'
+    assert startup.start_days == 0.0
+    assert branch.start_date == '0101-01-01'
+    assert branch.start_days == 36500.5

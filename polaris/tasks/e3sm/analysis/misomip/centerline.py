@@ -3,7 +3,7 @@ A movie of the ocean and MALI along the centerline of a MISOMIP run, one
 frame a month: the ocean's monthly-mean temperature and salinity over the
 whole domain, under MALI's ice at the end of the month where MALI ran, the
 melt the ocean computes and MALI applies on the centerline, and MALI's
-thickness change since the start
+thickness change since the start of the experiment
 """
 
 from dataclasses import dataclass
@@ -99,6 +99,7 @@ def plot_centerline_movie(
     densities=None,
     fps=None,
     colors=None,
+    start_date=None,
 ):
     """
     Plot the movie of the ocean, and of MALI where it ran, along a line of
@@ -132,8 +133,8 @@ def plot_centerline_movie(
         The last frame
 
     ds_landice_mesh : xarray.Dataset, optional
-        MALI's initial condition, with its mesh, bed and thickness, if MALI
-        ran
+        MALI's mesh and bed, and its thickness at the start of the
+        experiment, if MALI ran
 
     densities : tuple of float, optional
         MALI's ice and ocean densities (kg m-3), if MALI ran
@@ -145,9 +146,21 @@ def plot_centerline_movie(
     colors : SectionColors, optional
         The colors of temperature and salinity, from the data where not
         given
+
+    start_date : str, optional
+        The date of MALI's thickness in ``ds_landice_mesh``, where it isn't
+        the start of year 1, such as the start of a run that continues from
+        another experiment's
     """
     movie = _CenterlineMovie(
-        ds_init, ds_centerline, y, title, ds_landice_mesh, densities, colors
+        ds_init,
+        ds_centerline,
+        y,
+        title,
+        ds_landice_mesh,
+        densities,
+        colors,
+        start_date,
     )
     frames = movie.frame_days
     if fps is None:
@@ -227,9 +240,18 @@ class _CenterlineMovie:
     """The data and figure of the movie along the centerline"""
 
     def __init__(
-        self, ds_init, ds_centerline, y, title, ds_landice, densities, colors
+        self,
+        ds_init,
+        ds_centerline,
+        y,
+        title,
+        ds_landice,
+        densities,
+        colors,
+        start_date=None,
     ):
         self.colors = SectionColors() if colors is None else colors
+        self.start_date = start_date
         self.ds_init = ds_init
         self.ds = ds_centerline
         self.y = y
@@ -564,11 +586,15 @@ class _CenterlineMovie:
                 color='0.5',
                 linestyle=':',
                 linewidth=0.8,
-                label=f'initial grounding line, {self.gl0:.1f} km',
+                label=_start_label(
+                    'grounding line', self.start_date, f', {self.gl0:.1f} km'
+                ),
             )
             ax.set_ylim(-self.dh_max, self.dh_max)
             ax.set_ylabel('m')
-            ax.set_title('MALI thickness change since the start')
+            ax.set_title(
+                f'MALI thickness change since {_since(self.start_date)}'
+            )
             ax.legend(loc='upper right', fontsize=LEGEND_SIZE)
             axes.append(ax)
         ticks = np.arange(
@@ -722,6 +748,19 @@ class _WetDryPanel:
         return [self.collection, self.gl_line]
 
 
+def _since(start_date):
+    """The start that MALI's thickness changes are from, for a label"""
+    return 'the start' if start_date is None else start_date
+
+
+def _start_label(name, start_date, suffix=''):
+    """The label of something at the start that MALI's thickness changes
+    are from"""
+    if start_date is None:
+        return f'initial {name}{suffix}'
+    return f'{name} on {start_date}{suffix}'
+
+
 def _date_text(day):
     """
     'YYYY-MM-DD' for days since 0001-01-01 of the 365-day calendar, all
@@ -772,6 +811,7 @@ def plot_snapshots(
     png_filename,
     ds_landice_mesh=None,
     densities=None,
+    start_date=None,
 ):
     """
     Map the melt rate, the melt plus the frazil under the ice where MALI
@@ -795,11 +835,16 @@ def plot_snapshots(
         The figure
 
     ds_landice_mesh : xarray.Dataset, optional
-        MALI's initial condition, with its mesh, bed and thickness, if MALI
-        ran
+        MALI's mesh and bed, and its thickness at the start of the
+        experiment, if MALI ran
 
     densities : tuple of float, optional
         MALI's ice and ocean densities (kg m-3), if MALI ran
+
+    start_date : str, optional
+        The date of MALI's thickness in ``ds_landice_mesh``, where it isn't
+        the start of year 1, such as the start of a run that continues from
+        another experiment's
     """
     snaps = _Snapshots(ds_init, ds_snapshots, ds_landice_mesh, densities)
     days = snaps.days
@@ -908,7 +953,7 @@ def plot_snapshots(
         labels = dict(
             melt=melt_label,
             melt_frazil=melt_label,
-            dh='m since the start',
+            dh=f'm since {_since(start_date)}',
             td=r'$^\circ$C',
         )
         for col, column in enumerate(columns):
@@ -960,8 +1005,7 @@ def plot_centerline_sections(
         The figure
 
     ds_landice_mesh : xarray.Dataset, optional
-        MALI's initial condition, with its mesh, bed and thickness, if MALI
-        ran
+        MALI's mesh and bed, if MALI ran
 
     densities : tuple of float, optional
         MALI's ice and ocean densities (kg m-3), if MALI ran
@@ -1219,8 +1263,8 @@ class _Snapshots:
         )
 
     def thickness_change(self, day):
-        """MALI's thickness change since the start, away from its initial
-        calving front"""
+        """MALI's thickness change since the start of the experiment, away
+        from its calving front then"""
         thick = self.landice_thickness(day)
         thick0 = self.ds_landice.thickness.values
         x_mali = 1e-3 * self.ds_landice.xCell.values
@@ -1230,7 +1274,7 @@ class _Snapshots:
 
     def draw_grounding_line(self, ax, day):
         """The grounding line and the calving front at the snapshot, and
-        the initial grounding line"""
+        the grounding line at the start of the experiment"""
         x_mali = 1e-3 * self.ds_landice.xCell.values
         y_mali = 1e-3 * self.ds_landice.yCell.values
         thick = self.landice_thickness(day)

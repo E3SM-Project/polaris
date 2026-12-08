@@ -370,6 +370,11 @@ LANDICE_STREAMS = """<streams>
         filename_template="{prefix}hist.am.globalStats.$Y-$M-$D.nc"
         output_interval="0000_00:00:01">
 </stream>
+<stream name="restart"
+        type="input;output"
+        filename_template="{prefix}rst.$Y-$M-$D_$S.nc"
+        output_interval="0001-00-00_00:00:00">
+</stream>
 </streams>
 """
 
@@ -380,29 +385,29 @@ LANDICE_NAMELIST = """&physical_parameters
 """
 
 
-def _coupled_case(tmp_path, name, months):
+def _coupled_case(tmp_path, name, months, branch_date=None):
     """An E3SM case of a coupled experiment, in which MALI writes history
-    and global statistics"""
+    and global statistics, a branch from another case on a date if given"""
     case_dir = str(tmp_path / f'{name}_case')
     run_dir = str(tmp_path / f'{name}_run')
-    _write_case(
-        case_dir,
-        {
-            'env_run.xml': {
-                'CASE': name,
-                'RUNDIR': run_dir,
-                'DOUT_S_ROOT': str(tmp_path / f'{name}_archive'),
-                'MPASO_IC_FILE': str(tmp_path / f'{name}_ocean_ic.nc'),
-                'MALI_IC_FILE': str(tmp_path / f'{name}_mali_ic.nc'),
-                'BUDGETS': 'TRUE',
-                'RUN_TYPE': 'startup',
-                'RUN_STARTDATE': '0001-01-01',
-                'START_TOD': '0',
-                'NCPL_BASE_PERIOD': 'day',
-                'GLC_NCPL': '1',
-            }
-        },
-    )
+    entries = {
+        'CASE': name,
+        'RUNDIR': run_dir,
+        'DOUT_S_ROOT': str(tmp_path / f'{name}_archive'),
+        'MPASO_IC_FILE': str(tmp_path / f'{name}_ocean_ic.nc'),
+        'MALI_IC_FILE': str(tmp_path / f'{name}_mali_ic.nc'),
+        'BUDGETS': 'TRUE',
+        'RUN_TYPE': 'startup',
+        'RUN_STARTDATE': '0001-01-01',
+        'START_TOD': '0',
+        'NCPL_BASE_PERIOD': 'day',
+        'GLC_NCPL': '1',
+    }
+    if branch_date is not None:
+        entries.update(
+            RUN_TYPE='branch', RUN_REFDATE=branch_date, RUN_REFTOD='00000'
+        )
+    _write_case(case_dir, {'env_run.xml': entries})
     _write_run(run_dir, f'{name}.mpaso.hist.am.', months, 'mpaso_in')
     with open(os.path.join(run_dir, 'cpl.log.1.gz'), 'w'):
         pass
@@ -591,4 +596,68 @@ def test_the_coupled_run_s_mali_is_the_primary_ice_sheet_reference(tmp_path):
             False,
             ['forward_output.nc'],
         ),
+    ]
+
+
+def _step(task, name):
+    step = next(step for step in task.steps.values() if step.name == name)
+    step.config = task.config
+    return step
+
+
+def test_iceocean1ra_is_seen_from_where_it_branches(tmp_path):
+    """IceOcean1ra branches from IceOcean1r, so MALI's thickness changes
+    are from its restart where IceOcean1ra starts, and the ice sheet's
+    comparisons start there too, not at the case's unused start date."""
+    run_dir = tmp_path / 'iceocean1ra_run'
+    cases = {
+        'iceocean1r': _coupled_case(tmp_path, 'iceocean1r', [1]),
+        'iceocean1ra': _coupled_case(
+            tmp_path, 'iceocean1ra', [1, 2, 3], branch_date='0001-02-01'
+        ),
+    }
+    for date in ['0001-01-01', '0001-02-01']:
+        (run_dir / f'iceocean1ra.mali.rst.{date}_00000.nc').touch()
+    task = _coupled_task(tmp_path, 'iceocean1ra', cases)
+
+    plots = _step(task, 'e3sm_plots')
+    plots.setup()
+    targets = {
+        entry['filename']: entry['target'] for entry in plots.input_data
+    }
+    assert targets['landice_start.nc'] == str(
+        run_dir / 'iceocean1ra.mali.rst.0001-02-01_00000.nc'
+    )
+    assert plots.landice_start_date == '0001-02-01'
+    assert _step(task, 'ice_sheet_comparison').start == 31.0
+
+
+def test_a_branch_without_mali_s_restart_fails_at_setup(tmp_path):
+    """Without MALI's restart where IceOcean1ra starts, its thickness
+    changes have nothing to be from"""
+    cases = {
+        'iceocean1r': _coupled_case(tmp_path, 'iceocean1r', [1]),
+        'iceocean1ra': _coupled_case(
+            tmp_path, 'iceocean1ra', [1], branch_date='0001-01-01'
+        ),
+    }
+    task = _coupled_task(tmp_path, 'iceocean1ra', cases)
+
+    with pytest.raises(ValueError, match='MALI has no restart'):
+        _step(task, 'e3sm_plots').setup()
+
+
+def test_iceocean1r_s_ice_changes_are_from_its_initial_condition(tmp_path):
+    """A run that continues no other has no restart to link"""
+    task = _coupled_task(
+        tmp_path,
+        'iceocean1r',
+        {'iceocean1r': _coupled_case(tmp_path, 'iceocean1r', [1])},
+    )
+
+    plots = _step(task, 'e3sm_plots')
+    plots.setup()
+    assert plots.landice_start_date is None
+    assert 'landice_start.nc' not in [
+        entry['filename'] for entry in plots.input_data
     ]

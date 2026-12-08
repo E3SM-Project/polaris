@@ -4,6 +4,7 @@ import re
 
 from lxml import etree
 
+from polaris.e3sm.analysis.calendar import xtime_to_days
 from polaris.streams import find_stream_files, get_stream, read_file
 
 #: For each model, its component's name in the short-term archive and its
@@ -84,6 +85,29 @@ class E3smCase:
     def archive_dir(self):
         """The root of the case's short-term archive"""
         return self.get_value('DOUT_S_ROOT')
+
+    @property
+    def start_date(self):
+        """
+        The model date the case starts on: ``RUN_REFDATE`` for a branch
+        run, which keeps its reference case's clock, otherwise
+        ``RUN_STARTDATE``
+        """
+        if self.get_value('RUN_TYPE') == 'branch':
+            return self.get_value('RUN_REFDATE')
+        return self.get_value('RUN_STARTDATE')
+
+    @property
+    def start_days(self):
+        """The model time the case starts at, in days since 0001-01-01"""
+        if self.get_value('RUN_TYPE') == 'branch':
+            seconds = self.get_value('RUN_REFTOD')
+        else:
+            seconds = self.get_value('START_TOD')
+        return (
+            xtime_to_days(f'{self.start_date}_00:00:00')
+            + float(seconds) / 86400.0
+        )
 
     @property
     def landice_mode(self):

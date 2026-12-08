@@ -180,10 +180,7 @@ class IceSheetComparison(ProductStep):
             )
             self.add_input_file(filename=filename, target=stream_file.path)
             self.stats_filenames.append(filename)
-        self.start = (
-            xtime_to_days(f'{case.get_value("RUN_STARTDATE")}_00:00:00')
-            + float(case.get_value('START_TOD')) / 86400.0
-        )
+        self.start = case.start_days
         self.references = []
         self.has_cornford = False
         self.section_y = 0.0

@@ -16,6 +16,7 @@ from polaris.e3sm.analysis.calendar import (
     MODEL_YEAR_LABEL,
     days_to_model_year,
 )
+from polaris.e3sm.analysis.runs import E3smRun
 from polaris.tasks.e3sm.analysis.misomip.centerline import (
     MOSTLY_ICE_FRACTION,
     MOSTLY_ICE_LABEL,
@@ -32,6 +33,7 @@ from polaris.tasks.e3sm.analysis.misomip.diagnostics import (
     LANDICE_FILENAME,
     LANDICE_INIT_FILENAME,
     PEAK_SPEED_FILENAME,
+    RESTART_STREAM,
     SECONDS_PER_YEAR,
     SNAPSHOTS_FILENAME,
     TIME_MEAN_FILENAME,
@@ -194,6 +196,10 @@ TIME_SERIES: list[tuple[str, str, str, str, list[tuple]]] = [
         ],
     ),
 ]
+
+#: MALI's restart at the start of a run that continues from another
+#: experiment's, which its thickness changes are from
+LANDICE_START_FILENAME = 'landice_start.nc'
 
 #: The maps whose sign matters, and the kind of colors each takes, which
 #: replace the colormap in ``MAPS``
@@ -420,6 +426,16 @@ class RunPlots(ProductStep):
 
     has_landice : bool
         Whether the run has MALI output to plot
+
+    continued_case_dir : str or None
+        The case directory of a run that continues from another
+        experiment's, whose MALI starts from its restart at the case's
+        start, where MALI ran
+
+    landice_start_date : str or None
+        The date MALI's thickness changes are from, where it isn't the
+        start of year 1: the start of a run that continues from another
+        experiment's
     """
 
     def __init__(
@@ -488,8 +504,47 @@ class RunPlots(ProductStep):
                     filename=filename,
                     work_dir_target=f'{diagnostics.path}/{filename}',
                 )
+        self.continued_case_dir = None
+        if self.has_landice and configured_run.continues is not None:
+            self.continued_case_dir = configured_run.path
+        self.landice_start_date = None
         self.wet_dry_filenames = self._add_wet_dry_inputs(configured_run)
         self.add_dependency(diagnostics)
+
+    def setup(self):
+        """
+        Link MALI's restart at the start of a run that continues from
+        another experiment's, its state where the experiment starts
+        """
+        super().setup()
+        self.landice_start_date = None
+        if self.continued_case_dir is None:
+            return
+        landice = E3smRun(self.continued_case_dir, 'mali')
+        date = landice.case.start_date
+        year, month, day = (int(part) for part in date.split('-'))
+        try:
+            stream_files = landice.find_stream_files(RESTART_STREAM)
+        except ValueError:
+            # MALI's streams file has no restarts
+            stream_files = []
+        restarts = [
+            stream_file.path
+            for stream_file in stream_files
+            if (stream_file.year, stream_file.month, stream_file.day)
+            == (year, month, day)
+        ]
+        if not restarts:
+            raise ValueError(
+                f'The run in {self.continued_case_dir} continues from '
+                f'another experiment on {date}, but MALI has no restart '
+                f'then, so its thickness changes since the start of the '
+                f'experiment cannot be plotted.'
+            )
+        self.add_input_file(
+            filename=LANDICE_START_FILENAME, target=restarts[0]
+        )
+        self.landice_start_date = date
 
     def _add_wet_dry_inputs(self, configured_run):
         """Link the files the run's wet and dry cells are read from"""
@@ -893,12 +948,16 @@ class RunPlots(ProductStep):
             )
 
     def _landice_mesh(self):
-        """MALI's initial condition, with its mesh, where MALI ran"""
+        """MALI's mesh and bed, with its thickness at the start of the
+        experiment, where MALI ran: its initial condition or, for a run
+        that continues from another experiment's, its restart at the
+        start"""
         if not self.has_landice:
             return None
-        ds_mesh = xr.open_dataset(LANDICE_INIT_FILENAME, decode_times=False)
-        if 'Time' in ds_mesh.dims:
-            ds_mesh = ds_mesh.isel(Time=0)
+        ds_mesh = _first_record(LANDICE_INIT_FILENAME)
+        if self.landice_start_date is not None:
+            ds_start = _first_record(LANDICE_START_FILENAME)
+            ds_mesh['thickness'] = ds_start.thickness
         return ds_mesh
 
     def _plot_snapshots(self, ds_init):
@@ -919,6 +978,7 @@ class RunPlots(ProductStep):
             'snapshots.png',
             ds_landice_mesh=ds_landice_mesh,
             densities=self.landice_densities,
+            start_date=self.landice_start_date,
         )
         self.add_product(
             plot='snapshots.png',
@@ -954,13 +1014,7 @@ class RunPlots(ProductStep):
         ds_centerline = xr.open_dataset(
             CENTERLINE_FILENAME, decode_times=False, decode_timedelta=False
         )
-        ds_landice_mesh = None
-        if self.has_landice:
-            ds_landice_mesh = xr.open_dataset(
-                LANDICE_INIT_FILENAME, decode_times=False
-            )
-            if 'Time' in ds_landice_mesh.dims:
-                ds_landice_mesh = ds_landice_mesh.isel(Time=0)
+        ds_landice_mesh = self._landice_mesh()
         y = self.config['misomip_analysis'].getfloat('section_y')
         gif = 'centerline_transect.gif'
         png = 'centerline_transect_last_month.png'
@@ -974,6 +1028,7 @@ class RunPlots(ProductStep):
             ds_landice_mesh=ds_landice_mesh,
             densities=self.landice_densities,
             colors=get_section_colors(self.config),
+            start_date=self.landice_start_date,
         )
         for plot, title in [
             (gif, 'Centerline section each month'),
@@ -1105,6 +1160,14 @@ class RunPlots(ProductStep):
             gallery='ice_sheet',
             title="The ocean's floating fraction and MALI's grounding line",
         )
+
+
+def _first_record(filename):
+    """A file's first record, or the file if it has no time"""
+    ds = xr.open_dataset(filename, decode_times=False)
+    if 'Time' in ds.dims:
+        ds = ds.isel(Time=0)
+    return ds
 
 
 def scale_with_units(field, scale, label):
