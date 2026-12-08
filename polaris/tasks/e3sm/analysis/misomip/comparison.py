@@ -42,8 +42,9 @@ LABELS = {'standalone': 'standalone', 'e3sm': 'E3SM'}
 #: The daily global statistics compared: the variable, the file's stem,
 #: the title, the y label and the scale
 DAILY = [
+    # melt alone: landIceFreshwaterFluxTotal adds frazil under floating ice
     (
-        'landIceFreshwaterFluxTotalSum',
+        'landIceFreshwaterFluxSum',
         'daily_melt_flux',
         'Total melt flux, daily',
         'melt flux (Gt yr$^{-1}$)',
