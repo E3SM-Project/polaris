@@ -16,6 +16,7 @@ import os
 import re
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Optional
 
 from polaris.e3sm.analysis.calendar import month_start_days
 
@@ -58,12 +59,17 @@ class Job:
 
     wall_start : datetime.datetime
         When the job started, in the machine's time zone, from its LID
+
+    wall_end : datetime.datetime or None
+        The wall clock of the coupler's last stamp, in the machine's time
+        zone, or None if no stamp has one
     """
 
     job_id: str
     start: float
     end: float
     wall_start: datetime
+    wall_end: Optional[datetime] = None
 
 
 def log_job_id(filename):
@@ -125,6 +131,7 @@ def read_jobs(cpl_logs, case_start):
     for filename in cpl_logs:
         start = case_start
         end = None
+        wall_end = None
         for line in _read_lines(filename):
             match = _RESTART_READ.search(line)
             if match is not None:
@@ -137,12 +144,15 @@ def read_jobs(cpl_logs, case_start):
                 end = _days(
                     date // 10000, (date // 100) % 100, date % 100, seconds
                 )
+                if match.group(3) is not None:
+                    wall_end = _wall_clock(match.group(3))
         jobs.append(
             Job(
                 job_id=log_job_id(filename),
                 start=start,
                 end=start if end is None else end,
                 wall_start=log_wall_start(filename),
+                wall_end=wall_end,
             )
         )
     return jobs
@@ -168,6 +178,31 @@ def job_running_at(jobs, day):
     """
     running = [job for job in jobs if job.start <= day < job.end]
     return running[-1] if running else None
+
+
+def job_reaching(jobs, day):
+    """
+    Get the job that last ran up to a model time from before it, and so
+    computed the state and fluxes at that time
+
+    Parameters
+    ----------
+    jobs : list of Job
+        The jobs, in the order they ran
+
+    day : float
+        The model time, in days since 0001-01-01
+
+    Returns
+    -------
+    job : Job or None
+        The last job that started before the time and ran to it or past
+        it, or None if no job did
+    """
+    reaching = [
+        job for job in jobs if job.start < day - 1e-6 and job.end >= day - 1e-6
+    ]
+    return reaching[-1] if reaching else None
 
 
 def wall_time_at(cpl_log, day):
@@ -198,8 +233,7 @@ def wall_time_at(cpl_log, day):
             date // 10000, (date // 100) % 100, date % 100, seconds
         )
         if stamped >= day - 1e-6:
-            wall_time = datetime.strptime(match.group(3), '%Y-%m-%d %H:%M:%S')
-            return wall_time.astimezone()
+            return _wall_clock(match.group(3))
     return None
 
 
@@ -376,6 +410,11 @@ def check_jobs_cover(jobs, start, end):
 def _days(year, month, day, seconds):
     """A date as days since 0001-01-01"""
     return month_start_days(year, month) + (day - 1) + seconds / 86400.0
+
+
+def _wall_clock(stamp):
+    """A wall clock the coupler stamps, in the machine's time zone"""
+    return datetime.strptime(stamp, '%Y-%m-%d %H:%M:%S').astimezone()
 
 
 def _read_lines(filename):

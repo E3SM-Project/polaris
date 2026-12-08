@@ -12,6 +12,7 @@ from polaris.e3sm.analysis.calendar import (
     month_start_days,
     xtime_to_days,
 )
+from polaris.e3sm.analysis.jobs import read_jobs
 from polaris.e3sm.analysis.runs import E3smRun
 from polaris.landice.diagnostics import (
     grounding_line_on_row,
@@ -21,9 +22,14 @@ from polaris.mpas.time_series_stats import read_time_series
 from polaris.namelist import ingest
 from polaris.tasks.e3sm.analysis.misomip.diagnostics import (
     LANDICE_FILENAME,
+    get_filename_interval,
+    read_records,
+    records_between,
+    select_records,
 )
 from polaris.tasks.e3sm.analysis.misomip.exchange import (
     LANDICE_STATS_STREAM,
+    link_cpl_logs,
 )
 from polaris.tasks.e3sm.analysis.misomip.plots import get_label_units
 from polaris.viz.time_series import Series, plot_time_series
@@ -109,6 +115,14 @@ class IceSheetComparison(ProductStep):
     stats_filenames : list of str
         The local names of the coupled MALI's global statistics, in order
 
+    stats_interval : str or None
+        The ``filename_interval`` of MALI's global statistics, which with
+        the dates in their files' names gives the times each file holds
+
+    cpl_logs : list of str
+        The local names of the coupler's log of each job, from which a time
+        with more than one record of MALI's statistics is resolved
+
     start : float
         The start of the coupled run, in days since the start of year 1
 
@@ -169,6 +183,10 @@ class IceSheetComparison(ProductStep):
         )
         self.add_dependency(diagnostics)
         landice = E3smRun(case.case_dir, 'mali')
+        self.stats_interval = get_filename_interval(
+            landice, LANDICE_STATS_STREAM
+        )
+        self.cpl_logs = link_cpl_logs(self, case)
         self.period_end = period[1]
         self.stats_filenames = []
         for stream_file in landice.find_stream_files(LANDICE_STATS_STREAM):
@@ -241,7 +259,19 @@ class IceSheetComparison(ProductStep):
         """
         Plot the comparisons
         """
-        ds_stats = read_landice_stats(self.stats_filenames)
+        records, resolved = select_records(
+            self.stats_filenames,
+            self.stats_interval,
+            read_jobs(self.cpl_logs, self.start),
+        )
+        self.logger.info(
+            f"{resolved} times in MALI's global statistics had more than one "
+            f'record, each resolved to the record of the job that last ran '
+            f'up to it.'
+        )
+        ds_stats = read_landice_stats(
+            records_between(records, -np.inf, np.inf)
+        )
         # a file at the end of the period can hold a later record
         ds_stats = ds_stats.isel(
             Time=np.nonzero(ds_stats.days.values <= self.period_end)[0]
@@ -469,8 +499,10 @@ def read_landice_stats(filenames):
 
     Parameters
     ----------
-    filenames : list of str
-        The files, in order
+    filenames : list of str or tuple
+        The files, in order, each a path or a path and the indices of its
+        records to read, or None for all of them, from
+        :py:func:`polaris.tasks.e3sm.analysis.misomip.diagnostics.records_between`
 
     Returns
     -------
@@ -480,11 +512,10 @@ def read_landice_stats(filenames):
     """
     names = ['volumeAboveFloatation', 'groundedIceArea', 'totalIceVolume']
     datasets = []
-    for filename in filenames:
-        with xr.open_dataset(filename, decode_times=False) as ds:
-            ds_stats = ds[names].load()
-            ds_stats['days'] = ('Time', xtime_to_days(ds.xtime.values))
-            datasets.append(ds_stats)
+    for ds in read_records(filenames, names + ['xtime']):
+        ds_stats = ds[names]
+        ds_stats['days'] = ('Time', xtime_to_days(ds.xtime.values))
+        datasets.append(ds_stats)
     ds = xr.concat(datasets, dim='Time')
     _, unique = np.unique(ds.days.values, return_index=True)
     return ds.isel(Time=unique)

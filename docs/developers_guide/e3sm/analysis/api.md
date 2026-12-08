@@ -33,6 +33,13 @@
    diagnostics.compute_monthly_volume_budget
    diagnostics.isomip_mesh
    diagnostics.compute_time_means
+   diagnostics.StreamRecords
+   diagnostics.get_filename_interval
+   diagnostics.file_span
+   diagnostics.select_records
+   diagnostics.records_between
+   diagnostics.subset_files
+   diagnostics.read_records
    plots.RunPlots
    plots.RunPlots.run
    plots.scale_with_units
@@ -55,6 +62,7 @@
    exchange.ModelExchange
    exchange.ModelExchange.run
    exchange.get_coupling_interval
+   exchange.link_cpl_logs
    exchange.read_landice_steps
    exchange.compare_with_landice
    ice_sheet.IceSheetComparison
@@ -158,6 +166,7 @@
    Job
    read_jobs
    job_running_at
+   job_reaching
    read_clobber_modes
    read_namelist_flag
    startup_record_days

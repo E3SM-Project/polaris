@@ -44,6 +44,30 @@ in that year.  MALI's applied melt at a snapshot comes only from its daily
 record at that time, which a job start lacks.  The model-exchange
 comparison leaves out a period that MALI's steps don't fully cover.
 
+MALI names a stream's file for the time it opens it, which is a job's start
+unless the stream has a `reference_time`, so a job that starts mid-year
+writes a history file that crosses into the next year.
+{py:func}`polaris.tasks.e3sm.analysis.misomip.diagnostics.select_records`
+selects the records of MALI's history, daily output and global statistics by
+their times:
+
+- The date in a file's name and its stream's `filename_interval` give the
+  times it holds ({py:func}`polaris.tasks.e3sm.analysis.misomip.diagnostics.file_span`).
+  Only the files whose times overlap another's or cross the start of a year
+  are opened to read their times.  A file opened that holds a record outside
+  its times is an error.
+- Where more than one record has a time, the record kept is from a file
+  last changed by the job that last ran up to that time
+  ({py:func}`polaris.e3sm.analysis.jobs.job_reaching`): after that job
+  started, within an hour of the coupler's last stamp and before the next
+  job started.  No such file, or two with different values, is an error,
+  never the latest file.  The steps log how many times they resolved.
+- {py:func}`polaris.tasks.e3sm.analysis.misomip.diagnostics.records_between`
+  gives each year's records.  Where a year has only some of a file's
+  records, {py:func}`polaris.tasks.e3sm.analysis.misomip.diagnostics.subset_files`
+  writes those to a file in `landice_subsets` in the cache directory, named
+  for its source and the records, which each year's key then holds.
+
 The diagnostics mark each month's columns that are wet, rather than holding
 only the thin film, as `wetColumn`, with
 {py:func}`polaris.ocean.ice_shelf.get_film_columns()` on that month's mean

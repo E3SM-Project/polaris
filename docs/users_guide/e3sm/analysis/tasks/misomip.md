@@ -157,7 +157,10 @@ For an E3SM run, MALI's history gives the ice sheet's volume, volume above
 flotation, grounded area and grounding line along $y = 40$ km, from MALI's
 thickness and bed with the densities in its namelist.  A map shows the
 ocean's floating fraction with MALI's grounding line at the start and end
-of the period drawn over it.
+of the period drawn over it.  Each of MALI's records goes into the year
+its time falls in.  Where files hold records at the same time, the analysis
+keeps the one written by the job that ran up to that time, and stops with an
+error if it can't tell which that is.
 
 With both runs, a `comparison` step overlays their monthly and daily time
 series and maps the E3SM run's difference from the standalone run in each

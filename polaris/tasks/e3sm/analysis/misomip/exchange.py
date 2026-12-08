@@ -11,11 +11,16 @@ from polaris.e3sm.analysis.calendar import (
     month_start_days,
     xtime_to_days,
 )
+from polaris.e3sm.analysis.jobs import read_jobs
 from polaris.e3sm.analysis.runs import E3smRun
 from polaris.tasks.e3sm.analysis.misomip.diagnostics import (
     DAILY_EXCHANGE_FILENAME,
     SECONDS_PER_YEAR,
     TIME_SERIES_FILENAME,
+    get_filename_interval,
+    read_records,
+    records_between,
+    select_records,
 )
 from polaris.viz.time_series import Series, plot_time_series
 
@@ -54,6 +59,17 @@ class ModelExchange(ProductStep):
     stats_filenames : list of str
         The local names of MALI's global statistics, in order, from the
         month before the period analyzed to the month after it
+
+    stats_interval : str or None
+        The ``filename_interval`` of MALI's global statistics, which with
+        the dates in their files' names gives the times each file holds
+
+    cpl_logs : list of str
+        The local names of the coupler's log of each job, from which a time
+        with more than one record of MALI's statistics is resolved
+
+    case_start : float
+        The model time the case starts at, in days since 0001-01-01
 
     has_daily : bool
         Whether the ocean's daily means are compared too
@@ -109,6 +125,11 @@ class ModelExchange(ProductStep):
         self.add_dependency(diagnostics)
 
         landice = E3smRun(case.case_dir, 'mali')
+        self.stats_interval = get_filename_interval(
+            landice, LANDICE_STATS_STREAM
+        )
+        self.cpl_logs = link_cpl_logs(self, case)
+        self.case_start = case.start_days
         self.stats_filenames = []
         start, end = period
         for stream_file in landice.find_stream_files(LANDICE_STATS_STREAM):
@@ -136,7 +157,17 @@ class ModelExchange(ProductStep):
         Compare the fluxes
         """
         logger = self.logger
-        steps = read_landice_steps(self.stats_filenames)
+        records, resolved = select_records(
+            self.stats_filenames,
+            self.stats_interval,
+            read_jobs(self.cpl_logs, self.case_start),
+        )
+        logger.info(
+            f"{resolved} times in MALI's global statistics had more than one "
+            f'record, each resolved to the record of the job that last ran '
+            f'up to it.'
+        )
+        steps = read_landice_steps(records_between(records, -np.inf, np.inf))
         periods = [('monthly', _ocean_months(OCEAN_SERIES_FILENAME))]
         if self.has_daily:
             # the times are days, not dates to decode
@@ -307,14 +338,42 @@ def get_coupling_interval(case, component):
     return 1.0 / float(case.get_value(f'{component}_NCPL'))
 
 
+def link_cpl_logs(step, case):
+    """
+    Link the coupler's log of each job of an E3SM case into a step
+
+    Parameters
+    ----------
+    step : polaris.Step
+        The step
+
+    case : polaris.e3sm.analysis.case.E3smCase
+        The case
+
+    Returns
+    -------
+    cpl_logs : list of str
+        The local names of the logs, in the order the jobs ran
+    """
+    cpl_logs = []
+    for path in case.find_logs('cpl'):
+        filename = os.path.join('jobs', os.path.basename(path))
+        step.add_input_file(filename=filename, target=path)
+        cpl_logs.append(filename)
+    return cpl_logs
+
+
 def read_landice_steps(filenames):
     """
     Read the melt MALI applied in each time step from its global statistics
 
     Parameters
     ----------
-    filenames : list of str
-        MALI's global statistics, written every time step, in order
+    filenames : list of str or tuple
+        MALI's global statistics, written every time step, in order, each
+        a path or a path and the indices of its records to read, or None
+        for all of them, from
+        :py:func:`polaris.tasks.e3sm.analysis.misomip.diagnostics.records_between`
 
     Returns
     -------
@@ -326,14 +385,13 @@ def read_landice_steps(filenames):
     ends = []
     lengths = []
     melt = []
-    for filename in filenames:
-        with xr.open_dataset(filename, decode_times=False) as ds:
-            ends.append(xtime_to_days(ds.xtime.values))
-            lengths.append(ds.deltat.values / 86400.0)
-            # MALI's sign is positive for accretion, in kg yr-1
-            melt.append(
-                -ds.totalFloatingBasalMassBal.values / SECONDS_PER_YEAR
-            )
+    for ds in read_records(
+        filenames, ['xtime', 'deltat', 'totalFloatingBasalMassBal']
+    ):
+        ends.append(xtime_to_days(ds.xtime.values))
+        lengths.append(ds.deltat.values / 86400.0)
+        # MALI's sign is positive for accretion, in kg yr-1
+        melt.append(-ds.totalFloatingBasalMassBal.values / SECONDS_PER_YEAR)
     end = np.concatenate(ends)
     # a restart writes the step it starts from again
     end, unique = np.unique(end, return_index=True)

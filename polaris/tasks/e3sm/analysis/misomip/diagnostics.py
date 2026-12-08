@@ -1,7 +1,10 @@
 import glob
 import hashlib
 import os
+import re
 from dataclasses import dataclass
+from datetime import datetime, timedelta
+from typing import Optional
 
 import numpy as np
 import xarray as xr
@@ -11,9 +14,14 @@ from mpas_tools.ocean.viz.transect import compute_transect
 
 from polaris import Step
 from polaris.constants import get_constant
-from polaris.e3sm.analysis.calendar import month_start_days, xtime_to_days
+from polaris.e3sm.analysis.calendar import (
+    days_to_date,
+    month_start_days,
+    xtime_to_days,
+)
 from polaris.e3sm.analysis.jobs import (
     check_jobs_cover,
+    job_reaching,
     read_clobber_modes,
     read_jobs,
     read_namelist_flag,
@@ -50,6 +58,7 @@ from polaris.ocean.overturning import (
     compute_overturning_from_edge_transport,
     get_line_edges,
 )
+from polaris.streams import get_stream
 from polaris.tasks.e3sm.analysis.misomip.health import (
     compute_dry_cells,
     compute_salt_excess,
@@ -308,6 +317,10 @@ class RunDiagnostics(Step):
         The local names of MALI's daily output in the years analyzed, with
         the melt it applies, empty if it wrote none
 
+    landice_intervals : dict of str to str or None
+        The ``filename_interval`` of MALI's history and daily output, which
+        with the dates in their files' names give the times each file holds
+
     densities : tuple of float
         MALI's ice and ocean densities (kg m-3) from its namelist, for the
         flotation criterion
@@ -478,6 +491,7 @@ class RunDiagnostics(Step):
         self.landice_filenames = []
         self.landice_daily_filenames = []
         self.landice_restart_filenames = []
+        self.landice_intervals: dict = dict(history=None, daily=None)
         self.densities = (0.0, 0.0)
         self.job_files = None
         self.case_start = 0.0
@@ -559,10 +573,21 @@ class RunDiagnostics(Step):
         streams = os.path.join(landice.case.run_dir, 'streams.landice')
         if not os.path.exists(streams):
             return
+        start = month_start_days(start_year, 1)
+        end = month_start_days(end_year + 1, 1)
+        self.landice_intervals['history'] = get_filename_interval(
+            landice, LANDICE_STREAM
+        )
+        # the files that may hold records in the years, by their names
         stream_files = [
             stream_file
             for stream_file in landice.find_stream_files(LANDICE_STREAM)
-            if start_year <= stream_file.year <= end_year
+            if _may_hold(
+                stream_file.path,
+                self.landice_intervals['history'],
+                start,
+                end,
+            )
         ]
         if not stream_files:
             return
@@ -584,14 +609,20 @@ class RunDiagnostics(Step):
             self.landice_filenames.append(filename)
         try:
             daily_files = landice.find_stream_files(LANDICE_DAILY_STREAM)
+            self.landice_intervals['daily'] = get_filename_interval(
+                landice, LANDICE_DAILY_STREAM
+            )
         except ValueError:
             # MALI's streams file has no daily output
             daily_files = []
         for stream_file in daily_files:
-            # with the January after, whose first record is MALI's at the
-            # end of the last year
-            if start_year <= stream_file.year <= end_year or (
-                stream_file.year == end_year + 1 and stream_file.month == 1
+            # with the record at the start of the year after, which is
+            # MALI's at the end of the last year
+            if _may_hold(
+                stream_file.path,
+                self.landice_intervals['daily'],
+                start,
+                end + _ONE_SECOND,
             ):
                 filename = os.path.join(
                     'landice_daily', os.path.basename(stream_file.path)
@@ -674,7 +705,14 @@ class RunDiagnostics(Step):
             has_daily_volume=self.has_daily_volume,
             has_monthly_volume=self.has_monthly_volume,
         )
-        years = self._year_inputs(options, self._startup_record_days())
+        jobs = []
+        if self.job_files is not None:
+            jobs = read_jobs(self.job_files['cpl'], self.case_start)
+        years = self._year_inputs(
+            options,
+            self._startup_record_days(),
+            self._landice_years(section.get('cache_dir'), jobs),
+        )
         results = self._reduce_years(years, section.get('cache_dir'))
         messages = []
         for _, year_messages in results:
@@ -774,10 +812,55 @@ class RunDiagnostics(Step):
         )
         return days
 
-    def _year_inputs(self, options, startup_days):
+    def _landice_years(self, cache_dir, jobs):
+        """MALI's history and daily output of each year, and its daily output
+        at the end of the last, by the times of their records, each time
+        once"""
+        if not self.landice_filenames:
+            return dict()
+        history, resolved = select_records(
+            self.landice_filenames, self.landice_intervals['history'], jobs
+        )
+        daily, resolved_daily = select_records(
+            self.landice_daily_filenames, self.landice_intervals['daily'], jobs
+        )
+        self.logger.info(
+            f"{resolved} times in MALI's history and {resolved_daily} in its "
+            f'daily output had more than one record, each resolved to the '
+            f'record of the job that last ran up to it.'
+        )
+        if cache_dir:
+            subset_dir = os.path.join(cache_dir, 'landice_subsets')
+        else:
+            subset_dir = os.path.abspath('landice_subsets')
+        years = sorted(
+            {_file_year_month(name)[0] for name in self.monthly_filenames}
+        )
+        by_year = dict()
+        for year in years:
+            start = month_start_days(year, 1)
+            end = month_start_days(year + 1, 1)
+            context = []
+            if year == years[-1]:
+                context = subset_files(
+                    records_between(daily, end, end + _ONE_SECOND),
+                    subset_dir,
+                )
+            by_year[year] = dict(
+                landice=subset_files(
+                    records_between(history, start, end), subset_dir
+                ),
+                landice_daily=subset_files(
+                    records_between(daily, start, end), subset_dir
+                ),
+                landice_daily_context=context,
+            )
+        return by_year
+
+    def _year_inputs(self, options, startup_days, landice_years):
         """The inputs from which each year of the run is reduced, with the
         job starts in each year whose daily global statistics are left
-        out"""
+        out and MALI's records in it"""
         step_dir = os.getcwd()
         by_year: dict = dict()
         for filename in self.monthly_filenames:
@@ -793,15 +876,8 @@ class RunDiagnostics(Step):
         snapshots = [
             (_file_year_month(name), name) for name in self.snapshot_filenames
         ]
-        landice = [
-            (_file_year_month(name), name) for name in self.landice_filenames
-        ]
         custom = [
             (_file_year_month(name), name) for name in self.custom_filenames
-        ]
-        landice_daily = [
-            (_file_year_month(name), name)
-            for name in self.landice_daily_filenames
         ]
         restarts = [
             (_file_year_month(name), name) for name in self.restart_filenames
@@ -815,6 +891,10 @@ class RunDiagnostics(Step):
         for year, monthly in by_year.items():
             before = (year - 1, 12)
             after = (year + 1, 1)
+            landice = landice_years.get(
+                year,
+                dict(landice=[], landice_daily=[], landice_daily_context=[]),
+            )
             years.append(
                 YearInputs(
                     year=year,
@@ -833,11 +913,9 @@ class RunDiagnostics(Step):
                         for month, name in snapshots
                         if (year, 1) <= month <= after
                     ],
-                    landice=[name for (y, _), name in landice if y == year],
+                    landice=landice['landice'],
                     custom=[name for (y, _), name in custom if y == year],
-                    landice_daily=[
-                        name for (y, _), name in landice_daily if y == year
-                    ],
+                    landice_daily=landice['landice_daily'],
                     # the restart at the start of the year and, for the
                     # last, the one at its end
                     restarts=[
@@ -855,11 +933,7 @@ class RunDiagnostics(Step):
                     daily_means_context=[
                         name for month, name in means if month == before
                     ],
-                    landice_daily_context=[
-                        name
-                        for month, name in landice_daily
-                        if year == last_year and month == after
-                    ],
+                    landice_daily_context=landice['landice_daily_context'],
                     step_dir=step_dir,
                     # only the year's own job starts, so that a new one
                     # changes only its year's key in the cache
@@ -1009,8 +1083,8 @@ class YearInputs:
         its end
 
     landice_daily_context : list of str
-        For the last year, MALI's daily output in the January after it,
-        whose first record is at the end of the year
+        For the last year, MALI's daily output with its record at the end
+        of the year
 
     step_dir : str
         The diagnostics step's directory, which the files are relative to
@@ -1508,6 +1582,455 @@ def _file_year_month(filename):
     """The year and month of a file from the date in its name"""
     date = os.path.basename(filename).split('.')[-2]
     return int(date[0:4]), int(date[5:7])
+
+
+#: How long after the coupler's last stamp a job may still write a file as
+#: it ends
+JOB_END_GRACE = timedelta(hours=1)
+
+#: The date and optional seconds of the day at the end of an MPAS file name
+_NAME_DATE = re.compile(r'\.(\d{4,})-(\d\d)-(\d\d)(?:_(\d{5}))?\.nc$')
+
+#: The tolerance (days) on times of records, a tenth of a second
+_DAY_TOLERANCE = 1e-6
+
+#: One second, in days
+_ONE_SECOND = 1.0 / 86400.0
+
+
+@dataclass
+class StreamRecords:
+    """
+    The records of one file of one of MALI's streams that the analysis
+    keeps
+
+    Attributes
+    ----------
+    path : str
+        The file
+
+    start, end : float
+        The times its name and its stream's ``filename_interval`` give for
+        its records, in days since 0001-01-01, from ``start`` up to but not
+        including ``end``, which is infinite if the interval is unknown
+
+    days : numpy.ndarray or None
+        The times of its records, if they were read
+
+    kept : numpy.ndarray or None
+        The indices of the records kept, if their times were read
+    """
+
+    path: str
+    start: float
+    end: float
+    days: Optional[np.ndarray] = None
+    kept: Optional[np.ndarray] = None
+
+
+def get_filename_interval(run, stream_name):
+    """
+    Get the ``filename_interval`` of one of a model's streams
+
+    Parameters
+    ----------
+    run : polaris.e3sm.analysis.runs.E3smRun
+        The model's run
+
+    stream_name : str
+        The stream
+
+    Returns
+    -------
+    interval : str or None
+        The interval, or None if the stream gives none
+    """
+    stream = get_stream(run.case.read_streams(run.model), stream_name)
+    return stream.attrib.get('filename_interval')
+
+
+def file_span(filename, interval):
+    """
+    Get the times a file of a stream holds from the date in its name, at
+    which its stream opened it, and the stream's ``filename_interval``
+
+    Parameters
+    ----------
+    filename : str
+        The file, whose name ends in ``.$Y-$M-$D.nc`` or ``.$Y-$M-$D_$S.nc``
+
+    interval : str or None
+        The stream's ``filename_interval``
+
+    Returns
+    -------
+    start, end : float
+        The times, in days since 0001-01-01, from ``start`` up to but not
+        including ``end``, which is infinite if the interval isn't one of
+        years, months, days and time
+    """
+    match = _NAME_DATE.search(os.path.basename(filename))
+    if match is None:
+        raise ValueError(f'The name of {filename} ends in no date.')
+    year, month, day = (int(group) for group in match.groups()[:3])
+    seconds = int(match.group(4) or 0)
+    start = month_start_days(year, month) + day - 1 + seconds / 86400.0
+    parts = _interval_parts(interval)
+    if parts is None:
+        return start, np.inf
+    years, months, days, interval_seconds = parts
+    months = month - 1 + months
+    end = (
+        month_start_days(year + years + months // 12, months % 12 + 1)
+        + day
+        - 1
+        + days
+        + (seconds + interval_seconds) / 86400.0
+    )
+    return start, end
+
+
+def _may_hold(filename, interval, start, end):
+    """Whether a file's name and interval allow it records in a range"""
+    file_start, file_end = file_span(filename, interval)
+    return (
+        file_start < end - _DAY_TOLERANCE and file_end > start + _DAY_TOLERANCE
+    )
+
+
+def select_records(filenames, interval, jobs):
+    """
+    Select the records of a stream's files to analyze, each time once
+
+    The name of each file and its stream's ``filename_interval`` give the
+    times it holds.  The times of its records are read only if those of
+    another file overlap them or they cross the start of a year.  If two
+    records have the same time, the one kept is from a file that the job
+    that last ran up to that time wrote: one last changed after that job
+    started, before the next started and within
+    :py:data:`JOB_END_GRACE` of the coupler's last stamp.
+
+    Parameters
+    ----------
+    filenames : list of str
+        The stream's files
+
+    interval : str or None
+        The stream's ``filename_interval``
+
+    jobs : list of polaris.e3sm.analysis.jobs.Job
+        The run's jobs, in the order they ran
+
+    Returns
+    -------
+    records : list of StreamRecords
+        The records of each file, in order of their files' times
+
+    resolved : int
+        The number of times more than one record had
+
+    Raises
+    ------
+    ValueError
+        If a file holds a record outside the times its name gives, or if no
+        file the job that ran up to a time wrote holds that time, or more
+        than one does with different values
+    """
+    records = sorted(
+        (
+            StreamRecords(filename, *file_span(filename, interval))
+            for filename in filenames
+        ),
+        key=lambda record: (record.start, record.path),
+    )
+    # in order of their starts, a file overlaps another if it ends after
+    # the next starts or starts before an earlier one ends
+    earlier_end = -np.inf
+    for index, record in enumerate(records):
+        later = records[index + 1] if index + 1 < len(records) else None
+        overlaps = record.start < earlier_end - _DAY_TOLERANCE or (
+            later is not None and _overlap(record, later)
+        )
+        earlier_end = max(earlier_end, record.end)
+        if overlaps or _crosses_year(record):
+            _read_days(record, interval)
+    copies: dict = dict()
+    for index, record in enumerate(records):
+        if record.days is None:
+            continue
+        for position, day in enumerate(record.days):
+            key = int(np.round(day * 86400.0))
+            copies.setdefault(key, []).append((index, position))
+    resolved = 0
+    for key, found in copies.items():
+        if len(found) < 2:
+            continue
+        chosen = _resolve_copies(key / 86400.0, found, records, jobs)
+        for index, position in found:
+            if (index, position) != chosen:
+                kept = records[index].kept
+                assert kept is not None
+                records[index].kept = kept[kept != position]
+        resolved += 1
+    return records, resolved
+
+
+def records_between(records, start, end):
+    """
+    Get the files with records kept in a time range, and which records
+
+    Parameters
+    ----------
+    records : list of StreamRecords
+        The records of a stream's files, from :py:func:`select_records`
+
+    start, end : float
+        The range, in days since 0001-01-01, from ``start`` up to but not
+        including ``end``
+
+    Returns
+    -------
+    selected : list of tuple
+        The path to each file and the indices of its records in the range,
+        or None for all of them, in order of time
+    """
+    selected = []
+    for record in records:
+        if record.days is None:
+            if record.start < end - _DAY_TOLERANCE and (
+                record.end > start + _DAY_TOLERANCE
+            ):
+                selected.append((record.start, record.path, None))
+            continue
+        assert record.kept is not None
+        days = record.days[record.kept]
+        inside = (days >= start - _DAY_TOLERANCE) & (
+            days < end - _DAY_TOLERANCE
+        )
+        if not np.any(inside):
+            continue
+        indices = record.kept[inside]
+        if len(indices) == len(record.days):
+            selected.append((float(days[inside][0]), record.path, None))
+        else:
+            selected.append((float(days[inside][0]), record.path, indices))
+    selected.sort(key=lambda item: item[0])
+    return [(path, indices) for _, path, indices in selected]
+
+
+def subset_files(selected, subset_dir):
+    """
+    Get a file for each file of selected records, writing a file with only
+    those records where not all of a file's are selected
+
+    A subset is named for its source's path, size and time last changed
+    and the records selected, so it is written once and reused.
+
+    Parameters
+    ----------
+    selected : list of tuple
+        The files and the records selected, from :py:func:`records_between`
+
+    subset_dir : str
+        The directory for the subsets
+
+    Returns
+    -------
+    filenames : list of str
+        The files, the subsets taking the place of their sources
+    """
+    filenames = []
+    for path, indices in selected:
+        if indices is None:
+            filenames.append(path)
+            continue
+        status = os.stat(path)
+        identity = [
+            os.path.realpath(path),
+            status.st_size,
+            status.st_mtime_ns,
+            [int(index) for index in indices],
+        ]
+        key = hashlib.sha256(repr(identity).encode()).hexdigest()[:16]
+        filename = os.path.join(subset_dir, key, os.path.basename(path))
+        if not os.path.exists(filename):
+            os.makedirs(os.path.dirname(filename), exist_ok=True)
+            partial = f'{filename}.{os.getpid()}.partial'
+            with xr.open_dataset(
+                path, decode_times=False, decode_timedelta=False
+            ) as ds:
+                ds.isel(Time=indices).load().to_netcdf(partial)
+            os.replace(partial, filename)
+        filenames.append(filename)
+    return filenames
+
+
+def read_records(selected, names):
+    """
+    Read fields of selected records of files, in order
+
+    Parameters
+    ----------
+    selected : list of str or tuple
+        The files, each a path for all of its records or a path and the
+        indices of its records selected, or None for all of them
+
+    names : list of str
+        The fields
+
+    Returns
+    -------
+    datasets : list of xarray.Dataset
+        The fields of each file's records, loaded
+    """
+    datasets = []
+    for item in selected:
+        path, indices = (item, None) if isinstance(item, str) else item
+        with xr.open_dataset(
+            path, decode_times=False, decode_timedelta=False
+        ) as ds:
+            ds = ds[names]
+            if indices is not None:
+                ds = ds.isel(Time=indices)
+            datasets.append(ds.load())
+    return datasets
+
+
+def _interval_parts(interval):
+    """The years, months, days and seconds of an MPAS interval such as
+    ``0000-01-00_00:00:00``, or None if it isn't one"""
+    if interval is None:
+        return None
+    text = interval.strip()
+    date, _, time = text.rpartition('_')
+    if not date and ':' not in time:
+        date, time = time, ''
+    try:
+        date_parts = [int(part) for part in date.split('-')] if date else []
+        time_parts = [int(part) for part in time.split(':')] if time else []
+    except ValueError:
+        return None
+    if len(date_parts) > 3 or len(time_parts) > 3:
+        return None
+    years, months, days = ([0, 0, 0] + date_parts)[-3:]
+    hours, minutes, seconds = ([0, 0, 0] + time_parts)[-3:]
+    if years == months == days == hours == minutes == seconds == 0:
+        return None
+    return years, months, days, 3600 * hours + 60 * minutes + seconds
+
+
+def _crosses_year(record):
+    """Whether the start of a year lies inside a file's times"""
+    year_start = 365.0 * np.floor(record.start / 365.0 + _DAY_TOLERANCE)
+    return record.end > year_start + 365.0 + _DAY_TOLERANCE
+
+
+def _overlap(first, second):
+    """Whether two files' times overlap"""
+    return (
+        first.start < second.end - _DAY_TOLERANCE
+        and second.start < first.end - _DAY_TOLERANCE
+    )
+
+
+def _read_days(record, interval):
+    """Read the times of a file's records, which must be the times its
+    name gives"""
+    with xr.open_dataset(record.path, decode_times=False) as ds:
+        xtime = ds.xtime.values
+    days = np.atleast_1d(xtime_to_days(xtime))
+    outside = np.flatnonzero(
+        (days < record.start - _DAY_TOLERANCE)
+        | (days >= record.end - _DAY_TOLERANCE)
+    )
+    if len(outside) > 0:
+        raise ValueError(
+            f'{record.path} holds a record at '
+            f'{_days_to_xtime(days[outside[0]])}, outside the times its '
+            f'name and filename_interval {interval!r} give, from '
+            f'{_days_to_xtime(record.start)} up to '
+            f'{_days_to_xtime(record.end)}.'
+        )
+    record.days = days
+    record.kept = np.arange(len(days))
+
+
+def _resolve_copies(day, found, records, jobs):
+    """The record to keep of those with the same time: from a file the job
+    that last ran up to the time wrote"""
+    paths = sorted({records[index].path for index, _ in found})
+    job = job_reaching(jobs, day)
+    if job is None:
+        raise ValueError(
+            f'No job ran up to {_days_to_xtime(day)}, the time of records in '
+            f'{", ".join(paths)}, so which to keep is unknown.'
+        )
+    latest = []
+    if job.wall_end is not None:
+        latest.append(job.wall_end + JOB_END_GRACE)
+    later = jobs[jobs.index(job) + 1 :]
+    if later:
+        latest.append(later[0].wall_start)
+    qualifying = []
+    for index, position in found:
+        changed = datetime.fromtimestamp(
+            os.stat(records[index].path).st_mtime
+        ).astimezone()
+        if changed >= job.wall_start and all(
+            changed <= bound for bound in latest
+        ):
+            qualifying.append((index, position))
+    if not qualifying:
+        raise ValueError(
+            f'None of the files with records at {_days_to_xtime(day)}, '
+            f'{", ".join(paths)}, was last changed while job {job.job_id}, '
+            f'which last ran up to it, ran.'
+        )
+    first = _record_values(records, qualifying[0])
+    for other in qualifying[1:]:
+        if not _same_values(first, _record_values(records, other)):
+            raise ValueError(
+                f'Files that job {job.job_id} wrote, '
+                f'{", ".join(paths)}, hold records at '
+                f'{_days_to_xtime(day)} with different values.'
+            )
+    return qualifying[0]
+
+
+def _record_values(records, copy):
+    """The values of a record"""
+    index, position = copy
+    with xr.open_dataset(
+        records[index].path, decode_times=False, decode_timedelta=False
+    ) as ds:
+        names = [name for name in ds.data_vars if 'Time' in ds[name].dims]
+        return ds[names].isel(Time=position).load()
+
+
+def _same_values(first, second):
+    """Whether two records have the same fields and values"""
+    if sorted(first.data_vars) != sorted(second.data_vars):
+        return False
+    for name in first.data_vars:
+        values, others = first[name].values, second[name].values
+        if values.dtype.kind in 'fc':
+            if not np.array_equal(values, others, equal_nan=True):
+                return False
+        elif not np.array_equal(values, others):
+            return False
+    return True
+
+
+def _days_to_xtime(days):
+    """A time in days since 0001-01-01 as an MPAS xtime"""
+    if not np.isfinite(days):
+        return 'the end of the run'
+    seconds = int(np.round((days - np.floor(days + _DAY_TOLERANCE)) * 86400))
+    seconds = max(seconds, 0)
+    return (
+        f'{days_to_date(days)}_{seconds // 3600:02d}:'
+        f'{seconds // 60 % 60:02d}:{seconds % 60:02d}'
+    )
 
 
 def _concat_years(reduced, name):

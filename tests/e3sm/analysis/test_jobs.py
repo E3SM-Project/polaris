@@ -7,6 +7,7 @@ from polaris.e3sm.analysis.calendar import month_start_days
 from polaris.e3sm.analysis.jobs import (
     Job,
     check_jobs_cover,
+    job_reaching,
     job_running_at,
     read_clobber_modes,
     read_jobs,
@@ -62,17 +63,25 @@ def test_jobs_start_at_the_restart_they_read(tmp_path):
             100 * YEAR,
             101 * YEAR,
             datetime(2026, 12, 7, 11, 22, 21).astimezone(),
+            datetime(2026, 12, 7, 11, 23, 34).astimezone(),
         ),
         Job(
             '12',
             101 * YEAR,
             month_start_days(103, 6) + 21.0,
             datetime(2026, 12, 7, 17, 11, 19).astimezone(),
+            datetime(2026, 12, 7, 11, 23, 34).astimezone(),
         ),
     ]
     assert job_running_at(jobs, 100 * YEAR) is jobs[0]
     assert job_running_at(jobs, 101 * YEAR) is jobs[1]
     assert job_running_at(jobs, 110 * YEAR) is None
+    # the job that computed a time ran up to it from before it, so the
+    # first time of a job is the previous job's
+    assert job_reaching(jobs, 100 * YEAR) is None
+    assert job_reaching(jobs, 101 * YEAR) is jobs[0]
+    assert job_reaching(jobs, 101 * YEAR + 1.0) is jobs[1]
+    assert job_reaching(jobs, 110 * YEAR) is None
     # the wall clock of the first stamp at or after a time
     assert wall_time_at(logs[1], 101 * YEAR + 0.5) == (
         datetime(2026, 12, 7, 11, 23, 34).astimezone()
