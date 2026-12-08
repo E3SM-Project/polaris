@@ -1198,6 +1198,7 @@ def reduce_year(inputs):
             ds_init,
             paths(inputs.snapshots),
             os.path.join(step_dir, TIDAL_MASK_FILENAME),
+            states,
         )
 
     if inputs.daily_means:
@@ -1497,12 +1498,15 @@ def _daily_volume(
     )
 
 
-def _snapshot_volumes(ds_init, snapshot_filenames, mask_filename):
+def _snapshot_volumes(ds_init, snapshot_filenames, mask_filename, states=()):
     """
     The cells outside the tidally forced ones, and the days (since
     0001-01-01) of the initial condition and of each snapshot of layer
     thickness with the volumes (m3) of those cells and of the forced ones
     then
+
+    A state from a restart gives the volumes at its time where no snapshot
+    does, as at the start of a run that continues another from its restart.
     """
     ds_mask = _open_without_time(mask_filename)
     interior = ds_mask.tidalInputMask.values == 0
@@ -1524,6 +1528,13 @@ def _snapshot_volumes(ds_init, snapshot_filenames, mask_filename):
                 volumes.append(
                     _region_volumes(ds_one.layerThickness, area, interior)
                 )
+    seconds = set(np.round(86400.0 * np.array(days)))
+    for state in states:
+        day = xtime_to_days(state.xtime.values.item())
+        if np.round(86400.0 * day) in seconds:
+            continue
+        days.append(day)
+        volumes.append(_region_volumes(state.layerThickness, area, interior))
     return interior, np.array(days), np.array(volumes)
 
 

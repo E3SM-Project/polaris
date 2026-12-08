@@ -6,6 +6,7 @@ from polaris.constants import get_constant
 from polaris.tasks.e3sm.analysis.misomip.diagnostics import (
     _leave_out_startup_records,
     _restoring_cells,
+    _snapshot_volumes,
     compute_daily_volume_budget,
     compute_monthly_volume_budget,
 )
@@ -399,6 +400,41 @@ def test_a_cell_is_restored_where_either_tracer_is_at_any_level(tmp_path):
     ds.to_netcdf(filename)
     np.testing.assert_array_equal(
         _restoring_cells(filename), [False, True, True, False]
+    )
+
+
+def test_a_restart_gives_the_volume_where_no_snapshot_does(tmp_path):
+    """A run that continues another starts from a restart, with no snapshot
+    at its start; a restart at a snapshot's time adds nothing"""
+    mask = xr.Dataset()
+    mask['tidalInputMask'] = ('nCells', np.array([0.0, 0.0, 1.0, 1.0]))
+    mask_filename = str(tmp_path / 'mask.nc')
+    mask.to_netcdf(mask_filename)
+    ds_init = _mesh()
+    ds_init['layerThickness'] = (('nCells', 'nVertLevels'), np.ones((4, 2)))
+
+    def state(xtime, thickness):
+        ds = xr.Dataset()
+        ds['xtime'] = xr.DataArray(np.array(xtime, dtype='S64'))
+        ds['layerThickness'] = (
+            ('nCells', 'nVertLevels'),
+            np.full((4, 2), thickness),
+        )
+        return ds
+
+    snapshot = state('0101-02-01_00:00:00', 3.0).expand_dims('Time')
+    snapshot_filename = str(tmp_path / 'snapshot.nc')
+    snapshot.to_netcdf(snapshot_filename)
+    _, days, volumes = _snapshot_volumes(
+        ds_init,
+        [snapshot_filename],
+        mask_filename,
+        [state('0101-01-01_00:00:00', 2.0), state('0101-02-01_00:00:00', 5.0)],
+    )
+    np.testing.assert_allclose(days, [0.0, 36531.0, 36500.0])
+    # the interior's and the forced cells' volumes: two cells, two layers
+    np.testing.assert_allclose(
+        volumes[:, 0], AREA * 4.0 * np.array([1.0, 3.0, 2.0])
     )
 
 

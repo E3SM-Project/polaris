@@ -222,7 +222,9 @@ one: the tidally forced cells, the rest of the restoring strip (where the
 interior restoring of temperature or salinity acts at any level), under
 land ice and the fully wet interior.  Where the restoring target is at
 or below the surface freezing point, as in Ocean4 and IceOcean1ra, most
-frazil forms in the restoring strip.
+frazil forms in the restoring strip.  A run that continues another from
+its restart has no snapshot at its start, so its first month's volume
+there comes from that restart.
 Each day's frazil is the mean over the day of the global statistic
 `frazilLayerThicknessTendencySum`, the whole ocean's frazil volume rate,
 sampled each time the statistics are written (hourly in the MISOMIP runs),
