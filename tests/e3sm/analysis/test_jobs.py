@@ -12,6 +12,7 @@ from polaris.e3sm.analysis.jobs import (
     read_jobs,
     read_namelist_flag,
     startup_record_days,
+    wall_time_at,
 )
 
 YEAR = 365.0
@@ -72,6 +73,11 @@ def test_jobs_start_at_the_restart_they_read(tmp_path):
     assert job_running_at(jobs, 100 * YEAR) is jobs[0]
     assert job_running_at(jobs, 101 * YEAR) is jobs[1]
     assert job_running_at(jobs, 110 * YEAR) is None
+    # the wall clock of the first stamp at or after a time
+    assert wall_time_at(logs[1], 101 * YEAR + 0.5) == (
+        datetime(2026, 12, 7, 11, 23, 34).astimezone()
+    )
+    assert wall_time_at(logs[1], 110 * YEAR) is None
 
 
 def test_clobber_modes_and_flags_come_from_each_job_s_files(tmp_path):

@@ -164,6 +164,7 @@
    check_jobs_cover
    log_job_id
    log_wall_start
+   wall_time_at
 ```
 
 ### provenance

@@ -8,8 +8,14 @@ from datetime import datetime
 from lxml import etree
 
 from polaris.analysis.page import PageStep
+from polaris.e3sm.analysis.calendar import days_to_date
 from polaris.e3sm.analysis.case import MODELS
-from polaris.e3sm.analysis.jobs import job_running_at, read_jobs
+from polaris.e3sm.analysis.jobs import (
+    job_running_at,
+    log_job_id,
+    read_jobs,
+    wall_time_at,
+)
 
 #: The subdirectory of the step's work directory the files are copied into
 FILES_DIRNAME = 'files'
@@ -95,7 +101,10 @@ class CaseProvenance(PageStep):
     The files are copied when the step runs, so they are those of the
     run's most recent job.  Each section from the case directory says
     when it was copied, and a file changed after the job that ran the
-    first month shown began says so.
+    first month shown began, or after the months shown ended, says so.
+    If the run directory keeps a copy of a file the models read for every
+    job of the months shown, as ``<file>.<job ID>``, the page shows each
+    job's.
 
     Attributes
     ----------
@@ -138,7 +147,9 @@ class CaseProvenance(PageStep):
         self.case = case
         self.period = period
         self._copied = ''
+        self._jobs: list = []
         self._years_began = None
+        self._years_ended = None
 
     def run(self):
         """
@@ -151,7 +162,10 @@ class CaseProvenance(PageStep):
         os.makedirs(files_path)
 
         self._copied = _now()
+        cpl_logs = case.find_logs('cpl')
+        self._jobs = read_jobs(cpl_logs, case.start_days)
         self._years_began = self._find_years_began()
+        self._years_ended = self._find_years_ended(cpl_logs)
         build_dir = case.get_value('EXEROOT')
         hrefs = dict()
         for directory, names in [
@@ -174,7 +188,8 @@ class CaseProvenance(PageStep):
         self._add_case(hrefs)
         self._add_user_namelists(user_namelists, hrefs)
         self._add_source_mods()
-        self._add_files(hrefs)
+        job_files = self._add_job_files()
+        self._add_files(hrefs, job_files)
         self.write_page()
 
     def _find_years_began(self):
@@ -182,10 +197,30 @@ class CaseProvenance(PageStep):
         coupler's logs, or None"""
         if self.period is None:
             return None
-        case = self.case
-        jobs = read_jobs(case.find_logs('cpl'), case.start_days)
-        job = job_running_at(jobs, self.period[0])
+        job = job_running_at(self._jobs, self.period[0])
         return None if job is None else job.wall_start
+
+    def _find_years_ended(self, cpl_logs):
+        """When the model reached the end of the months shown, in the
+        last job that ran through it, from the coupler's logs, or None"""
+        if self.period is None:
+            return None
+        end = self.period[1]
+        reaching = [job for job in self._jobs if job.start < end <= job.end]
+        if not reaching:
+            return None
+        job_id = reaching[-1].job_id
+        logs = [log for log in cpl_logs if log_job_id(log) == job_id]
+        return wall_time_at(logs[-1], end)
+
+    def _shown_jobs(self):
+        """The jobs that ran part of the months shown, or every job"""
+        if self.period is None:
+            return self._jobs
+        start, end = self.period
+        return [
+            job for job in self._jobs if job.start < end and job.end > start
+        ]
 
     def _case_dir_text(self, text, filenames):
         """A section's text, saying when the case directory's files were
@@ -202,12 +237,20 @@ class CaseProvenance(PageStep):
 
     def _change_note(self, filename):
         """A note on a case directory's file changed after the years
-        shown began, or an empty string"""
-        if self._years_began is None or not os.path.isfile(filename):
+        shown began or ended, or an empty string"""
+        if not os.path.isfile(filename):
             return ''
         changed = datetime.fromtimestamp(os.path.getmtime(filename))
         changed = changed.astimezone()
-        if changed <= self._years_began:
+        ended = self._years_ended
+        if ended is not None and changed > ended:
+            return (
+                f'{os.path.basename(filename)} changed at '
+                f'{changed.isoformat(timespec="minutes")}, after the years '
+                f'shown ended at {ended.isoformat(timespec="minutes")}; the '
+                f'years shown ran with an earlier version.'
+            )
+        if self._years_began is None or changed <= self._years_began:
             return ''
         return (
             f'{os.path.basename(filename)} changed at '
@@ -398,7 +441,54 @@ class CaseProvenance(PageStep):
                 table={'columns': ['directory', 'file'], 'rows': rows},
             )
 
-    def _add_files(self, hrefs):
+    def _add_job_files(self):
+        """
+        The section with the copy of each file the models read that the
+        run directory keeps for every job of the months shown, returning
+        whether some jobs have copies the page leaves out
+        """
+        run_dir = self.case.run_dir
+        jobs = self._shown_jobs()
+        names = []
+        partial = False
+        for name in RUN_FILES:
+            kept = [
+                os.path.isfile(os.path.join(run_dir, f'{name}.{job.job_id}'))
+                for job in jobs
+            ]
+            if jobs and all(kept):
+                names.append(name)
+            elif any(kept):
+                partial = True
+        if not names:
+            return partial
+        rows = []
+        for job in jobs:
+            row = [
+                job.job_id,
+                f'{days_to_date(job.start)} to {days_to_date(job.end)}',
+                job.wall_start.isoformat(timespec='minutes'),
+            ]
+            for name in names:
+                copy = f'{name}.{job.job_id}'
+                href = self._copy(os.path.join(run_dir, copy), copy)
+                row.append((name, href))
+            rows.append(row)
+        which = 'of the run' if self.period is None else 'of the years shown'
+        self.page.add_section(
+            'Files each job read',
+            text=(
+                f'The run directory keeps these files as each job {which} '
+                f'read them.'
+            ),
+            table={
+                'columns': ['job', 'model dates', 'started'] + names,
+                'rows': rows,
+            },
+        )
+        return partial
+
+    def _add_files(self, hrefs, partial_job_files=False):
         """The section listing the files the models read"""
         restart = read_restart_date(
             os.path.join(self.case.run_dir, 'rpointer.drv')
@@ -406,6 +496,12 @@ class CaseProvenance(PageStep):
         text = f'Copied from the run directory at {self._copied}'
         if restart is not None:
             text = f'{text}, when its latest restart was for {restart}'
+        if partial_job_files:
+            text = (
+                f'{text}.  The run directory keeps some of these as other '
+                f'jobs read them, but not for every job of the years shown, '
+                f'so those copies are left out'
+            )
         entries = [
             (name, os.path.join(self.case.run_dir, name), hrefs[name])
             for name in RUN_FILES

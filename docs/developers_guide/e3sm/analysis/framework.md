@@ -169,4 +169,15 @@ Each section from the case directory gives the time it was copied.  Given
 the months the page goes with, the step finds the job that ran the first
 of them in the coupler's logs, with
 {py:func}`polaris.e3sm.analysis.jobs.read_jobs`, and a case directory's
-file changed after that job began says so.
+file changed after that job began says the months may have run with an
+earlier version.  A file changed after the model reached the end of the
+months, by the wall clock the coupler stamps in the last job that ran
+through it ({py:func}`polaris.e3sm.analysis.jobs.wall_time_at`), says they
+ran with an earlier version.
+
+A job can keep its own copy of a file the models read in the run
+directory, as `<file>.<job ID>`, such as `mpaso_in.1342817`.  For each
+file kept for every job that ran part of the months shown, a table gives
+each job's copy, with the model dates the job ran and when it started.  If
+only some of those jobs kept a file, its copies are left out and the page
+says so.

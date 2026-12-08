@@ -323,13 +323,16 @@ def test_a_secret_in_a_copied_file_stops_the_step(tmp_path):
 
 
 def test_case_files_changed_after_the_years_shown_began_say_so(tmp_path):
-    """The years shown began with the job that ran their first month; a
-    user namelist changed after that says so, and a file changed before
-    it doesn't"""
+    """The years shown began with the job that ran their first month and
+    ended when it stamped the end of their last; a user namelist changed
+    while they ran may have been used, replay.sh changed after they ended
+    wasn't, and a file changed before they began has no note"""
     case = _make_case(tmp_path)
     run_dir = case.run_dir
+    # the job stamps the first of each month, month hours after it began
     stamps = '\n'.join(
-        f' tStamp_write: model date =   0001{month:02d}01       0'
+        f' tStamp_write: model date =   0001{month:02d}01       0 '
+        f'wall clock = 2026-12-01 {10 + month:02d}:00:00 avg dt = 1.0'
         for month in range(2, 13)
     )
     # a job that ran year 1, then one that started in year 2, in the
@@ -343,6 +346,11 @@ def test_case_files_changed_after_the_years_shown_began_say_so(tmp_path):
     os.utime(
         os.path.join(case.case_dir, 'user_nl_mpaso'),
         (began + 3600.0, began + 3600.0),
+    )
+    # after the stamp at the end of February, at 13:00
+    os.utime(
+        os.path.join(case.case_dir, 'replay.sh'),
+        (began + 5 * 3600.0, began + 5 * 3600.0),
     )
     streams = os.path.join(case.case_dir, 'SourceMods', 'src.mpaso')
     os.utime(
@@ -366,9 +374,58 @@ def test_case_files_changed_after_the_years_shown_began_say_so(tmp_path):
     assert options.startswith('As in the case directory at ')
     assert 'user_nl_mpaso changed at 2026-12-01T11:00' in options
     assert 'after the years shown began at 2026-12-01T10:00' in options
+    assert 'may have run with an earlier version' in options
+    commands = ' '.join(sections['Commands']['paragraphs'])
+    assert 'replay.sh changed at 2026-12-01T15:00' in commands
+    assert 'after the years shown ended at 2026-12-01T13:00' in commands
+    assert 'the years shown ran with an earlier version' in commands
     source_mods = ' '.join(sections['SourceMods']['paragraphs'])
     assert source_mods.startswith('As in the case directory at ')
     assert 'changed at' not in source_mods
+
+
+def test_each_job_s_files_are_shown_if_every_job_shown_kept_them(tmp_path):
+    """mpaso_in was kept for both jobs of the years shown, so each job's is
+    shown; streams.ocean was kept only for the first, so neither is"""
+    case = _make_case(tmp_path)
+    run_dir = case.run_dir
+    _write(
+        os.path.join(run_dir, 'cpl.log.11.261201-100000'),
+        ' tStamp_write: model date =   00020101       0\n',
+    )
+    _write(
+        os.path.join(run_dir, 'cpl.log.12.261205-100000'),
+        ' restart file from rpointer= case.cpl.r.0002-01-01-00000.nc\n'
+        ' tStamp_write: model date =   00030101       0\n',
+    )
+    _write(os.path.join(run_dir, 'mpaso_in.11'), MPASO_IN)
+    _write(os.path.join(run_dir, 'mpaso_in.12'), MPASO_IN)
+    _write(os.path.join(run_dir, 'streams.ocean.11'), '<streams/>\n')
+    step = CaseProvenance(
+        component=Component(name='e3sm'),
+        subdir='a/provenance',
+        case=case,
+        period=(300.0, 400.0),
+    )
+    step.work_dir = str(tmp_path / 'work')
+    os.makedirs(step.work_dir)
+
+    step.run()
+
+    with open(os.path.join(step.work_dir, PAGE_FILENAME)) as data:
+        page = json.load(data)
+    sections = {section['title']: section for section in page['sections']}
+    table = sections['Files each job read']['table']
+    assert table['columns'] == ['job', 'model dates', 'started', 'mpaso_in']
+    rows = [[cell['value'] for cell in row] for row in table['rows']]
+    assert [row[:2] for row in rows] == [
+        ['11', '0001-01-01 to 0002-01-01'],
+        ['12', '0002-01-01 to 0003-01-01'],
+    ]
+    assert rows[0][2].startswith('2026-12-01T10:00')
+    assert page['files']['files/mpaso_in.12'] == 'mpaso_in.12.txt'
+    files = ' '.join(sections['Files the models read']['paragraphs'])
+    assert 'not for every job of the years shown' in files
 
 
 def test_what_looks_like_a_secret():

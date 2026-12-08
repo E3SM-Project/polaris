@@ -25,8 +25,12 @@ _RESTART_READ = re.compile(
     r'(\d+)-(\d+)-(\d+)-(\d+)\.nc'
 )
 
-#: The model date and seconds the coupler stamps as a job runs
-_TIME_STAMP = re.compile(r'tStamp_write: model date =\s*(\d+)\s+(\d+)')
+#: The model date and seconds the coupler stamps as a job runs, and the
+#: wall clock when it did
+_TIME_STAMP = re.compile(
+    r'tStamp_write: model date =\s*(\d+)\s+(\d+)'
+    r'(?:\s+wall clock =\s*(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d))?'
+)
 
 #: A stream a model's log describes, and the lines that follow
 _STREAM = re.compile(r'-----\s+found stream "(\w+)" in \S+\s+-----')
@@ -129,7 +133,7 @@ def read_jobs(cpl_logs, case_start):
                 continue
             match = _TIME_STAMP.search(line)
             if match is not None:
-                date, seconds = (int(g) for g in match.groups())
+                date, seconds = (int(g) for g in match.groups()[:2])
                 end = _days(
                     date // 10000, (date // 100) % 100, date % 100, seconds
                 )
@@ -164,6 +168,39 @@ def job_running_at(jobs, day):
     """
     running = [job for job in jobs if job.start <= day < job.end]
     return running[-1] if running else None
+
+
+def wall_time_at(cpl_log, day):
+    """
+    Get when a job's model time reached a time, from the wall clock the
+    coupler stamps
+
+    Parameters
+    ----------
+    cpl_log : str
+        The job's coupler log
+
+    day : float
+        The model time, in days since 0001-01-01
+
+    Returns
+    -------
+    wall_time : datetime.datetime or None
+        The wall clock of the first stamp at or after the time, in the
+        machine's time zone, or None if the job didn't reach it
+    """
+    for line in _read_lines(cpl_log):
+        match = _TIME_STAMP.search(line)
+        if match is None or match.group(3) is None:
+            continue
+        date, seconds = int(match.group(1)), int(match.group(2))
+        stamped = _days(
+            date // 10000, (date // 100) % 100, date % 100, seconds
+        )
+        if stamped >= day - 1e-6:
+            wall_time = datetime.strptime(match.group(3), '%Y-%m-%d %H:%M:%S')
+            return wall_time.astimezone()
+    return None
 
 
 def read_clobber_modes(model_logs, stream_name):

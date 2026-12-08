@@ -393,8 +393,10 @@ and changed the case, the options set in its `user_nl_*` files and its
 `SourceMods`, and copies of the namelists, streams files and Albany input
 the models read in its latest job.  Each section says when its files were
 copied.  A file in the case directory changed after the job that ran the
-first month shown began says so, since those months may have run with an
-earlier version.
+first month shown began says those months may have run with an earlier
+version, and one changed after they ended says they did.  If the run directory keeps a copy of a file for every job
+of the months shown, such as `mpaso_in.<job ID>`, the page gives each
+job's.
 
 ### A summary page
 
