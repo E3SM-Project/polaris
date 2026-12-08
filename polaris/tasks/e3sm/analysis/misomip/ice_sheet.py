@@ -12,6 +12,7 @@ from polaris.e3sm.analysis.calendar import (
     month_start_days,
     xtime_to_days,
 )
+from polaris.e3sm.analysis.case import resolve_logs
 from polaris.e3sm.analysis.jobs import read_jobs
 from polaris.e3sm.analysis.runs import E3smRun
 from polaris.landice.diagnostics import (
@@ -29,7 +30,6 @@ from polaris.tasks.e3sm.analysis.misomip.diagnostics import (
 )
 from polaris.tasks.e3sm.analysis.misomip.exchange import (
     LANDICE_STATS_STREAM,
-    link_cpl_logs,
 )
 from polaris.tasks.e3sm.analysis.misomip.plots import get_label_units
 from polaris.viz.time_series import Series, plot_time_series
@@ -120,8 +120,12 @@ class IceSheetComparison(ProductStep):
         the dates in their files' names gives the times each file holds
 
     cpl_logs : list of str
-        The local names of the coupler's log of each job, from which a time
-        with more than one record of MALI's statistics is resolved
+        The names of the coupler's log of each job, found in ``log_dirs``
+        when the step runs, from which a time with more than one record of
+        MALI's statistics is resolved
+
+    log_dirs : list of str
+        The directories that hold the case's logs
 
     start : float
         The start of the coupled run, in days since the start of year 1
@@ -186,7 +190,8 @@ class IceSheetComparison(ProductStep):
         self.stats_interval = get_filename_interval(
             landice, LANDICE_STATS_STREAM
         )
-        self.cpl_logs = link_cpl_logs(self, case)
+        self.log_dirs = case.log_dirs
+        self.cpl_logs = case.find_log_names('cpl')
         self.period_end = period[1]
         self.stats_filenames = []
         for stream_file in landice.find_stream_files(LANDICE_STATS_STREAM):
@@ -262,7 +267,7 @@ class IceSheetComparison(ProductStep):
         records, resolved = select_records(
             self.stats_filenames,
             self.stats_interval,
-            read_jobs(self.cpl_logs, self.start),
+            read_jobs(resolve_logs(self.log_dirs, self.cpl_logs), self.start),
         )
         self.logger.info(
             f"{resolved} times in MALI's global statistics had more than one "

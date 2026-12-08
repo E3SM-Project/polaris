@@ -62,7 +62,6 @@
    exchange.ModelExchange
    exchange.ModelExchange.run
    exchange.get_coupling_interval
-   exchange.link_cpl_logs
    exchange.read_landice_steps
    exchange.compare_with_landice
    ice_sheet.IceSheetComparison
@@ -139,6 +138,10 @@
    E3smCase.read_streams
    E3smCase.find_stream_files
    E3smCase.find_logs
+   E3smCase.log_dirs
+   E3smCase.find_log_names
+   resolve_logs
+   log_name
 ```
 
 ### budgets

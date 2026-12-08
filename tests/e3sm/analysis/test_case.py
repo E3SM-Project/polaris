@@ -3,7 +3,7 @@ import os
 
 import pytest
 
-from polaris.e3sm.analysis.case import E3smCase
+from polaris.e3sm.analysis.case import E3smCase, resolve_logs
 
 CASE = 'test.case'
 
@@ -132,6 +132,53 @@ def test_logs_are_found_compressed_and_in_either_place(tmp_path, monkeypatch):
         'cpl.log.100.1-1.gz',
         'cpl.log.200.1-2.gz',
     ]
+
+
+def test_a_log_compressed_after_setup_is_still_found(tmp_path, monkeypatch):
+    """A job's logs are compressed when it ends, which may be after a step
+    is set up and before it runs."""
+    case = _make_case(tmp_path, monkeypatch)
+    plain = os.path.join(case.run_dir, 'cpl.log.100.1-1')
+    _touch(plain)
+    names = case.find_log_names('cpl')
+    os.rename(plain, f'{plain}.gz')
+
+    paths = resolve_logs(case.log_dirs, names)
+
+    assert names == ['cpl.log.100.1-1']
+    assert paths == [f'{plain}.gz']
+
+
+def test_a_log_in_both_forms_is_named_once_and_taken_plain(
+    tmp_path, monkeypatch
+):
+    """While a log is being compressed, both forms exist, and only the plain
+    one is complete."""
+    case = _make_case(tmp_path, monkeypatch)
+    plain = os.path.join(case.run_dir, 'cpl.log.100.1-1')
+    _touch(plain)
+    _touch(f'{plain}.gz')
+
+    names = case.find_log_names('cpl')
+
+    assert names == ['cpl.log.100.1-1']
+    assert resolve_logs(case.log_dirs, names) == [plain]
+
+
+def test_a_log_is_taken_from_the_archive_first(tmp_path, monkeypatch):
+    case = _make_case(tmp_path, monkeypatch)
+    archived = os.path.join(case.archive_dir, 'logs', 'cpl.log.100.1-1.gz')
+    _touch(archived)
+    _touch(os.path.join(case.run_dir, 'cpl.log.100.1-1'))
+
+    assert resolve_logs(case.log_dirs, ['cpl.log.100.1-1']) == [archived]
+
+
+def test_a_missing_log_is_an_error_that_names_it(tmp_path, monkeypatch):
+    case = _make_case(tmp_path, monkeypatch)
+
+    with pytest.raises(FileNotFoundError, match=r'cpl\.log\.100\.1-1'):
+        resolve_logs(case.log_dirs, ['cpl.log.100.1-1'])
 
 
 def test_an_unknown_model_is_an_error(tmp_path, monkeypatch):

@@ -8,6 +8,7 @@ from polaris.e3sm.analysis.calendar import (
     MODEL_YEAR_LABEL,
     days_to_model_year,
 )
+from polaris.e3sm.analysis.case import log_name, resolve_logs
 from polaris.e3sm.analysis.performance import (
     find_lid,
     find_timing_files,
@@ -81,15 +82,20 @@ class RunPerformance(ProductStep):
     Attributes
     ----------
     segment_files : list of tuple of str
-        The local names of each segment's timing summary, timer statistics
-        (or None) and coupler log
+        The local names of each segment's timing summary and timer
+        statistics (or None), and the name of its coupler log
 
-    log_filenames : list of str
-        The local names of the coupler's logs, in the order they were
-        written
+    log_dirs : list of str
+        The directories that hold the case's logs
 
-    memory_filenames : list of str
-        The local names of the driver's memory profiles
+    log_names : list of str
+        The names of the coupler's logs, in the order they were written,
+        found in ``log_dirs`` when the step runs, since a job's logs are
+        compressed when it ends
+
+    memory_names : list of str
+        The names of the driver's memory profiles, found in ``log_dirs``
+        when the step runs
     """
 
     def __init__(self, component, subdir, case, period=None):
@@ -118,7 +124,8 @@ class RunPerformance(ProductStep):
             ntasks=1,
             cpus_per_task=1,
         )
-        self.log_filenames = []
+        self.log_dirs = case.log_dirs
+        self.log_names = []
         logs_by_lid = {}
         logs = case.find_logs('cpl')
         if period is not None:
@@ -126,10 +133,9 @@ class RunPerformance(ProductStep):
         for path in logs:
             if find_lid(path) is None:
                 continue
-            filename = os.path.join('logs', os.path.basename(path))
-            self.add_input_file(filename=filename, target=path)
-            self.log_filenames.append(filename)
-            logs_by_lid[find_lid(path)] = filename
+            name = log_name(path)
+            self.log_names.append(name)
+            logs_by_lid[find_lid(path)] = name
         self.segment_files = []
         for lid, (summary, stats) in find_timing_files(case.case_dir).items():
             if lid not in logs_by_lid:
@@ -143,32 +149,33 @@ class RunPerformance(ProductStep):
             self.segment_files.append(
                 (local_summary, local_stats, logs_by_lid[lid])
             )
-        self.memory_filenames = []
+        self.memory_names = []
         for path in case.find_logs('memory.3.*'):
             if find_lid(path) not in logs_by_lid:
                 continue
-            filename = os.path.join('logs', os.path.basename(path))
-            self.add_input_file(filename=filename, target=path)
-            self.memory_filenames.append(filename)
+            self.memory_names.append(log_name(path))
         self.add_output_file(filename='performance.csv')
 
     def run(self):
         """
         Read and plot the run's performance
         """
+        log_paths = resolve_logs(self.log_dirs, self.log_names)
+        logs = dict(zip(self.log_names, log_paths, strict=True))
         segments = [
-            read_segment(summary, stats, log)
+            read_segment(summary, stats, logs[log])
             for summary, stats, log in self.segment_files
         ]
-        stamps = read_wall_clock_stamps(self.log_filenames)
-        root_memory = read_root_memory(self.log_filenames)
+        stamps = read_wall_clock_stamps(log_paths)
+        root_memory = read_root_memory(log_paths)
         node_memory = None
-        if self.memory_filenames:
-            node_memory = read_node_memory(self.memory_filenames)
+        if self.memory_names:
+            node_memory = read_node_memory(
+                resolve_logs(self.log_dirs, self.memory_names)
+            )
         job_ids = list(
             dict.fromkeys(
-                find_lid(filename).split('.')[0]
-                for filename in self.log_filenames
+                find_lid(name).split('.')[0] for name in self.log_names
             )
         )
         jobs = read_slurm_jobs(job_ids)

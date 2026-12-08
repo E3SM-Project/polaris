@@ -19,6 +19,7 @@ from polaris.e3sm.analysis.calendar import (
     month_start_days,
     xtime_to_days,
 )
+from polaris.e3sm.analysis.case import resolve_logs
 from polaris.e3sm.analysis.jobs import (
     check_jobs_cover,
     job_reaching,
@@ -326,8 +327,12 @@ class RunDiagnostics(Step):
         flotation criterion
 
     job_files : dict of str to list of str or None
-        The local names of the coupler's and the ocean's logs of each job
-        and of the ocean's namelist saved for each job, for an E3SM run
+        The names of the coupler's and the ocean's logs of each job, found
+        in ``log_dirs`` when the step runs, and the local names of the
+        ocean's namelist saved for each job, for an E3SM run
+
+    log_dirs : list of str
+        The directories that hold an E3SM run's logs
 
     case_start : float
         The model time an E3SM run's case starts at, in days since
@@ -494,24 +499,26 @@ class RunDiagnostics(Step):
         self.landice_intervals: dict = dict(history=None, daily=None)
         self.densities = (0.0, 0.0)
         self.job_files = None
+        self.log_dirs: list = []
         self.case_start = 0.0
         if configured_run.kind == 'e3sm':
             self._add_landice_inputs(configured_run, first.year, last.year)
             self._add_job_inputs(run)
 
     def _add_job_inputs(self, run):
-        """Link the coupler's and the ocean's logs of each job, and the
+        """Name the coupler's and the ocean's logs of each job, and link the
         ocean's namelist saved for a job, from which the records of the
         global statistics that each job wrote wrong at its start are
-        found"""
+        found.  The logs are found when the step runs, since a job's logs
+        are compressed when it ends."""
         case = run.case
         self.case_start = case.start_days
-        self.job_files = dict(cpl=[], ocn=[], namelist=[])
-        for component in ['cpl', 'ocn']:
-            for path in case.find_logs(component):
-                filename = os.path.join('jobs', os.path.basename(path))
-                self.add_input_file(filename=filename, target=path)
-                self.job_files[component].append(filename)
+        self.log_dirs = case.log_dirs
+        self.job_files = dict(
+            cpl=case.find_log_names('cpl'),
+            ocn=case.find_log_names('ocn'),
+            namelist=[],
+        )
         pattern = os.path.join(case.run_dir, f'{OCEAN_NAMELIST}.*')
         for path in sorted(glob.glob(pattern)):
             job_id = os.path.basename(path)[len(OCEAN_NAMELIST) + 1 :]
@@ -708,7 +715,7 @@ class RunDiagnostics(Step):
         )
         jobs = []
         if self.job_files is not None:
-            jobs = read_jobs(self.job_files['cpl'], self.case_start)
+            jobs = read_jobs(self._job_logs('cpl'), self.case_start)
         years = self._year_inputs(
             options,
             self._startup_record_days(),
@@ -775,6 +782,13 @@ class RunDiagnostics(Step):
         )
         write_netcdf(ds_health, RUN_HEALTH_FILENAME)
 
+    def _job_logs(self, component):
+        """The paths to a component's logs of each job, plain or
+        compressed, for an E3SM run"""
+        if self.job_files is None:
+            raise ValueError('Only an E3SM run has logs.')
+        return resolve_logs(self.log_dirs, self.job_files[component])
+
     def _startup_record_days(self):
         """The times of the records of the daily global statistics that a
         job wrote wrong or erased at its start, from the jobs' logs"""
@@ -788,9 +802,9 @@ class RunDiagnostics(Step):
             if last[1] < 12
             else month_start_days(last[0] + 1, 1)
         )
-        jobs = read_jobs(self.job_files['cpl'], self.case_start)
+        jobs = read_jobs(self._job_logs('cpl'), self.case_start)
         check_jobs_cover(jobs, start, end)
-        modes = read_clobber_modes(self.job_files['ocn'], DAILY_STREAM)
+        modes = read_clobber_modes(self._job_logs('ocn'), DAILY_STREAM)
         writes_on_startup = dict()
         for filename in self.job_files['namelist']:
             value = read_namelist_flag(filename, STATS_STARTUP_OPTION)

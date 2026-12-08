@@ -16,6 +16,7 @@ from polaris.e3sm.analysis.calendar import (
     days_to_model_year,
     month_start_days,
 )
+from polaris.e3sm.analysis.case import log_name, resolve_logs
 from polaris.e3sm.analysis.performance import select_segment_logs
 from polaris.tasks.e3sm.analysis.misomip.diagnostics import (
     DAILY_VOLUME_FILENAME,
@@ -131,8 +132,13 @@ class CouplerConservation(ProductStep):
 
     Attributes
     ----------
-    log_filenames : list of str
-        The local names of the coupler's logs, in the order they were written
+    log_dirs : list of str
+        The directories that hold the case's logs
+
+    log_names : list of str
+        The names of the coupler's logs, in the order they were written,
+        found in ``log_dirs`` when the step runs, since a job's logs are
+        compressed when it ends
 
     has_ocean_series : bool
         Whether the ocean's monthly melt and frazil, from the run's
@@ -175,15 +181,14 @@ class CouplerConservation(ProductStep):
             cpus_per_task=1,
         )
         self.period = period
-        self.log_filenames = []
+        self.log_dirs = case.log_dirs
+        self.log_names = []
         logs = case.find_logs('cpl')
         if period is not None:
             # a segment that starts before the period may run into it
             logs = select_segment_logs(logs, -np.inf, period[1])
         for path in logs:
-            filename = os.path.join('logs', os.path.basename(path))
-            self.add_input_file(filename=filename, target=path)
-            self.log_filenames.append(filename)
+            self.log_names.append(log_name(path))
         self.has_ocean_series = diagnostics is not None
         if diagnostics is not None:
             self.add_input_file(
@@ -197,7 +202,8 @@ class CouplerConservation(ProductStep):
         """
         Check the budgets
         """
-        tables = read_budget_tables(self.log_filenames)
+        log_paths = resolve_logs(self.log_dirs, self.log_names)
+        tables = read_budget_tables(log_paths)
         if self.period is not None:
             # a segment's log holds budgets past the period's end
             tables = [
@@ -205,7 +211,7 @@ class CouplerConservation(ProductStep):
                 for table in tables
                 if _ends_in_period(table, *self.period)
             ]
-        start = read_initial_start(self.log_filenames)
+        start = read_initial_start(log_paths)
         if start is not None:
             self.logger.info(
                 f'The run started at {start}.  The budgets containing the '

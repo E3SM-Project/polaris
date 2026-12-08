@@ -180,14 +180,41 @@ class E3smCase:
             archive.
         """
         found: dict = dict()
-        for directory in [
-            os.path.join(self.archive_dir, 'logs'),
-            self.run_dir,
-        ]:
+        for directory in self.log_dirs:
             pattern = os.path.join(directory, f'{component}.log.*')
             for path in glob.glob(pattern):
                 found.setdefault(os.path.basename(path), path)
         return [found[name] for name in sorted(found)]
+
+    @property
+    def log_dirs(self):
+        """The directories that hold the case's logs, the short-term
+        archive first"""
+        return [os.path.join(self.archive_dir, 'logs'), self.run_dir]
+
+    def find_log_names(self, component):
+        """
+        Find the names of a component's logs, without the ``.gz`` that
+        compression adds, for a step to find with :py:func:`resolve_logs`
+        when it runs
+
+        A job's logs are compressed when the job ends, so a log found plain
+        when a step is set up may be compressed by the time it runs.
+
+        Parameters
+        ----------
+        component : str
+            The component whose logs to find, such as ``cpl`` for the
+            coupler
+
+        Returns
+        -------
+        names : list of str
+            The names of the logs, sorted, which sorts them by the job and
+            time that wrote them
+        """
+        names = {log_name(path) for path in self.find_logs(component)}
+        return sorted(names)
 
     def _expand(self, name, seen):
         """Expand a case variable, guarding against references in a loop"""
@@ -221,6 +248,74 @@ class E3smCase:
                 )
             return os.environ[env_name]
         return self._expand(name or bare_name, seen)
+
+
+def resolve_logs(log_dirs, names):
+    """
+    Find logs by name, compressed or not, in the first directory that holds
+    each
+
+    Parameters
+    ----------
+    log_dirs : list of str
+        The directories to look in, in order, as
+        :py:attr:`E3smCase.log_dirs` gives them
+
+    names : list of str
+        The names of the logs, as :py:meth:`E3smCase.find_log_names` gives
+        them
+
+    Returns
+    -------
+    paths : list of str
+        The path to each log, in the order of the names.  Where a
+        directory holds a log both plain and compressed, the plain log is
+        taken, since the compressed one may still be being written.
+
+    Raises
+    ------
+    FileNotFoundError
+        If a log is in none of the directories
+    """
+    paths = []
+    missing = []
+    for name in names:
+        name = log_name(name)
+        candidates = [
+            os.path.join(directory, filename)
+            for directory in log_dirs
+            for filename in [name, f'{name}.gz']
+        ]
+        found = [path for path in candidates if os.path.exists(path)]
+        if found:
+            paths.append(found[0])
+        else:
+            missing.append(name)
+    if missing:
+        raise FileNotFoundError(
+            f'Logs not found, plain or compressed, in {", ".join(log_dirs)}: '
+            f'{", ".join(missing)}'
+        )
+    return paths
+
+
+def log_name(path):
+    """
+    Get the name of a log, without its directory or the ``.gz`` that
+    compression adds
+
+    Parameters
+    ----------
+    path : str
+        The path to the log
+
+    Returns
+    -------
+    name : str
+        The log's name, which :py:func:`resolve_logs` finds
+    """
+    name = os.path.basename(path)
+    return name[: -len('.gz')] if name.endswith('.gz') else name
 
 
 def _model(model):

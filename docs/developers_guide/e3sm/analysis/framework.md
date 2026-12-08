@@ -25,6 +25,24 @@ in the short-term archive (`<DOUT_S_ROOT>/ocn/hist` or `glc/hist`) and then
 in the run directory, and a file in both is taken from the archive. Logs are
 found the same way, in `<DOUT_S_ROOT>/logs` and the run directory.
 
+A job's logs are compressed when the job ends, which may come after a step
+is set up and before it runs. So a step doesn't link logs as input files.
+It records their names at setup with
+{py:meth}`polaris.e3sm.analysis.case.E3smCase.find_log_names`. When it
+runs, it finds each log, plain or compressed, with
+{py:func}`polaris.e3sm.analysis.case.resolve_logs`:
+
+```python
+from polaris.e3sm.analysis.case import resolve_logs
+
+# in the step's constructor
+self.log_dirs = case.log_dirs
+self.log_names = case.find_log_names('cpl')
+
+# in its run()
+logs = resolve_logs(self.log_dirs, self.log_names)
+```
+
 ## The runs being compared
 
 {py:class}`polaris.e3sm.analysis.runs.E3smRun` is one model's output in an

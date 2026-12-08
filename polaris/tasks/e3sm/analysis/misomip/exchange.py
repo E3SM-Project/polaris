@@ -11,6 +11,7 @@ from polaris.e3sm.analysis.calendar import (
     month_start_days,
     xtime_to_days,
 )
+from polaris.e3sm.analysis.case import resolve_logs
 from polaris.e3sm.analysis.jobs import read_jobs
 from polaris.e3sm.analysis.runs import E3smRun
 from polaris.tasks.e3sm.analysis.misomip.diagnostics import (
@@ -65,8 +66,12 @@ class ModelExchange(ProductStep):
         the dates in their files' names gives the times each file holds
 
     cpl_logs : list of str
-        The local names of the coupler's log of each job, from which a time
-        with more than one record of MALI's statistics is resolved
+        The names of the coupler's log of each job, found in ``log_dirs``
+        when the step runs, from which a time with more than one record of
+        MALI's statistics is resolved
+
+    log_dirs : list of str
+        The directories that hold the case's logs
 
     case_start : float
         The model time the case starts at, in days since 0001-01-01
@@ -128,7 +133,8 @@ class ModelExchange(ProductStep):
         self.stats_interval = get_filename_interval(
             landice, LANDICE_STATS_STREAM
         )
-        self.cpl_logs = link_cpl_logs(self, case)
+        self.log_dirs = case.log_dirs
+        self.cpl_logs = case.find_log_names('cpl')
         self.case_start = case.start_days
         self.stats_filenames = []
         start, end = period
@@ -160,7 +166,9 @@ class ModelExchange(ProductStep):
         records, resolved = select_records(
             self.stats_filenames,
             self.stats_interval,
-            read_jobs(self.cpl_logs, self.case_start),
+            read_jobs(
+                resolve_logs(self.log_dirs, self.cpl_logs), self.case_start
+            ),
         )
         logger.info(
             f"{resolved} times in MALI's global statistics had more than one "
@@ -336,31 +344,6 @@ def get_coupling_interval(case, component):
             f'supported.'
         )
     return 1.0 / float(case.get_value(f'{component}_NCPL'))
-
-
-def link_cpl_logs(step, case):
-    """
-    Link the coupler's log of each job of an E3SM case into a step
-
-    Parameters
-    ----------
-    step : polaris.Step
-        The step
-
-    case : polaris.e3sm.analysis.case.E3smCase
-        The case
-
-    Returns
-    -------
-    cpl_logs : list of str
-        The local names of the logs, in the order the jobs ran
-    """
-    cpl_logs = []
-    for path in case.find_logs('cpl'):
-        filename = os.path.join('jobs', os.path.basename(path))
-        step.add_input_file(filename=filename, target=path)
-        cpl_logs.append(filename)
-    return cpl_logs
 
 
 def read_landice_steps(filenames):
