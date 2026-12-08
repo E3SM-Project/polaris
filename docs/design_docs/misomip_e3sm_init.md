@@ -1138,11 +1138,15 @@ SourceMods and edits it:
 - the ocean's custom time series holds the daily maximum of
   `kineticEnergyCell`, checked every time step, its monthly minima hold
   `ssh` and `landIceFloatingFraction`, also checked every time step, and
-  its global statistics are hourly;
+  its global statistics are hourly, reopened with `clobber_mode="overwrite"`
+  and not written when a job starts, so each job keeps the record the job
+  before it wrote when it stopped;
 - with a prognostic MALI, MALI's history is monthly, with the MISMIP+
   tasks' output fields, the mesh, and `avgFloatingBMBFlux`, and a daily
   MALI stream holds `floatingBasalMassBal` and
-  `floatingBasalMassBalApplied`.
+  `floatingBasalMassBalApplied`; MALI's history, daily stream and global
+  statistics are reopened with `clobber_mode="overwrite"`, and MALI doesn't
+  write its global statistics when a job starts.
 
 The script stops, writing nothing, if E3SM's streams lack a stream it
 edits or the case's E3SM Registry files a field it adds.
