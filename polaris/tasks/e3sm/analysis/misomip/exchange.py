@@ -161,6 +161,12 @@ class ModelExchange(ProductStep):
                 ds_ocean.totalFluxSentToLandIce.attrs.get('estimated', 0)
             )
             self._plot(ds, period, estimated)
+            incomplete = int(np.sum(ds.landiceCoverage < MIN_COVERAGE))
+            if incomplete > 0:
+                logger.info(
+                    f"{incomplete} {period} periods lack some of MALI's "
+                    f'steps, as at a job start, so they are not compared.'
+                )
             rows.extend(_rows(ds, period))
             _log_largest(logger, ds, period, estimated)
             if period == 'daily':
@@ -200,9 +206,15 @@ class ModelExchange(ProductStep):
                 sent_label,
                 marker='.',
             ),
+            # a period MALI's steps don't cover isn't compared
             Series(
                 years,
-                GT_PER_YEAR * ds.landiceApplied.values,
+                GT_PER_YEAR
+                * np.where(
+                    ds.landiceCoverage.values >= MIN_COVERAGE,
+                    ds.landiceApplied.values,
+                    np.nan,
+                ),
                 'MALI, applied',
                 linestyle='--',
                 marker='.',

@@ -66,6 +66,32 @@ Fortran format writes them, since a value that fills its field touches the
 one before it. A field the coupler could not fit, printed as asterisks, is
 NaN. A date in more than one table, as when a run restarts, takes the last.
 
+## Job starts
+
+A stream that a job opens with clobber mode `truncate` loses the record the
+previous job wrote at the job's start.  If the stream also writes on
+startup, that record is replaced by one whose fluxes the job has not yet
+computed.  {py:mod}`polaris.e3sm.analysis.jobs` finds these records from
+the logs, never from the values:
+
+- {py:func}`polaris.e3sm.analysis.jobs.read_jobs` reads each job's start,
+  the restart the coupler reads or the case's start, and its last model
+  date from the coupler's logs.
+- {py:func}`polaris.e3sm.analysis.jobs.read_clobber_modes` reads a
+  stream's clobber mode in each job from the model's logs, and
+  {py:func}`polaris.e3sm.analysis.jobs.read_namelist_flag` reads whether it
+  writes on startup from the namelist saved for the job, such as
+  `mpaso_in.<job ID>` in the run directory.
+- {py:func}`polaris.e3sm.analysis.jobs.startup_record_days` gives the
+  starts whose records are wrong or missing.  A job that overwrites without
+  writing on startup keeps the previous job's record, and a later job that
+  ran through a start wrote its record again.  A job that overwrites with
+  no saved namelist is an error, not an assumption.
+- {py:func}`polaris.e3sm.analysis.jobs.check_jobs_cover` makes a gap in
+  the logs an error, since a job start in it would go unnoticed.
+
+The analysis treats these records as missing and never fills them.
+
 ## Performance
 
 {py:mod}`polaris.e3sm.analysis.performance` reads what CIME and the driver

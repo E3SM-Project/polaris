@@ -1,9 +1,14 @@
 """
-The jobs of an E3SM run, read from their logs
+The jobs of an E3SM run, read from their logs, and the records of a stream
+that a job writes at its start with values that are wrong or that it erases
 
 A job of an E3SM run starts from the restart the coupler reads, or from the
 case's start, and its logs are named for its LID: its Slurm job ID and the
-time it started, ``<job ID>.<yymmdd-HHMMSS>``.
+time it started, ``<job ID>.<yymmdd-HHMMSS>``.  A stream whose
+clobber mode is ``truncate`` erases the record the previous job wrote at the
+time a job starts, and, if the stream writes on startup, replaces it with a
+record whose fluxes have not been computed.  A stream that overwrites keeps
+the previous job's record unless it writes on startup.
 """
 
 import gzip
@@ -22,6 +27,13 @@ _RESTART_READ = re.compile(
 
 #: The model date and seconds the coupler stamps as a job runs
 _TIME_STAMP = re.compile(r'tStamp_write: model date =\s*(\d+)\s+(\d+)')
+
+#: A stream a model's log describes, and the lines that follow
+_STREAM = re.compile(r'-----\s+found stream "(\w+)" in \S+\s+-----')
+_CLOBBER = re.compile(r'clobber mode:\s*(\w+)')
+
+#: The clobber modes that erase a stream's file when a job opens it
+ERASING_MODES = ('truncate', 'replace_files')
 
 
 @dataclass
@@ -152,6 +164,176 @@ def job_running_at(jobs, day):
     """
     running = [job for job in jobs if job.start <= day < job.end]
     return running[-1] if running else None
+
+
+def read_clobber_modes(model_logs, stream_name):
+    """
+    Read a stream's clobber mode in each job from the model's logs
+
+    Parameters
+    ----------
+    model_logs : list of str
+        The model's logs, such as ``ocn.log.*``
+
+    stream_name : str
+        The stream, such as ``globalStatsOutput``
+
+    Returns
+    -------
+    modes : dict of str to str
+        The clobber mode by job ID, for the jobs whose log describes the
+        stream
+    """
+    modes = dict()
+    for filename in model_logs:
+        in_stream = False
+        for line in _read_lines(filename):
+            match = _STREAM.search(line)
+            if match is not None:
+                in_stream = match.group(1) == stream_name
+                continue
+            if in_stream:
+                match = _CLOBBER.search(line)
+                if match is not None:
+                    modes[log_job_id(filename)] = match.group(1)
+                    break
+    return modes
+
+
+def read_namelist_flag(filename, option):
+    """
+    Read a logical option from a namelist or a log that prints one
+
+    Parameters
+    ----------
+    filename : str
+        The namelist or log
+
+    option : str
+        The option, matched without regard to case
+
+    Returns
+    -------
+    value : bool or None
+        The option's value, or None if the file doesn't give it
+    """
+    pattern = re.compile(
+        rf'^\s*{re.escape(option)}\s*=\s*\.?(true|false|t|f)\.?',
+        re.IGNORECASE,
+    )
+    for line in _read_lines(filename):
+        match = pattern.search(line)
+        if match is not None:
+            return match.group(1).lower() in ('true', 't')
+    return None
+
+
+def startup_record_days(
+    jobs, modes, writes_on_startup, stream_name, start=None, end=None
+):
+    """
+    Get the times of the records of a stream that a job left wrong or
+    erased at its start
+
+    A record at a job's start is wrong or missing if the job erased the
+    stream's file there, or if it overwrites and writes on startup, unless
+    a later job ran through that time and wrote the record again.
+
+    Parameters
+    ----------
+    jobs : list of Job
+        The jobs, in the order they ran
+
+    modes : dict of str to str
+        The stream's clobber mode by job ID
+
+    writes_on_startup : dict of str to bool
+        Whether the stream writes on startup by job ID, for the jobs known
+
+    stream_name : str
+        The stream, for messages
+
+    start, end : float, optional
+        The period, in days since 0001-01-01, outside which job starts are
+        left out
+
+    Returns
+    -------
+    days : list of float
+        The times, in days since 0001-01-01, in order
+
+    Raises
+    ------
+    ValueError
+        If a job's clobber mode isn't known, or a job overwrites and
+        whether it writes on startup isn't known
+    """
+    days = set()
+    for index, job in enumerate(jobs):
+        rewritten = any(
+            later.start < job.start <= later.end for later in jobs[index + 1 :]
+        )
+        outside = (start is not None and job.start < start) or (
+            end is not None and job.start > end
+        )
+        if rewritten or outside:
+            continue
+        if job.job_id not in modes:
+            raise ValueError(
+                f'The log of job {job.job_id} does not give the clobber '
+                f'mode of {stream_name}, so its record at the job start '
+                f'cannot be checked.'
+            )
+        mode = modes[job.job_id]
+        if mode in ERASING_MODES:
+            days.add(job.start)
+        elif mode == 'overwrite':
+            if job.job_id not in writes_on_startup:
+                raise ValueError(
+                    f'Job {job.job_id} overwrites {stream_name}, but no '
+                    f'namelist of that job says whether it writes on '
+                    f"startup, which would replace the previous job's "
+                    f'record at the job start.'
+                )
+            if writes_on_startup[job.job_id]:
+                days.add(job.start)
+        else:
+            raise ValueError(
+                f'Job {job.job_id} writes {stream_name} with clobber mode '
+                f'{mode}, whose records at a job start are not known.'
+            )
+    return sorted(days)
+
+
+def check_jobs_cover(jobs, start, end):
+    """
+    Check that the jobs ran through a period, so that every job start in it
+    is known
+
+    Parameters
+    ----------
+    jobs : list of Job
+        The jobs
+
+    start, end : float
+        The period, in days since 0001-01-01
+
+    Raises
+    ------
+    ValueError
+        If part of the period is in no job
+    """
+    covered = start
+    for job in sorted(jobs, key=lambda job: job.start):
+        if job.start > covered:
+            break
+        covered = max(covered, job.end)
+    if covered < end:
+        raise ValueError(
+            f'The coupler logs cover the run only through day {covered:g} '
+            f'of the period from day {start:g} to {end:g}, so the job '
+            f'starts after it are not known.  Are logs missing?'
+        )
 
 
 def _days(year, month, day, seconds):

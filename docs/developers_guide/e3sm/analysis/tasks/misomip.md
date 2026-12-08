@@ -34,6 +34,16 @@ they use (`MONTHLY_MEAN_FIELDS`, `DAILY_MEAN_FIELDS`, `DAILY_FIELDS` and
 used only where a run writes it belongs in these lists too, since the
 diagnostics test for it by name.
 
+In an E3SM run, the diagnostics also link each job's coupler and ocean logs
+and any ocean namelist saved for a job, and find the job starts at which the
+daily global statistics are wrong or missing, as
+{py:mod}`polaris.e3sm.analysis.jobs` describes.  At those records, only the
+fields of the ocean's state in `STARTUP_STATE_FIELDS` are kept, and every
+other field is NaN.  Each year's key in the cache holds only the job starts
+in that year.  MALI's applied melt at a snapshot comes only from its daily
+record at that time, which a job start lacks.  The model-exchange
+comparison leaves out a period that MALI's steps don't fully cover.
+
 The diagnostics mark each month's columns that are wet, rather than holding
 only the thin film, as `wetColumn`, with
 {py:func}`polaris.ocean.ice_shelf.get_film_columns()` on that month's mean

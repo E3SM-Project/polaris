@@ -4,6 +4,7 @@ import xarray as xr
 
 from polaris.constants import get_constant
 from polaris.tasks.e3sm.analysis.misomip.diagnostics import (
+    _leave_out_startup_records,
     compute_daily_volume_budget,
     compute_monthly_volume_budget,
 )
@@ -374,3 +375,37 @@ def test_a_month_without_the_volume_at_its_end_has_no_change():
     assert np.isnan(ds_volume.interiorVolumeChange.values[0])
     assert np.isnan(ds_volume.forcedVolumeChange.values[0])
     assert ds_volume.monthEnd.values[0] == 396.0
+
+
+def test_a_job_start_keeps_only_the_state_in_its_record():
+    """The record a job writes on startup has the right volume but fluxes
+    it hasn't computed, so the fluxes are missing there, and the day's
+    frazil is the mean of the samples that remain"""
+    ds_stats = xr.Dataset()
+    ds_stats['xtime'] = (
+        'Time',
+        np.array(
+            [
+                '0002-01-01_00:00:00',
+                '0002-01-01_12:00:00',
+                '0002-01-02_00:00:00',
+            ]
+        ),
+    )
+    ds_stats['volumeCellGlobal'] = ('Time', np.array([1.0, 2.0, 3.0]))
+    ds_stats['frazilLayerThicknessTendencySum'] = (
+        'Time',
+        np.array([0.0, 4.0, 6.0]),
+    )
+    ds_stats['netFreshwaterInput'] = ('Time', np.array([-1.0, 1.0, 1.0]))
+    messages: list = []
+
+    ds = _leave_out_startup_records(ds_stats, [365.0], messages)
+
+    np.testing.assert_array_equal(ds.volumeCellGlobal, [1.0, 2.0, 3.0])
+    np.testing.assert_array_equal(
+        ds.frazilLayerThicknessTendencySum, [np.nan, 4.0, 6.0]
+    )
+    np.testing.assert_array_equal(ds.netFreshwaterInput, [np.nan, 1.0, 1.0])
+    assert len(messages) == 1
+    assert _leave_out_startup_records(ds_stats, [], []) is ds_stats

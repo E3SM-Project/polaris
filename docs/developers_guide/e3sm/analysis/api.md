@@ -158,6 +158,10 @@
    Job
    read_jobs
    job_running_at
+   read_clobber_modes
+   read_namelist_flag
+   startup_record_days
+   check_jobs_cover
    log_job_id
    log_wall_start
 ```

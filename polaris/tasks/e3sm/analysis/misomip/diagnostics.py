@@ -1,3 +1,4 @@
+import glob
 import hashlib
 import os
 from dataclasses import dataclass
@@ -11,6 +12,13 @@ from mpas_tools.ocean.viz.transect import compute_transect
 from polaris import Step
 from polaris.constants import get_constant
 from polaris.e3sm.analysis.calendar import month_start_days, xtime_to_days
+from polaris.e3sm.analysis.jobs import (
+    check_jobs_cover,
+    read_clobber_modes,
+    read_jobs,
+    read_namelist_flag,
+    startup_record_days,
+)
 from polaris.e3sm.analysis.runs import E3smRun
 from polaris.landice.diagnostics import (
     compute_volume_and_area,
@@ -85,6 +93,28 @@ RESTORING_FILENAME = 'interior_restoring.nc'
 #: The ocean's restart stream, which holds its state at the start of each
 #: year
 RESTART_STREAM = 'restart'
+
+#: The fields of the daily global statistics that hold the ocean's state,
+#: which a job computes correctly at its start.  Every other field, such as
+#: a flux, is left out of a record a job writes on startup.
+STARTUP_STATE_FIELDS = [
+    'xtime',
+    'daysSinceStartOfSim',
+    'volumeCellGlobal',
+    'temperatureAvg',
+    'salinityAvg',
+    'kineticEnergyCellAvg',
+    'normalVelocityMax',
+    'normalVelocityMin',
+]
+
+#: The namelist option by which the daily global statistics are written
+#: when a job starts
+STATS_STARTUP_OPTION = 'config_am_globalstats_write_on_startup'
+
+#: The ocean's namelist in an E3SM run directory, a copy of which, named
+#: with a Slurm job ID as its suffix, is the namelist of that job
+OCEAN_NAMELIST = 'mpaso_in'
 
 #: The fields of the ocean's state at an instant the snapshots read
 STATE_FIELDS = [
@@ -281,6 +311,14 @@ class RunDiagnostics(Step):
     densities : tuple of float
         MALI's ice and ocean densities (kg m-3) from its namelist, for the
         flotation criterion
+
+    job_files : dict of str to list of str or None
+        The local names of the coupler's and the ocean's logs of each job
+        and of the ocean's namelist saved for each job, for an E3SM run
+
+    case_start : float
+        The model time an E3SM run's case starts at, in days since
+        0001-01-01
     """
 
     def __init__(self, component, subdir, configured_run, experiment):
@@ -441,8 +479,32 @@ class RunDiagnostics(Step):
         self.landice_daily_filenames = []
         self.landice_restart_filenames = []
         self.densities = (0.0, 0.0)
+        self.job_files = None
+        self.case_start = 0.0
         if configured_run.kind == 'e3sm':
             self._add_landice_inputs(configured_run, first.year, last.year)
+            self._add_job_inputs(run)
+
+    def _add_job_inputs(self, run):
+        """Link the coupler's and the ocean's logs of each job, and the
+        ocean's namelist saved for a job, from which the records of the
+        global statistics that each job wrote wrong at its start are
+        found"""
+        case = run.case
+        self.case_start = case.start_days
+        self.job_files = dict(cpl=[], ocn=[], namelist=[])
+        for component in ['cpl', 'ocn']:
+            for path in case.find_logs(component):
+                filename = os.path.join('jobs', os.path.basename(path))
+                self.add_input_file(filename=filename, target=path)
+                self.job_files[component].append(filename)
+        pattern = os.path.join(case.run_dir, f'{OCEAN_NAMELIST}.*')
+        for path in sorted(glob.glob(pattern)):
+            job_id = os.path.basename(path)[len(OCEAN_NAMELIST) + 1 :]
+            if job_id.isdigit():
+                filename = os.path.join('jobs', os.path.basename(path))
+                self.add_input_file(filename=filename, target=path)
+                self.job_files['namelist'].append(filename)
 
     def _add_daily_inputs(self, stream_files, subdir, first, last):
         """Link the daily files in the months of the first and last
@@ -526,7 +588,11 @@ class RunDiagnostics(Step):
             # MALI's streams file has no daily output
             daily_files = []
         for stream_file in daily_files:
-            if start_year <= stream_file.year <= end_year:
+            # with the January after, whose first record is MALI's at the
+            # end of the last year
+            if start_year <= stream_file.year <= end_year or (
+                stream_file.year == end_year + 1 and stream_file.month == 1
+            ):
                 filename = os.path.join(
                     'landice_daily', os.path.basename(stream_file.path)
                 )
@@ -608,7 +674,7 @@ class RunDiagnostics(Step):
             has_daily_volume=self.has_daily_volume,
             has_monthly_volume=self.has_monthly_volume,
         )
-        years = self._year_inputs(options)
+        years = self._year_inputs(options, self._startup_record_days())
         results = self._reduce_years(years, section.get('cache_dir'))
         messages = []
         for _, year_messages in results:
@@ -670,8 +736,48 @@ class RunDiagnostics(Step):
         )
         write_netcdf(ds_health, RUN_HEALTH_FILENAME)
 
-    def _year_inputs(self, options):
-        """The inputs from which each year of the run is reduced"""
+    def _startup_record_days(self):
+        """The times of the records of the daily global statistics that a
+        job wrote wrong or erased at its start, from the jobs' logs"""
+        if self.job_files is None:
+            return []
+        first = _file_year_month(self.monthly_filenames[0])
+        last = _file_year_month(self.monthly_filenames[-1])
+        start = month_start_days(*first)
+        end = (
+            month_start_days(last[0], last[1] + 1)
+            if last[1] < 12
+            else month_start_days(last[0] + 1, 1)
+        )
+        jobs = read_jobs(self.job_files['cpl'], self.case_start)
+        check_jobs_cover(jobs, start, end)
+        modes = read_clobber_modes(self.job_files['ocn'], DAILY_STREAM)
+        writes_on_startup = dict()
+        for filename in self.job_files['namelist']:
+            value = read_namelist_flag(filename, STATS_STARTUP_OPTION)
+            if value is not None:
+                writes_on_startup[filename.split(f'{OCEAN_NAMELIST}.')[-1]] = (
+                    value
+                )
+        days = startup_record_days(
+            jobs,
+            modes,
+            writes_on_startup,
+            DAILY_STREAM,
+            start=start,
+            end=end,
+        )
+        self.logger.info(
+            f'{len(days)} job starts in the period, from {len(jobs)} jobs, '
+            f'have the fluxes of the daily global statistics wrong or '
+            f'missing.'
+        )
+        return days
+
+    def _year_inputs(self, options, startup_days):
+        """The inputs from which each year of the run is reduced, with the
+        job starts in each year whose daily global statistics are left
+        out"""
         step_dir = os.getcwd()
         by_year: dict = dict()
         for filename in self.monthly_filenames:
@@ -749,8 +855,24 @@ class RunDiagnostics(Step):
                     daily_means_context=[
                         name for month, name in means if month == before
                     ],
+                    landice_daily_context=[
+                        name
+                        for month, name in landice_daily
+                        if year == last_year and month == after
+                    ],
                     step_dir=step_dir,
-                    options=options,
+                    # only the year's own job starts, so that a new one
+                    # changes only its year's key in the cache
+                    options=dict(
+                        options,
+                        startup_record_days=[
+                            day
+                            for day in startup_days
+                            if month_start_days(year, 1)
+                            <= day
+                            <= month_start_days(year + 1, 1)
+                        ],
+                    ),
                 )
             )
         return years
@@ -886,6 +1008,10 @@ class YearInputs:
         MALI's restarts at the start of the year and, for the last year, at
         its end
 
+    landice_daily_context : list of str
+        For the last year, MALI's daily output in the January after it,
+        whose first record is at the end of the year
+
     step_dir : str
         The diagnostics step's directory, which the files are relative to
 
@@ -905,6 +1031,7 @@ class YearInputs:
     restarts: list
     daily_means_context: list
     landice_restarts: list
+    landice_daily_context: list
     step_dir: str
     options: dict
 
@@ -970,6 +1097,9 @@ def reduce_year(inputs):
     ds_stats = None
     if inputs.daily:
         ds_stats = read_time_series(paths(inputs.daily), DAILY_STATS_FIELDS)
+        ds_stats = _leave_out_startup_records(
+            ds_stats, options['startup_record_days'], messages
+        )
         fields = [field for field in DAILY_FIELDS if field in ds_stats]
         ds_daily = ds_stats[fields + ['daysSinceStartOfSim']]
         _, unique = np.unique(ds_daily.daysSinceStartOfSim, return_index=True)
@@ -1060,7 +1190,8 @@ def reduce_year(inputs):
             options['densities'],
         )
         datasets['landice_snapshots'] = _landice_snapshots(
-            ds_states, paths(inputs.landice_daily)
+            ds_states,
+            paths(inputs.landice_daily + inputs.landice_daily_context),
         )
         datasets['landice_gl'] = _landice_grounding_lines(
             ds_states, init_filename, options['densities']
@@ -1364,6 +1495,7 @@ def _year_files(inputs):
         + inputs.restarts
         + inputs.daily_means_context
         + inputs.landice_restarts
+        + inputs.landice_daily_context
     )
     if inputs.options['has_monthly_volume']:
         names.append(TIDAL_MASK_FILENAME)
@@ -1836,7 +1968,7 @@ def _landice_snapshots(ds, daily_filenames):
     """
     MALI's thickness at the records at the start of a year and, where MALI
     writes its daily output, the basal mass balance it applies to its
-    floating ice from its daily record nearest each, within a day
+    floating ice from its daily record at the same time, if it wrote one
     """
     days = xtime_to_days(ds.xtime.values)
     at_start = np.flatnonzero(
@@ -1857,8 +1989,8 @@ def _landice_snapshots(ds, daily_filenames):
         ds_out.appliedBasalMassBal.attrs = dict(
             long_name=(
                 'basal mass balance MALI applies to its floating ice, from '
-                'its daily record nearest the snapshot within a day, '
-                'negative for melt'
+                'its daily record at the snapshot, negative for melt, NaN '
+                'where it wrote none'
             ),
             units='kg m-2 s-1',
         )
@@ -1872,30 +2004,21 @@ def _landice_snapshots(ds, daily_filenames):
 def _applied_on_days(filenames, days, n_cells):
     """
     MALI's applied basal mass balance on its floating ice from its daily
-    record at each time or, failing that, the nearest within a day, before
-    rather than after; NaN where there is none.  A job that starts at a
-    time writes no record then, and the record the day before is in the
-    previous year's files.
+    record at each time; NaN where there is none, as at a job's start, which
+    writes no record then.  A record at another time doesn't stand in for
+    it.
     """
     applied = np.full((len(days), n_cells), np.nan)
-    best = np.full(len(days), np.inf)
     for filename in filenames:
         with xr.open_dataset(filename, decode_times=False) as ds:
             if 'floatingBasalMassBalApplied' not in ds:
                 continue
             record_days = xtime_to_days(ds.xtime.values)
             for index, day in enumerate(days):
-                lag = day - record_days
-                # a record after the time ranks behind one as far before
-                rank = np.where(lag >= -1e-6, np.abs(lag), np.abs(lag) + 0.5)
-                valid = np.flatnonzero(np.abs(lag) < 1.0 + 1e-6)
-                if len(valid) == 0:
-                    continue
-                record = valid[np.argmin(rank[valid])]
-                if rank[record] < best[index]:
-                    best[index] = rank[record]
+                records = np.flatnonzero(np.abs(record_days - day) < 1e-6)
+                if len(records) > 0:
                     applied[index] = ds.floatingBasalMassBalApplied.isel(
-                        Time=record
+                        Time=records[0]
                     ).values
     return applied
 
@@ -2516,6 +2639,33 @@ def _frazil_rate(ds_means, area):
         .values
     )
     return np.where(present, rate, np.nan)
+
+
+def _leave_out_startup_records(ds_stats, startup_days, messages):
+    """
+    Leave out every field but the ocean's state from the records of the
+    daily global statistics at the job starts that wrote them wrong, which
+    the analysis then treats as missing
+    """
+    if not startup_days:
+        return ds_stats
+    seconds = np.round(86400.0 * xtime_to_days(ds_stats.xtime.values))
+    starts = np.round(86400.0 * np.asarray(startup_days))
+    at_start = np.isin(seconds, starts)
+    if not np.any(at_start):
+        return ds_stats
+    ds_stats = ds_stats.copy()
+    for name in list(ds_stats.data_vars):
+        if name in STARTUP_STATE_FIELDS:
+            continue
+        values = ds_stats[name].values.astype(float)
+        values[at_start] = np.nan
+        ds_stats[name] = (ds_stats[name].dims, values, ds_stats[name].attrs)
+    messages.append(
+        'The fluxes in the global statistics at the start of each job that '
+        'wrote them on startup are left out as missing.'
+    )
+    return ds_stats
 
 
 def _mean_of_samples(sample_seconds, values, start_seconds, end_seconds):

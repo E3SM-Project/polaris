@@ -75,6 +75,9 @@ def _e3sm_case(tmp_path, months, budgets):
                 'MPASO_IC_FILE': str(tmp_path / 'ic.nc'),
                 'BUDGETS': budgets,
                 'MALI_PROGNOSTIC_MODE': 'STATIC',
+                'RUN_TYPE': 'startup',
+                'RUN_STARTDATE': '0001-01-01',
+                'START_TOD': '0',
             }
         },
     )
