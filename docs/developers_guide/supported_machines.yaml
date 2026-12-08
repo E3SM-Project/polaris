@@ -79,6 +79,10 @@ machines:
         compiler: intel
         mpi: mpich
         mpas_target: null
+      - model: Omega
+        compiler: nvidia
+        mpi: mpich
+        mpas_target: null
 
   - name: pm-gpu
     models:
