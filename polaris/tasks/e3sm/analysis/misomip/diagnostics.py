@@ -704,6 +704,7 @@ class RunDiagnostics(Step):
             freezing_coefficients=self.freezing_coefficients,
             has_daily_volume=self.has_daily_volume,
             has_monthly_volume=self.has_monthly_volume,
+            has_restoring=self.has_restoring,
         )
         jobs = []
         if self.job_files is not None:
@@ -1240,12 +1241,18 @@ def reduce_year(inputs):
             ).load()
 
     if snapshot_volumes is not None:
+        restoring = None
+        if options['has_restoring']:
+            restoring = _restoring_cells(
+                os.path.join(step_dir, RESTORING_FILENAME)
+            )
         datasets['monthly_volume'] = _monthly_volume(
             ds,
             ds_init,
             snapshot_volumes,
             options['ref_density'],
             messages,
+            restoring,
         )
 
     if inputs.landice:
@@ -1520,7 +1527,9 @@ def _snapshot_volumes(ds_init, snapshot_filenames, mask_filename):
     return interior, np.array(days), np.array(volumes)
 
 
-def _monthly_volume(ds, ds_init, snapshot_volumes, ref_density, messages):
+def _monthly_volume(
+    ds, ds_init, snapshot_volumes, ref_density, messages, restoring=None
+):
     """
     Compute the volume budgets of the tidally forced cells and of the cells
     outside them each month, from the snapshots of layer thickness and the
@@ -1550,7 +1559,26 @@ def _monthly_volume(ds, ds_init, snapshot_volumes, ref_density, messages):
         ds_init,
         interior,
         ref_density,
+        restoring,
     )
+
+
+def _restoring_cells(filename):
+    """Whether the interior restoring acts on each cell's temperature or
+    salinity at any level"""
+    ds = _open_without_time(filename)
+    restored = None
+    for name in [
+        'temperatureInteriorRestoringRate',
+        'salinityInteriorRestoringRate',
+    ]:
+        if name not in ds:
+            continue
+        rate = ds[name]
+        others = [dim for dim in rate.dims if dim != 'nCells']
+        cells = (rate > 0.0).any(dim=others).values
+        restored = cells if restored is None else restored | cells
+    return restored
 
 
 def _year_files(inputs):
@@ -1573,6 +1601,8 @@ def _year_files(inputs):
     )
     if inputs.options['has_monthly_volume']:
         names.append(TIDAL_MASK_FILENAME)
+        if inputs.options['has_restoring']:
+            names.append(RESTORING_FILENAME)
     if inputs.landice:
         names.append(LANDICE_INIT_FILENAME)
     return [os.path.join(step_dir, name) for name in names]
@@ -2957,6 +2987,7 @@ def compute_monthly_volume_budget(
     ds_mesh,
     interior,
     ref_density,
+    restoring=None,
 ):
     """
     Compute each month's volume budget of the tidally forced cells and of
@@ -2971,9 +3002,11 @@ def compute_monthly_volume_budget(
     budget closes to round-off.  The forced cells' volume changes by their
     melt and frazil, the transport in from the interior and the tidal
     forcing, which is what is left of their budget.  Frazil is its
-    thickness tendency, which includes frazil formed in the open ocean; the
-    interior's is split into the frazil under land ice, in cells whose
-    monthly mean ``landIceFraction`` is above zero, and the rest.
+    thickness tendency, which includes frazil formed in fully wet columns;
+    the interior's is split into the frazil in the restoring strip, the
+    cells whose tracers the interior restoring acts on, under land ice, in
+    cells whose monthly mean ``landIceFraction`` is above zero, and in the
+    rest, the fully wet interior.
 
     Parameters
     ----------
@@ -3002,6 +3035,10 @@ def compute_monthly_volume_budget(
     ref_density : float
         The reference density (kg m-3) by which the ocean converts its
         freshwater fluxes to thickness
+
+    restoring : numpy.ndarray, optional
+        Whether each cell's tracers are restored in the interior, for a run
+        that restores them
 
     Returns
     -------
@@ -3076,23 +3113,40 @@ def compute_monthly_volume_budget(
             under_ice = ds_mesh.landIceFraction > 0.0
         else:
             under_ice = xr.zeros_like(in_interior)
-        parts = [
-            (
-                'interiorIceFrazilVolume',
-                in_interior & under_ice,
-                'outside the tidally forced cells, under land ice',
-            ),
-            (
-                'interiorOpenFrazilVolume',
-                in_interior & ~under_ice,
-                'outside the tidally forced cells, in the open ocean',
-            ),
-            (
-                'forcedFrazilVolume',
-                ~in_interior,
-                'in the tidally forced cells',
-            ),
-        ]
+        # each cell is in one region: the forced cells, the rest of the
+        # restoring strip, under land ice or the fully wet interior
+        in_strip = xr.zeros_like(in_interior)
+        parts = []
+        if restoring is not None:
+            in_strip = xr.DataArray(restoring, dims='nCells')
+            parts.append(
+                (
+                    'interiorStripFrazilVolume',
+                    in_interior & in_strip,
+                    'in the restoring strip, outside the tidally forced cells',
+                )
+            )
+        parts.extend(
+            [
+                (
+                    'interiorIceFrazilVolume',
+                    in_interior & ~in_strip & under_ice,
+                    'outside the tidally forced cells and the restoring '
+                    'strip, under land ice',
+                ),
+                (
+                    'interiorWetFrazilVolume',
+                    in_interior & ~in_strip & ~under_ice,
+                    'in the fully wet interior, outside the tidally forced '
+                    'cells, the restoring strip and land ice',
+                ),
+                (
+                    'forcedFrazilVolume',
+                    ~in_interior,
+                    'in the tidally forced cells',
+                ),
+            ]
+        )
         for name, cells, where in parts:
             ds_volume[name] = (
                 'Time',

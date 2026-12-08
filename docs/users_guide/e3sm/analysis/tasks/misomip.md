@@ -187,8 +187,9 @@ residual of the others.  Daily budgets show whether the rest of the first
 month closes.
 
 A run with daily global statistics and daily means also gets a
-`volume_budget` step, which plots the ocean's volume budget each day and
-summed from the start.  The volume changes by the melt under the ice
+`volume_budget` step, which plots the ocean's volume budget each day and,
+for a run without the monthly budget below, summed from the start.  The
+volume changes by the melt under the ice
 shelf, by frazil and by the volume the tidal forcing adds in the cells of
 the restoring region whose sea-surface height it holds.
 As the ice shelf grows heavier, the water it displaces leaves through
@@ -201,21 +202,27 @@ daily means of `tidalLayerThicknessTendency`, the volume the tidal forcing
 adds comes from them and is exact.  Forcing that sets the thickness
 directly (`'direct'`) leaves that tendency at zero, and no daily mean gives
 it.  The plot then shows the volume change less melt and frazil as the
-tidal forcing's term.  That nothing else adds volume is shown by the cells
-outside the forced ones: where the run writes monthly snapshots of layer
+tidal forcing's term, labelled as inferred.  That nothing else adds
+volume is shown by the cells outside the forced ones: where the run writes monthly snapshots of layer
 thickness (`layerThicknessSnapshot`) and the monthly mean of
 `normalLayerThicknessFlux`, the step also plots their budget each month,
 summed from the start.  Their volume changes by their melt, their frazil
-under land ice and in the open ocean, and the transport in across the
+in the rest of the restoring strip, under land ice and in the fully wet
+interior, and the transport in across the
 edges they share with the forced cells, from the monthly mean of the
 thickness flux the ocean applies, and the rest is round-off.  The exception
 is the first month of a run from its initial condition, which in the 2 km
 Ocean1 and IceOcean1r runs misses by about a fifth of that month's melt;
-the log gives the largest rest.  A third plot, the budget by region, sums
-the whole ocean's budget each month: melt, frazil in the forced cells,
-under land ice and in the rest of the open ocean, all from the monthly
-means, and the tidal forcing as what is left of the forced cells' budget
-after their frazil and the transport in.
+the log gives the largest rest.  A third plot, the ocean's volume budget
+summed from the start, sums the whole ocean's budget each month: melt and
+frazil, all from the monthly means, the tidal forcing, inferred as what is left of the forced cells'
+budget after their frazil and the transport in, and the rest, which is
+the interior's round-off.  Frazil is split into four regions, each cell in
+one: the tidally forced cells, the rest of the restoring strip (where the
+interior restoring of temperature or salinity acts at any level), under
+land ice and the fully wet interior.  Where the restoring target is at
+or below the surface freezing point, as in Ocean4 and IceOcean1ra, most
+frazil forms in the restoring strip.
 Each day's frazil is the mean over the day of the global statistic
 `frazilLayerThicknessTendencySum`, the whole ocean's frazil volume rate,
 sampled each time the statistics are written (hourly in the MISOMIP runs),
@@ -226,7 +233,8 @@ freshwater flux is not used: it is only the frazil that forms under the
 ice.  The load
 needs the daily means of `landIcePressure`.  The
 statistics are instantaneous and a segment writes none at its start, so
-each segment's first day has no volume change and is left out of the sums.
+the volume there comes from the snapshot of layer thickness at the start of
+the month, which gives the same volume.
 
 ## Performance
 

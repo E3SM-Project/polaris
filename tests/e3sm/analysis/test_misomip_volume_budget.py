@@ -5,6 +5,7 @@ import xarray as xr
 from polaris.constants import get_constant
 from polaris.tasks.e3sm.analysis.misomip.diagnostics import (
     _leave_out_startup_records,
+    _restoring_cells,
     compute_daily_volume_budget,
     compute_monthly_volume_budget,
 )
@@ -314,7 +315,9 @@ def _monthly_means():
 JANUARY = 31.0 * 86400.0
 
 
-def _monthly_budget(days, interior_volumes, forced_volumes, ds_means=None):
+def _monthly_budget(
+    days, interior_volumes, forced_volumes, ds_means=None, restoring=None
+):
     ds_mesh, interior = _interior_mesh()
     if ds_means is None:
         ds_means = _monthly_means()
@@ -326,6 +329,7 @@ def _monthly_budget(days, interior_volumes, forced_volumes, ds_means=None):
         ds_mesh,
         interior,
         REF_DENSITY,
+        restoring,
     )
 
 
@@ -341,7 +345,7 @@ def test_the_outflow_counts_only_edges_shared_with_the_forced_cells():
 
 def test_melt_and_frazil_are_split_by_region():
     """Frazil is its thickness tendency, split into the forced cells, the
-    interior under land ice and the interior's open ocean"""
+    interior under land ice and the fully wet interior"""
     ds_volume = _monthly_budget([365.0, 396.0], [10.0, 13.0], [5.0, 9.0])
     assert ds_volume.interiorMeltVolume.values[0] == pytest.approx(
         JANUARY * (1.0e-5 + 2.0e-5) * AREA / REF_DENSITY
@@ -353,11 +357,48 @@ def test_melt_and_frazil_are_split_by_region():
     assert ds_volume.interiorIceFrazilVolume.values[0] == pytest.approx(
         JANUARY * -2.0e-9 * AREA
     )
-    assert ds_volume.interiorOpenFrazilVolume.values[0] == pytest.approx(
+    assert ds_volume.interiorWetFrazilVolume.values[0] == pytest.approx(
         JANUARY * -1.0e-9 * AREA
     )
     assert ds_volume.forcedFrazilVolume.values[0] == pytest.approx(
         JANUARY * -4.0e-9 * AREA
+    )
+    assert 'interiorStripFrazilVolume' not in ds_volume
+
+
+def test_frazil_in_the_restoring_strip_is_its_own_region():
+    """A restored cell outside the forced cells is in the strip, not in the
+    fully wet interior; the forced cells stay their own region, restored or
+    not"""
+    restoring = np.array([False, True, True, True])
+    ds_volume = _monthly_budget(
+        [365.0, 396.0], [10.0, 13.0], [5.0, 9.0], restoring=restoring
+    )
+    assert ds_volume.interiorStripFrazilVolume.values[0] == pytest.approx(
+        JANUARY * -1.0e-9 * AREA
+    )
+    assert ds_volume.interiorWetFrazilVolume.values[0] == pytest.approx(0.0)
+    assert ds_volume.interiorIceFrazilVolume.values[0] == pytest.approx(
+        JANUARY * -2.0e-9 * AREA
+    )
+    assert ds_volume.forcedFrazilVolume.values[0] == pytest.approx(
+        JANUARY * -4.0e-9 * AREA
+    )
+
+
+def test_a_cell_is_restored_where_either_tracer_is_at_any_level(tmp_path):
+    temperature = np.zeros((1, 4, 2))
+    temperature[0, 1, 1] = 1.0e-4
+    salinity = np.zeros((1, 4, 2))
+    salinity[0, 2, 0] = 1.0e-4
+    ds = xr.Dataset()
+    dims = ('Time', 'nCells', 'nVertLevels')
+    ds['temperatureInteriorRestoringRate'] = (dims, temperature)
+    ds['salinityInteriorRestoringRate'] = (dims, salinity)
+    filename = str(tmp_path / 'restoring.nc')
+    ds.to_netcdf(filename)
+    np.testing.assert_array_equal(
+        _restoring_cells(filename), [False, True, True, False]
     )
 
 
@@ -367,7 +408,7 @@ def test_a_month_without_the_frazil_tendency_has_no_frazil():
         [365.0, 396.0], [10.0, 13.0], [5.0, 9.0], ds_means
     )
     assert 'forcedFrazilVolume' not in ds_volume
-    assert 'interiorOpenFrazilVolume' not in ds_volume
+    assert 'interiorWetFrazilVolume' not in ds_volume
 
 
 def test_a_month_without_the_volume_at_its_end_has_no_change():
