@@ -426,9 +426,10 @@ class OceanVolumeBudget(ProductStep):
 
     def run(self):
         """
-        Plot the budget and the volume beside the land-ice load, each day
-        and summed over the run, and the monthly budgets of the whole ocean
-        and of the cells outside the tidally forced ones
+        Plot the monthly budgets of the whole ocean and of the cells outside
+        the tidally forced ones, summed from the start, the daily budget
+        summed from the start for a run without them, and the volume beside
+        the land-ice load, each day and summed from the start
         """
         ds_monthly = None
         monthly_total = False
@@ -495,16 +496,21 @@ class OceanVolumeBudget(ProductStep):
             'frazilVolume',
             'tidalForcingInflow',
         ]
-        # the monthly budget, which closes, is the one summed from the start
-        self._plot_terms(
-            time,
-            terms,
-            'volume_budget',
-            'Ocean volume budget',
-            ds,
-            names,
-            total=not monthly_total,
-        )
+        # each day, the tidal forcing is only the rest of the budget, so it
+        # checks nothing, and a step in the land-ice load, as where the
+        # geometry is prescribed each month, drains in a day and hides the
+        # small terms: the budget is not plotted each day, and the monthly
+        # budget, which closes, is the one summed from the start
+        if not monthly_total:
+            self._plot_terms(
+                time,
+                terms,
+                'volume_budget',
+                'Ocean volume budget',
+                ds,
+                names,
+                daily=False,
+            )
 
         if 'landIceLoadChange' in ds:
             label = (
@@ -857,21 +863,23 @@ class OceanVolumeBudget(ProductStep):
                 f'{max(rest_relative):.2e}.'
             )
 
-    def _plot_terms(self, time, terms, stem, title, ds, names, total=True):
+    def _plot_terms(
+        self, time, terms, stem, title, ds, names, daily=True, total=True
+    ):
         """
-        Plot terms each day and, if asked, summed from the start, over the
-        days that have them all, since a large day hides the others
+        Plot terms each day and summed from the start, as asked, the sum
+        over the days that have them all, since a large day hides the others
         """
         valid = _all_finite(terms)
-        daily = [_series(time, term.values, term) for term in terms]
-        self._plot(
-            daily,
-            f'{stem}_daily',
-            f'{title}, daily',
-            'volume (km$^3$ day$^{-1}$)',
-            ds,
-            names,
-        )
+        if daily:
+            self._plot(
+                [_series(time, term.values, term) for term in terms],
+                f'{stem}_daily',
+                f'{title}, daily',
+                'volume (km$^3$ day$^{-1}$)',
+                ds,
+                names,
+            )
         if not total:
             return
         summed = [

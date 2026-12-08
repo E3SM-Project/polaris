@@ -187,8 +187,7 @@ residual of the others.  Daily budgets show whether the rest of the first
 month closes.
 
 A run with daily global statistics and daily means also gets a
-`volume_budget` step, which plots the ocean's volume budget each day and,
-for a run without the monthly budget below, summed from the start.  The
+`volume_budget` step, which plots the ocean's volume budget.  The
 volume changes by the melt under the ice
 shelf, by frazil and by the volume the tidal forcing adds in the cells of
 the restoring region whose sea-surface height it holds.
@@ -201,8 +200,9 @@ Where the tidal forcing is a thickness source
 daily means of `tidalLayerThicknessTendency`, the volume the tidal forcing
 adds comes from them and is exact.  Forcing that sets the thickness
 directly (`'direct'`) leaves that tendency at zero, and no daily mean gives
-it.  The plot then shows the volume change less melt and frazil as the
-tidal forcing's term, labelled as inferred.  That nothing else adds
+it.  The volume change less melt and frazil is then the tidal forcing's
+term, labelled as inferred, so the daily budget checks nothing, and it is
+summed from the start only for a run without the monthly budget below.  That nothing else adds
 volume is shown by the cells outside the forced ones: where the run writes monthly snapshots of layer
 thickness (`layerThicknessSnapshot`) and the monthly mean of
 `normalLayerThicknessFlux`, the step also plots their budget each month,
