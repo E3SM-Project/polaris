@@ -138,6 +138,36 @@ def test_the_ocean_sends_melt_less_frazil_where_the_land_ice_floats():
 
     np.testing.assert_allclose(ds_exact.totalFluxSentToLandIce, 900.0)
     assert ds_exact.totalFluxSentToLandIce.attrs['estimated'] == 0
+    np.testing.assert_array_equal(ds_exact.sentFrazilFromFlux, [1])
+
+
+def test_the_frazil_sent_is_the_mass_the_ocean_forms():
+    """Where the frazil's thickness tendency and the density are given, the
+    frazil sent is the mass they form, not frazilIceFreshwaterFlux, which
+    may hold a stale value."""
+    ds = _fluxes()
+    ds['frazilIceFreshwaterFlux'] = xr.DataArray(
+        [-9.0e-4, -9.0e-4, 0.0, -9.0e-4], dims='nCells'
+    )
+    # 1e-7 m s-1 * 1000 kg m-3 per layer; the second layer of the floating
+    # cell is below the seafloor
+    ds['frazilLayerThicknessTendency'] = xr.DataArray(
+        [[-1.0e-7, np.nan], [-1.0e-7, -1.0e-7], [0.0, 0.0], [-5e-7, 0.0]],
+        dims=('nCells', 'nVertLevels'),
+    )
+    ds['density'] = xr.full_like(ds.frazilLayerThicknessTendency, 1000.0)
+    ds['landIceFreshwaterFluxNotSentToGlc'] = xr.DataArray(
+        [0.0, 1.8e-3, 0.0, 0.0], dims='nCells'
+    )
+    coupled = xr.DataArray([1.0, 0.0005, 0.0, 0.0], dims='nCells')
+
+    ds_diag = compute_flux_sent_to_land_ice(
+        AREA, ds, LAND_ICE, coupled, min_floating_fraction=0.001
+    )
+
+    # (1e-3 - 1e-4) * 1e6 from the floating cell only
+    np.testing.assert_allclose(ds_diag.totalFluxSentToLandIce, 900.0)
+    np.testing.assert_array_equal(ds_diag.sentFrazilFromFlux, [0])
 
 
 def test_melt_is_binned_by_draft():

@@ -205,7 +205,13 @@ class ModelExchange(ProductStep):
             estimated = bool(
                 ds_ocean.totalFluxSentToLandIce.attrs.get('estimated', 0)
             )
-            self._plot(ds, period, estimated)
+            # the frazil sent is from frazilIceFreshwaterFlux, which the
+            # caption is about, unless every period has it from the frazil
+            # the ocean forms
+            frazil_from_flux = 'sentFrazilFromFlux' not in ds_ocean or bool(
+                ds_ocean.sentFrazilFromFlux.any()
+            )
+            self._plot(ds, period, estimated, frazil_from_flux)
             incomplete = int(np.sum(ds.landiceCoverage < MIN_COVERAGE))
             if incomplete > 0:
                 logger.info(
@@ -238,8 +244,11 @@ class ModelExchange(ProductStep):
             for row in rows:
                 csv.write(','.join(row) + '\n')
 
-    def _plot(self, ds, period, estimated):
+    def _plot(self, ds, period, estimated, frazil_from_flux):
         """Plot the two fluxes and their relative difference"""
+        frazil_overstated = None
+        if frazil_from_flux:
+            frazil_overstated = self.frazil_overstated
         years = days_to_model_year(ds.periodStart.values)
         sent_label = 'ocean, sent to MALI (melt + frazil under the ice)'
         if estimated:
@@ -293,9 +302,7 @@ class ModelExchange(ProductStep):
             data=f'{stem}.nc',
             group='conservation',
             gallery='model_exchange',
-            title=add_frazil_caption(
-                title, [('ocean', self.frazil_overstated)]
-            ),
+            title=add_frazil_caption(title, [('ocean', frazil_overstated)]),
         )
 
         kept = _kept(ds)
@@ -324,9 +331,7 @@ class ModelExchange(ProductStep):
             data=f'{stem}.nc',
             group='conservation',
             gallery='model_exchange',
-            title=add_frazil_caption(
-                title, [('ocean', self.frazil_overstated)]
-            ),
+            title=add_frazil_caption(title, [('ocean', frazil_overstated)]),
         )
 
 
@@ -495,7 +500,8 @@ def _ocean_months(filename):
         month = int(round(12.0 * (years - year) + 0.5))
         starts.append(month_start_days(year, month))
         ends.append(month_start_days(year, month + 1))
-    ds_months = ds[['totalFluxSentToLandIce', 'totalMeltFlux']]
+    names = ['totalFluxSentToLandIce', 'totalMeltFlux', 'sentFrazilFromFlux']
+    ds_months = ds[[name for name in names if name in ds]]
     ds_months['periodStart'] = ('Time', np.array(starts))
     ds_months['periodEnd'] = ('Time', np.array(ends))
     return ds_months

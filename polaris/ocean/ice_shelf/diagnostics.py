@@ -683,7 +683,12 @@ def compute_flux_sent_to_land_ice(
 
     The ocean sends its melt less the frazil it forms under the land ice,
     and only in cells where the land-ice model floats more than the minimum
-    fraction.  It keeps the rest, ``landIceFreshwaterFluxNotSentToGlc``.
+    fraction.  The frazil is taken from ``frazilLayerThicknessTendency``
+    times ``density``, summed over the column, which is the frazil mass the
+    ocean accumulates and sends, where both fields are given.  Otherwise it
+    is taken from ``frazilIceFreshwaterFlux``, which some versions of the
+    ocean left at its last value in columns that had stopped forming
+    frazil.  It keeps the rest, ``landIceFreshwaterFluxNotSentToGlc``.
     Without that field, the cells the ocean sends from are estimated from
     ``coupled_floating_fraction``, which misses cells whose fraction crosses
     the minimum within an averaging interval.
@@ -697,7 +702,8 @@ def compute_flux_sent_to_land_ice(
         A dataset with ``landIceFreshwaterFlux`` and optionally
         ``frazilIceFreshwaterFlux`` and
         ``landIceFreshwaterFluxNotSentToGlc`` (kg m-2 s-1), per unit area
-        of the cell
+        of the cell, and ``frazilLayerThicknessTendency`` (m s-1) and
+        ``density`` (kg m-3) on ``nVertLevels``
 
     land_ice_fraction : xarray.DataArray
         ``landIceFraction``, which marks the cells under land ice, where
@@ -717,13 +723,21 @@ def compute_flux_sent_to_land_ice(
     ds_diag : xarray.Dataset
         ``totalFluxSentToLandIce`` (kg s-1), positive for melt, with the
         attribute ``estimated`` set to 1 if the cells it is sent from were
-        estimated
+        estimated, and ``sentFrazilFromFlux``, 1 where its frazil is from
+        ``frazilIceFreshwaterFlux``
     """
     net = ds.landIceFreshwaterFlux
-    if 'frazilIceFreshwaterFlux' in ds:
+    from_flux = 0
+    if 'frazilLayerThicknessTendency' in ds and 'density' in ds:
+        frazil = (ds.frazilLayerThicknessTendency * ds.density).sum(
+            dim='nVertLevels'
+        )
+        net = net + frazil.where(land_ice_fraction > 0.0, 0.0)
+    elif 'frazilIceFreshwaterFlux' in ds:
         net = net + ds.frazilIceFreshwaterFlux.where(
             land_ice_fraction > 0.0, 0.0
         )
+        from_flux = 1
     estimated = 'landIceFreshwaterFluxNotSentToGlc' not in ds
     if estimated:
         sent = net.where(
@@ -740,6 +754,16 @@ def compute_flux_sent_to_land_ice(
         ),
         units='kg s-1',
         estimated=int(estimated),
+    )
+    ds_diag['sentFrazilFromFlux'] = xr.full_like(
+        ds_diag.totalFluxSentToLandIce, from_flux, dtype=int
+    )
+    ds_diag.sentFrazilFromFlux.attrs = dict(
+        long_name=(
+            '1 where the frazil in totalFluxSentToLandIce is from '
+            'frazilIceFreshwaterFlux rather than '
+            'frazilLayerThicknessTendency'
+        ),
     )
     return ds_diag
 

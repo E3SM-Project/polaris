@@ -305,7 +305,11 @@ In IceOcean1r and IceOcean1ra, where MALI evolves, a `model_exchange` step
 compares the net mass flux out of the ice shelves that the ocean sends with
 the melt + frazil MALI applies, each from its own model's output.  The ocean sends
 its melt + frazil under the land ice, and only where MALI floats
-more than `config_glc_ice_shelf_coupling_min_floating_fraction`.  MALI's
+more than `config_glc_ice_shelf_coupling_min_floating_fraction`.  Its
+frazil is the mass it forms, from `frazilLayerThicknessTendency` and
+`density`, in the monthly means.  The daily means have neither, so the
+daily frazil is `frazilIceFreshwaterFlux`, and the daily plots carry the
+frazil caption where a run overstates it.  MALI's
 global statistics give the melt + frazil it applies in each time step.  MALI's
 step over each glc coupling interval applies the coupler's average of what
 the ocean sent over the same interval, so each month of the ocean's means

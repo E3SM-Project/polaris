@@ -836,7 +836,9 @@ from the melt rate per floating area of the nearest melting cell, and
 {py:func}`polaris.ocean.ice_shelf.compute_flux_sent_to_land_ice()` gives
 the net flux the ocean sends the land-ice model: its melt less the frazil
 under the land ice, less what it keeps where the land-ice model floats less
-than the coupling's minimum.
+than the coupling's minimum.  The frazil is the mass the ocean forms, from
+`frazilLayerThicknessTendency` and `density`, where the output has them, and
+`frazilIceFreshwaterFlux` otherwise.
 {py:func}`polaris.ocean.ice_shelf.compute_open_ocean_ssh_diagnostics()`
 compares the open ocean's sea-surface height, relative to the restoring
 region's, with the height its density implies with no difference in
