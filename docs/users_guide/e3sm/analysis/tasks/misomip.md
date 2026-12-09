@@ -48,6 +48,20 @@ polaris setup -t e3sm/analysis/misomip-o4km-li1km/misomip/ocean0 \
     -w <analysis work dir> -f analysis.cfg
 ```
 
+Some runs' ocean overstated its frazil under the ice: it kept reporting
+frazil in columns that had stopped forming it.  For such a run, give
+`never` if it always did, or the date it stopped, and the gallery's captions
+of the products showing that frazil say so:
+
+```cfg
+[misomip_analysis_misomip-o2km-li1km]
+ocean3_e3sm_frazil_fix = 0090-01-01
+iceocean1r_e3sm_frazil_fix = never
+```
+
+With a date, a product is captioned only if the years analyzed start
+before it.  Products of several runs name the runs that overstate it.
+
 The steps are named for the months each run has, such as
 `e3sm/diagnostics_0001-01_0001-12`, so setting up again after a run has
 gone further adds new steps rather than reusing the old ones.  A month

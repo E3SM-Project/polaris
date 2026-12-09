@@ -30,6 +30,7 @@ from polaris.tasks.e3sm.analysis.misomip.plots import (
     get_map_mask,
     get_range_mask,
     scale_with_units,
+    shows_frazil,
 )
 from polaris.tasks.e3sm.analysis.misomip.publish import MisomipPublish
 from polaris.tasks.e3sm.analysis.misomip.runs import (
@@ -37,6 +38,7 @@ from polaris.tasks.e3sm.analysis.misomip.runs import (
     MESH_NAMES,
     RUN_KINDS,
     NoMonthsInRange,
+    add_frazil_caption,
     get_configured_runs,
 )
 from polaris.tasks.e3sm.analysis.misomip.task import (
@@ -62,6 +64,10 @@ class SeriesComparison(ProductStep):
 
     labels : list of str
         The label of each run
+
+    frazil_overstated : list of str or None
+        When each run stopped overstating the ocean's frazil under the ice
+        (``YYYY-MM-DD`` or ``never``), if it does in the months analyzed
 
     include_maps : bool
         Whether to map the runs' time means side by side
@@ -97,6 +103,7 @@ class SeriesComparison(ProductStep):
         )
         self.kind = kind
         self.labels = [label for label, _ in runs]
+        self.frazil_overstated = [step.frazil_overstated for _, step in runs]
         self.include_maps = include_maps
         for index, (_, step) in enumerate(runs):
             filenames = [TIME_SERIES_FILENAME]
@@ -150,6 +157,18 @@ class SeriesComparison(ProductStep):
                 title=title,
             )
             write_netcdf(ds_data, data)
+            title = add_frazil_caption(
+                title,
+                [
+                    (label, fix if shows_frazil(ds, variables) else None)
+                    for label, fix, ds in zip(
+                        self.labels,
+                        self.frazil_overstated,
+                        series,
+                        strict=True,
+                    )
+                ],
+            )
             self.add_product(
                 plot=plot,
                 data=data,

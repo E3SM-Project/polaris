@@ -3,6 +3,7 @@ The runs of each MISOMIP experiment that the config names, and the monthly
 means each holds
 """
 
+import re
 from typing import NamedTuple
 
 from polaris.e3sm.analysis.calendar import month_start_days
@@ -36,6 +37,14 @@ CONTINUES_FROM = {'iceocean1ra': 'iceocean1r'}
 
 #: The kinds of run, each a config option per experiment
 RUN_KINDS = {'e3sm': 'e3sm_case', 'standalone': 'standalone'}
+
+#: Why a run's frazil under the ice is overstated, for captions
+FRAZIL_REASON = (
+    'the model kept reporting frazil in columns that had stopped forming it'
+)
+
+#: A date in a config option, such as ``0090-01-01``
+_DATE = re.compile(r'\d{4}-\d{2}-\d{2}')
 
 #: The ocean's stream of monthly means and of daily global statistics
 MONTHLY_STREAM = 'timeSeriesStatsMonthlyOutput'
@@ -78,6 +87,10 @@ class ConfiguredRun(NamedTuple):
         The run of the same kind that this one continues from, whose initial
         conditions hold the meshes and MALI's bed, or ``None``.  It supplies
         only those, so it has no months.
+
+    frazil_fix : str
+        When the ocean stopped overstating its frazil under the ice: a date
+        (``YYYY-MM-DD``), ``never``, or empty if it never did
     """
 
     kind: str
@@ -86,6 +99,7 @@ class ConfiguredRun(NamedTuple):
     monthly: list
     key: str
     continues: 'ConfiguredRun | None' = None
+    frazil_fix: str = ''
 
     @property
     def initial_run(self):
@@ -104,6 +118,92 @@ class ConfiguredRun(NamedTuple):
             month_start_days(first.year, first.month),
             month_start_days(last.year, last.month + 1),
         )
+
+    @property
+    def frazil_overstated(self):
+        """When the ocean stopped overstating its frazil under the ice
+        (``YYYY-MM-DD``, or ``never``) if any of the months analyzed
+        overstate it, or ``None``"""
+        if not self.frazil_fix or self.frazil_fix == 'never':
+            return self.frazil_fix or None
+        year, month, day = (int(part) for part in self.frazil_fix.split('-'))
+        if self.monthly:
+            first = self.monthly[0]
+            if (first.year, first.month, 1) >= (year, month, day):
+                return None
+        return self.frazil_fix
+
+
+def get_frazil_caption(runs):
+    """
+    Get the caption on a product showing the ocean's frazil under the ice,
+    for the runs that overstate it
+
+    Parameters
+    ----------
+    runs : list of tuple
+        The label of each run in the product and when it stopped
+        overstating its frazil (``YYYY-MM-DD`` or ``never``), or ``None``
+        if it doesn't in the months shown
+
+    Returns
+    -------
+    caption : str or None
+        The caption, or ``None`` if no run overstates its frazil.  A
+        product of one run says "here" rather than naming it.
+    """
+    overstated = [(label, fix) for label, fix in runs if fix is not None]
+    if not overstated:
+        return None
+    if len(runs) == 1:
+        caption = f'Frazil under the ice is overstated here: {FRAZIL_REASON}.'
+        fix = overstated[0][1]
+        if fix != 'never':
+            caption = (
+                f'{caption} This is fixed from {fix}; earlier years are '
+                f'affected.'
+            )
+        return caption
+    labels = [label for label, _ in overstated]
+    if len(labels) > 1:
+        named = f'{", ".join(labels[:-1])} and {labels[-1]}'
+    else:
+        named = labels[0]
+    caption = (
+        f'Frazil under the ice is overstated in {named}: {FRAZIL_REASON}.'
+    )
+    for label, fix in overstated:
+        if fix != 'never':
+            caption = (
+                f'{caption} In {label}, this is fixed from {fix}; earlier '
+                f'years are affected.'
+            )
+    return caption
+
+
+def add_frazil_caption(title, runs):
+    """
+    Add the caption on the ocean's frazil under the ice to a product's
+    title, if any of its runs overstate it
+
+    Parameters
+    ----------
+    title : str
+        The product's title
+
+    runs : list of tuple
+        The label of each run in the product and when it stopped
+        overstating its frazil, as for :py:func:`get_frazil_caption`
+
+    Returns
+    -------
+    title : str
+        The title, captioned if need be
+    """
+    caption = get_frazil_caption(runs)
+    if caption is None:
+        return title
+    return f'{title}. {caption}'
 
 
 def runs_section(mesh_name):
@@ -208,8 +308,22 @@ def get_configured_runs(config, mesh_name, experiment, with_months=True):
             monthly=monthly,
             key=month_range_key(monthly) if monthly else '',
             continues=continues,
+            frazil_fix=_get_frazil_fix(section, experiment, kind),
         )
     return runs
+
+
+def _get_frazil_fix(section, experiment, kind):
+    """When a run stopped overstating its frazil under the ice, from the
+    config"""
+    option = f'{experiment}_{kind}_frazil_fix'
+    value = section.get(option, '').strip()
+    if value in ('', 'never') or _DATE.fullmatch(value):
+        return value
+    raise ValueError(
+        f'{option} is {value!r}, but must be a date (YYYY-MM-DD), never, or '
+        f'empty.'
+    )
 
 
 def get_mean_months(config, experiment):

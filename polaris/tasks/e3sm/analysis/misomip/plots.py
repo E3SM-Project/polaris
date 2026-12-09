@@ -49,6 +49,7 @@ from polaris.tasks.e3sm.analysis.misomip.grounding_line import (
     plot_gl_plan_view,
     plot_gl_zoom,
 )
+from polaris.tasks.e3sm.analysis.misomip.runs import add_frazil_caption
 from polaris.tasks.e3sm.analysis.misomip.wet_dry import (
     find_wet_dry_inputs,
     get_wet_dry_caption,
@@ -57,6 +58,10 @@ from polaris.tasks.e3sm.analysis.misomip.wet_dry import (
 from polaris.viz import mplstyle_context, plot_horiz_field
 from polaris.viz.planar import plot_mask_boundary
 from polaris.viz.time_series import Series, plot_time_series
+
+#: The series of the ocean's frazil under the ice, whose products are
+#: captioned where a run overstates it
+FRAZIL_SERIES = {'totalFrazilFlux'}
 
 #: The time series plotted for each run: the gallery, the file's stem, the
 #: title, the y label, and each variable with its scale and label.  A
@@ -427,6 +432,10 @@ class RunPlots(ProductStep):
     has_landice : bool
         Whether the run has MALI output to plot
 
+    frazil_overstated : str or None
+        When the run stopped overstating the ocean's frazil under the ice
+        (``YYYY-MM-DD`` or ``never``), if it does in the months analyzed
+
     continued_case_dir : str or None
         The case directory of a run that continues from another
         experiment's, whose MALI starts from its restart at the case's
@@ -497,6 +506,7 @@ class RunPlots(ProductStep):
                 work_dir_target=f'{diagnostics.path}/{DAILY_MELT_FILENAME}',
             )
         self.has_landice = bool(diagnostics.landice_filenames)
+        self.frazil_overstated = diagnostics.frazil_overstated
         self.landice_densities = diagnostics.densities
         if self.has_landice:
             for filename in [LANDICE_FILENAME, LANDICE_INIT_FILENAME]:
@@ -680,8 +690,17 @@ class RunPlots(ProductStep):
             title=f'{title}, {self.label}',
         )
         write_netcdf(ds_data, data)
+        if shows_frazil(ds_series, variables):
+            title = self._with_frazil_caption(title)
         self.add_product(
             plot=plot, data=data, group=self.kind, gallery=gallery, title=title
+        )
+
+    def _with_frazil_caption(self, title):
+        """A product's title, with the caption on the ocean's frazil under
+        the ice if the run overstates it"""
+        return add_frazil_caption(
+            title, [(self.label, self.frazil_overstated)]
         )
 
     def _plot_map(
@@ -971,7 +990,7 @@ class RunPlots(ProductStep):
             return
         ds_landice_mesh = self._landice_mesh()
         y = self.config['misomip_analysis'].getfloat('section_y')
-        plot_snapshots(
+        melt_frazil_source = plot_snapshots(
             ds_init,
             ds_snapshots,
             f'Snapshots, {self.label}',
@@ -980,14 +999,19 @@ class RunPlots(ProductStep):
             densities=self.landice_densities,
             start_date=self.landice_start_date,
         )
+        title = (
+            'Melt, thickness change and thermal driving over time; '
+            f'{MOSTLY_ICE_LABEL}'
+        )
+        # MALI's applied melt + frazil comes from the frazil mass the coupler
+        # sends, which isn't overstated; the ocean's map is its own frazil
+        if melt_frazil_source == 'ocean':
+            title = self._with_frazil_caption(title)
         self.add_product(
             plot='snapshots.png',
             group=self.kind,
             gallery='melt',
-            title=(
-                'Melt, thickness change and thermal driving over time; '
-                f'{MOSTLY_ICE_LABEL}'
-            ),
+            title=title,
         )
         plot_centerline_sections(
             ds_init,
@@ -1616,4 +1640,27 @@ def _has_value(config, section, option):
     return (
         config.has_option(section, option)
         and config.get(section, option).strip() != ''
+    )
+
+
+def shows_frazil(ds_series, variables):
+    """
+    Whether a time series shows the ocean's frazil under the ice
+
+    Parameters
+    ----------
+    ds_series : xarray.Dataset
+        A run's monthly time series
+
+    variables : list of tuple
+        The variables plotted, each with its scale and label, as in
+        ``TIME_SERIES``
+
+    Returns
+    -------
+    shows : bool
+        Whether a run's series of frazil under the ice is plotted
+    """
+    return any(
+        name in FRAZIL_SERIES and name in ds_series for name, _, _ in variables
     )

@@ -23,6 +23,7 @@ from polaris.tasks.e3sm.analysis.misomip.diagnostics import (
     records_between,
     select_records,
 )
+from polaris.tasks.e3sm.analysis.misomip.runs import add_frazil_caption
 from polaris.viz.time_series import Series, plot_time_series
 
 #: MALI's stream of global statistics, written every time step
@@ -76,6 +77,10 @@ class ModelExchange(ProductStep):
     case_start : float
         The model time the case starts at, in days since 0001-01-01
 
+    frazil_overstated : str or None
+        When the run stopped overstating the ocean's frazil under the ice
+        (``YYYY-MM-DD`` or ``never``), if it does in the months analyzed
+
     has_daily : bool
         Whether the ocean's daily means are compared too
 
@@ -128,6 +133,7 @@ class ModelExchange(ProductStep):
                 f'{DAILY_EXCHANGE_FILENAME}',
             )
         self.add_dependency(diagnostics)
+        self.frazil_overstated = diagnostics.frazil_overstated
 
         landice = E3smRun(case.case_dir, 'mali')
         self.stats_interval = get_filename_interval(
@@ -287,7 +293,9 @@ class ModelExchange(ProductStep):
             data=f'{stem}.nc',
             group='conservation',
             gallery='model_exchange',
-            title=title,
+            title=add_frazil_caption(
+                title, [('ocean', self.frazil_overstated)]
+            ),
         )
 
         kept = _kept(ds)
@@ -316,7 +324,9 @@ class ModelExchange(ProductStep):
             data=f'{stem}.nc',
             group='conservation',
             gallery='model_exchange',
-            title=title,
+            title=add_frazil_caption(
+                title, [('ocean', self.frazil_overstated)]
+            ),
         )
 
 

@@ -29,7 +29,9 @@ from polaris.tasks.e3sm.analysis.misomip.plots import (
     get_map_mask,
     get_range_mask,
     scale_with_units,
+    shows_frazil,
 )
+from polaris.tasks.e3sm.analysis.misomip.runs import add_frazil_caption
 from polaris.viz.planar import plot_horiz_comparison
 from polaris.viz.time_series import Series, plot_time_series
 
@@ -115,6 +117,9 @@ class RunComparison(ProductStep):
                 )
             self.add_dependency(step, name=f'{kind}_diagnostics')
         add_geometry_inputs(self, diagnostics['e3sm'])
+        self.frazil_overstated = {
+            kind: diagnostics[kind].frazil_overstated for kind in KINDS
+        }
 
     def run(self):
         """
@@ -167,6 +172,18 @@ class RunComparison(ProductStep):
             lines, plot, ylabel=ylabel, xlabel=MODEL_YEAR_LABEL, title=title
         )
         write_netcdf(ds_data, data)
+        title = add_frazil_caption(
+            title,
+            [
+                (
+                    LABELS[kind],
+                    self.frazil_overstated[kind]
+                    if shows_frazil(series[kind], variables)
+                    else None,
+                )
+                for kind in KINDS
+            ],
+        )
         self.add_product(
             plot=plot,
             data=data,

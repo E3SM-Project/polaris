@@ -301,6 +301,11 @@ class RunDiagnostics(Step):
         the run's namelist, which converts the land-ice pressure to the
         column it calls for
 
+    frazil_overstated : str or None
+        When the run stopped overstating the ocean's frazil under the ice
+        (``YYYY-MM-DD`` or ``never``), if it does in the months analyzed,
+        for captions
+
     has_restoring : bool
         Whether the run restores its interior salinity, whose largest
         restoring value counts toward the salinity it starts with or
@@ -477,6 +482,7 @@ class RunDiagnostics(Step):
         self.land_ice_ocean_density = _fortran_float(
             run.namelist_option('config_land_ice_rho_ocean')
         )
+        self.frazil_overstated = configured_run.frazil_overstated
         self.has_restoring = False
         if _restores_tracers(run):
             self.add_input_file(

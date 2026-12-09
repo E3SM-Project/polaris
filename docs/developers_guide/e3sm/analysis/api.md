@@ -25,6 +25,8 @@
    runs.ConfiguredRun
    runs.get_configured_runs
    runs.get_mean_months
+   runs.get_frazil_caption
+   runs.add_frazil_caption
    runs.runs_section
    diagnostics.RunDiagnostics
    diagnostics.RunDiagnostics.run
@@ -43,6 +45,7 @@
    plots.RunPlots
    plots.RunPlots.run
    plots.scale_with_units
+   plots.shows_frazil
    plots.get_label_units
    plots.get_map_mask
    plots.get_range_mask

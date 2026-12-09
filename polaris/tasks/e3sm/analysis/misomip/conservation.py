@@ -23,6 +23,7 @@ from polaris.tasks.e3sm.analysis.misomip.diagnostics import (
     MONTHLY_VOLUME_FILENAME,
     TIME_SERIES_FILENAME,
 )
+from polaris.tasks.e3sm.analysis.misomip.runs import add_frazil_caption
 from polaris.viz.time_series import Series, plot_time_series
 
 #: The exchanges checked: the budget, its row, the file's stem, the title,
@@ -55,6 +56,10 @@ OCEAN_SERIES_FILENAME = 'ocean_time_series.nc'
 
 #: The scale from m3 to km3 of the volume budget's plots
 VOLUME_SCALE = 1e-9
+
+#: The ocean's series beside the coupler's budgets that show its frazil
+#: under the ice, whose products are captioned where a run overstates it
+FRAZIL_LINES = {'totalFrazilFlux', 'meltPlusFrazil'}
 
 #: The color of each term of the volume budgets, the same in every plot
 TERM_COLORS = dict(
@@ -144,6 +149,10 @@ class CouplerConservation(ProductStep):
         Whether the ocean's monthly melt and frazil, from the run's
         diagnostics, are plotted beside the monthly water budget
 
+    frazil_overstated : str or None
+        When the run stopped overstating the ocean's frazil under the ice
+        (``YYYY-MM-DD`` or ``never``), if it does in the months analyzed
+
     period : tuple of float or None
         The period analyzed, in days since 0001-01-01, whose budgets are
         checked, or ``None`` for all of them
@@ -190,6 +199,9 @@ class CouplerConservation(ProductStep):
         for path in logs:
             self.log_names.append(log_name(path))
         self.has_ocean_series = diagnostics is not None
+        self.frazil_overstated = None
+        if diagnostics is not None:
+            self.frazil_overstated = diagnostics.frazil_overstated
         if diagnostics is not None:
             self.add_input_file(
                 filename=OCEAN_SERIES_FILENAME,
@@ -300,6 +312,7 @@ class CouplerConservation(ProductStep):
         ]
         ds_data = xr.Dataset()
         ds_data[row] = values
+        product_title = f'{title}, {period}'
         if ds_ocean is not None:
             ocean = _ocean_series(ds_ocean, dates, scale)
             for name, label in [
@@ -322,6 +335,10 @@ class CouplerConservation(ProductStep):
                         long_name=f'{label}, from its monthly means',
                         units=values.attrs.get('units', ''),
                     )
+            if FRAZIL_LINES.intersection(ocean):
+                product_title = add_frazil_caption(
+                    product_title, [('ocean', self.frazil_overstated)]
+                )
             self._log_ocean_series(dates, values, ocean)
         plot = f'{stem}.png'
         data = f'{stem}.nc'
@@ -340,7 +357,7 @@ class CouplerConservation(ProductStep):
             data=data,
             group='conservation',
             gallery='coupler_budgets',
-            title=f'{title}, {period}',
+            title=product_title,
         )
         budget = str(ds.budget.attrs['long_name']).split()[0].upper()
         initial = _index_with_start(dates, start)

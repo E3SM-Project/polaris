@@ -845,6 +845,12 @@ def plot_snapshots(
         The date of MALI's thickness in ``ds_landice_mesh``, where it isn't
         the start of year 1, such as the start of a run that continues from
         another experiment's
+
+    Returns
+    -------
+    melt_frazil_source : str or None
+        Where the map of melt plus frazil comes from, ``mali`` or
+        ``ocean``, or ``None`` if there is no such map
     """
     snaps = _Snapshots(ds_init, ds_snapshots, ds_landice_mesh, densities)
     days = snaps.days
@@ -971,6 +977,7 @@ def plot_snapshots(
             )
         fig.suptitle(title)
         fig.savefig(png_filename)
+    return snaps.melt_frazil_source
 
 
 def plot_centerline_sections(
