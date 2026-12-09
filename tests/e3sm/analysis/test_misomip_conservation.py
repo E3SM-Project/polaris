@@ -4,6 +4,7 @@ import xarray as xr
 from polaris.e3sm.analysis.budgets import BudgetTable
 from polaris.tasks.e3sm.analysis.misomip.conservation import (
     _ends_in_period,
+    _index_with_start,
     _middle_years,
     _ocean_series,
 )
@@ -60,3 +61,17 @@ def test_only_the_budgets_that_end_in_the_period_are_checked():
     kept = [_ends_in_period(table, 0.0, 3650.0) for table in tables]
 
     assert kept == [True, True, False]
+
+
+def test_only_the_budget_that_contains_the_start_is_marked():
+    """A run that started at 0001-01-01 marks its first budgets, but not
+    the first ones of a later period analyzed"""
+    start = '0001-01-01_00000'
+    first = ['0001-01-02_00000', '0001-01-03_00000']
+    later = ['0089-02-01_00000', '0089-03-01_00000']
+
+    assert _index_with_start(first, start, 'daily') == 0
+    assert _index_with_start(['0001-02-01_00000'], start, 'monthly') == 0
+    assert _index_with_start(['0002-01-01_00000'], start, 'annual') == 0
+    assert _index_with_start(later, start, 'monthly') is None
+    assert _index_with_start(['0090-01-01_00000'], start, 'annual') is None

@@ -325,7 +325,7 @@ class CouplerConservation(ProductStep):
         ds_data = xr.Dataset()
         ds_data[row] = values
         product_title = f'{title}, {period}'
-        initial = _index_with_start(dates, start)
+        initial = _index_with_start(dates, start, period)
         if ds_ocean is not None:
             ocean = _ocean_series(ds_ocean, dates, scale)
             for name, label in [
@@ -799,10 +799,31 @@ def _month_middle(date):
     return year + (month - 0.5) / 12.0
 
 
-def _index_with_start(dates, start):
-    """The index of the budget whose period contains the start, the first
-    to end after it, or None"""
+def _index_with_start(dates, start, period):
+    """The index of the budget whose period contains the start, or None if
+    none does, as when the budgets begin after the run's start"""
     if start is None:
         return None
-    later = [index for index, date in enumerate(dates) if date > start]
-    return later[0] if later else None
+    start_days = _date_days(start)
+    for index, date in enumerate(dates):
+        end = _date_days(date)
+        if end - _period_length(date, period) <= start_days < end:
+            return index
+    return None
+
+
+def _date_days(date):
+    """A coupler date, ``YYYY-MM-DD_SSSSS``, in days since 0001-01-01"""
+    year, month, day = int(date[:4]), int(date[5:7]), int(date[8:10])
+    seconds = int(date[11:16])
+    return month_start_days(year, month) + day - 1 + seconds / 86400.0
+
+
+def _period_length(date, period):
+    """The length in days of the period a budget dated at its end covers"""
+    if period == 'daily':
+        return 1.0
+    if period == 'monthly':
+        # the month before the one the budget is dated in
+        return float(DAYS_IN_MONTH[(int(date[5:7]) - 2) % 12])
+    return 365.0
