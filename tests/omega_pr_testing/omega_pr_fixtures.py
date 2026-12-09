@@ -279,13 +279,19 @@ def _fake_create_test(calls):
             f'{options["--test-id"]}'
         )
         for test in tests:
-            case_dir = Path(options['--test-root']) / f'{test}.{suffix}'
+            # like CIME, take a name that already has the machine and
+            # compiler (as one with testmods must) as it is
+            if len(test.split('.')) == 5:
+                name = f'{test}.{options["--test-id"]}'
+            else:
+                name = f'{test}.{suffix}'
+            case_dir = Path(options['--test-root']) / name
             case_dir.mkdir(parents=True)
             status = 'FAIL' if test in FAILED_BUILDS else 'PASS'
             (case_dir / 'TestStatus').write_text(
-                f'PASS {test}.{suffix} CREATE_NEWCASE\n'
-                f'PASS {test}.{suffix} SHAREDLIB_BUILD\n'
-                f'{status} {test}.{suffix} MODEL_BUILD time=60\n'
+                f'PASS {name} CREATE_NEWCASE\n'
+                f'PASS {name} SHAREDLIB_BUILD\n'
+                f'{status} {name} MODEL_BUILD time=60\n'
             )
 
     return run_create_test

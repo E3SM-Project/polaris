@@ -40,7 +40,9 @@ copying prompts between them.
    script `--baseline-load-script` gives.  It then builds and sets up the PR suite,
    prepares the CTests, and builds the coupled CIME tests (by default
    `ERS_D` and `PEM_D` of `T62_oQU240.COMEGA-IAF`, or those
-   `--coupled-tests` names) with `create_test --no-run`, in a clean shell
+   `--coupled-tests` names, with any testmods last, as in
+   `SMS_D_Ld3.T62_oQU240.COMEGA-IAF.omega-daily_output`) with
+   `create_test --no-run`, in a clean shell
    with the machine's `load_latest_cime_env.sh` sourced.  It prints the
    jobs, or submits them with `--submit`.  The coupled tests run only on
    the PR, since `ERS` and `PEM` tests compare a run with itself.  The PR suite, and a baseline it sets up, run their steps at
