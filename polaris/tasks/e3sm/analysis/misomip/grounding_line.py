@@ -292,6 +292,8 @@ def plot_bottom_hovmoller(ds_init, ds_centerline, gl, title, png_filename):
             )
             ax.set_xlabel('x (km)')
         axes[0].set_ylabel(MODEL_YEAR_LABEL)
+        # a short span reads in full years, not as an offset
+        axes[0].ticklabel_format(axis='y', useOffset=False)
         fig.suptitle(
             f'{title}: monthly means along y = {y_row:.1f} km near the '
             f'grounding line'

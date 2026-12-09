@@ -2,7 +2,6 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from polaris.constants import get_constant
 from polaris.tasks.e3sm.analysis.misomip.diagnostics import (
     _leave_out_startup_records,
     _restoring_cells,
@@ -23,9 +22,10 @@ def _mesh():
     return ds_init
 
 
-def _means(starts, ends, pressure=None, tendency=False):
-    """Daily means with melt in the first cell, frazil everywhere and, if
-    asked, a tidal tendency in the two tidally forced cells"""
+def _means(starts, ends, columns=False):
+    """Daily means with melt in the first cell and, if asked, the column
+    sums of frazil in every cell and of the tidal forcing in the two
+    tidally forced cells"""
     count = len(ends)
     ds = xr.Dataset()
     ds['xtime_startDaily'] = ('Time', np.array(starts))
@@ -37,19 +37,19 @@ def _means(starts, ends, pressure=None, tendency=False):
         ('Time', 'nCells'),
         np.full((count, 4), -1.0e-7),
     )
-    if tendency:
-        values = np.zeros((count, 4, 2))
-        values[:, 2:, :] = TENDENCY
-        ds['tidalLayerThicknessTendency'] = (
-            ('Time', 'nCells', 'nVertLevels'),
-            values,
-        )
-    if pressure is not None:
-        ds['landIcePressure'] = (
+    if columns:
+        ds['frazilColumnThicknessTendency'] = (
             ('Time', 'nCells'),
-            np.outer(pressure, [1.0, 0.0, 0.0, 0.0]),
+            np.outer(np.ones(count), FRAZIL),
         )
+        tidal = np.zeros((count, 4))
+        tidal[:, 2:] = TENDENCY
+        ds['tidalDirectColumnThicknessTendency'] = (('Time', 'nCells'), tidal)
     return ds
+
+
+#: Frazil's column thickness tendency (m s-1) in each cell
+FRAZIL = np.array([-1.0e-9, -2.0e-9, -3.0e-9, -4.0e-9])
 
 
 def _stats(times, volumes):
@@ -107,84 +107,80 @@ def test_melt_is_a_volume_at_the_reference_density():
     assert 'frazilVolume' not in ds
 
 
-def test_the_tidal_tendency_of_a_thickness_source_is_its_term():
+def test_frazil_and_the_tidal_forcing_are_their_column_sums():
     ds = compute_daily_volume_budget(
-        _means(STARTS, ENDS, tendency=True),
+        _means(STARTS, ENDS, columns=True),
         _stats(ENDS, [0.0, 0.0]),
         _mesh(),
         REF_DENSITY,
-        'thickness_source',
     )
-    expected = 86400.0 * TENDENCY * AREA * 4
-    np.testing.assert_allclose(ds.tidalForcingInflow, [expected, expected])
-    assert ds.tidalForcingInflow.long_name == (
-        'volume added by the tidal forcing'
-    )
-    assert ds.attrs['tidal_forcing_type'] == 'thickness_source'
+    frazil = 86400.0 * AREA * FRAZIL.sum()
+    tidal = 86400.0 * AREA * 2 * TENDENCY
+    np.testing.assert_allclose(ds.frazilVolume, [frazil, frazil])
+    np.testing.assert_allclose(ds.tidalForcingVolume, [tidal, tidal])
+    assert 'forcedFrazilVolume' not in ds
 
 
-def test_a_day_without_the_tidal_tendency_has_no_term():
-    """Before a run writes the tendency, its days have no term rather than
-    none added"""
-    ds_means = _means(STARTS, ENDS, tendency=True)
-    values = ds_means.tidalLayerThicknessTendency.values.copy()
-    values[0] = np.nan
-    ds_means['tidalLayerThicknessTendency'] = (
-        ('Time', 'nCells', 'nVertLevels'),
-        values,
+def test_daily_frazil_is_split_by_region():
+    """The forced cells, the restoring strip, under land ice and the fully
+    wet interior, as in the monthly budget"""
+    ds = compute_daily_volume_budget(
+        _means(STARTS, ENDS, columns=True),
+        _stats(ENDS, [0.0, 0.0]),
+        _mesh(),
+        REF_DENSITY,
+        interior=np.array([True, True, False, False]),
+        restoring=np.array([False, True, False, False]),
+        land_ice_mask=np.array([1, 1, 1, 0]),
     )
+    seconds = 86400.0 * AREA
+    np.testing.assert_allclose(ds.interiorIceFrazilVolume, seconds * FRAZIL[0])
+    np.testing.assert_allclose(
+        ds.interiorStripFrazilVolume, seconds * FRAZIL[1]
+    )
+    np.testing.assert_allclose(ds.interiorWetFrazilVolume, 0.0)
+    np.testing.assert_allclose(
+        ds.forcedFrazilVolume, seconds * (FRAZIL[2] + FRAZIL[3])
+    )
+    assert 'frazilVolume' not in ds
+
+
+def test_a_day_without_a_column_sum_has_no_term():
+    """Before a run writes the column sums, its days have no term rather
+    than none added"""
+    ds_means = _means(STARTS, ENDS, columns=True)
+    for name in [
+        'frazilColumnThicknessTendency',
+        'tidalDirectColumnThicknessTendency',
+    ]:
+        values = ds_means[name].values.copy()
+        values[0] = np.nan
+        ds_means[name] = (('Time', 'nCells'), values)
+    ds = compute_daily_volume_budget(
+        ds_means, _stats(ENDS, [0.0, 0.0]), _mesh(), REF_DENSITY
+    )
+    assert np.isnan(ds.frazilVolume.values[0])
+    assert np.isnan(ds.tidalForcingVolume.values[0])
+    assert np.isfinite(ds.frazilVolume.values[1])
+
+
+def test_a_budget_whose_terms_add_up_has_no_residual():
+    ds_init = _mesh()
+    ds_means = _means(STARTS, ENDS, columns=True)
+    rate = (
+        AREA * 1.0e-5 / REF_DENSITY + AREA * FRAZIL.sum() + AREA * 2 * TENDENCY
+    )
+    volumes = [5.0e12, 5.0e12 + 86400.0 * rate, 5.0e12 + 2 * 86400.0 * rate]
     ds = compute_daily_volume_budget(
         ds_means,
-        _stats(ENDS, [0.0, 0.0]),
-        _mesh(),
-        REF_DENSITY,
-        'thickness_source',
-    )
-    expected = 86400.0 * TENDENCY * AREA * 4
-    np.testing.assert_allclose(ds.tidalForcingInflow, [np.nan, expected])
-
-
-def test_direct_tidal_forcing_has_no_term():
-    """Forcing that sets the thickness directly leaves the tendency at
-    zero, so the budget has no tidal term"""
-    ds = compute_daily_volume_budget(
-        _means(STARTS, ENDS, tendency=True),
-        _stats(ENDS, [0.0, 0.0]),
-        _mesh(),
-        REF_DENSITY,
-        'direct',
-    )
-    assert 'tidalForcingInflow' not in ds
-    assert ds.attrs['tidal_forcing_type'] == 'direct'
-
-
-def test_without_tidal_forcing_there_is_no_tidal_term():
-    ds = compute_daily_volume_budget(
-        _means(STARTS, ENDS),
-        _stats(ENDS, [0.0, 0.0]),
-        _mesh(),
+        _stats(['0001-01-01_00:00:00'] + ENDS, volumes),
+        ds_init,
         REF_DENSITY,
     )
-    assert 'tidalForcingInflow' not in ds
-    assert ds.attrs['tidal_forcing_type'] == 'none'
-
-
-def test_the_load_changes_only_between_days_that_follow_each_other():
-    starts = STARTS + ['0001-01-05_00:00:00']
-    ends = ENDS + ['0001-01-06_00:00:00']
-    pressure = [1.0e5, 3.0e5, 4.0e5]
-    ds = compute_daily_volume_budget(
-        _means(starts, ends, pressure=pressure),
-        _stats(ends, [0.0, 0.0, 0.0]),
-        _mesh(),
-        REF_DENSITY,
+    residual = ds.volumeChange - (
+        ds.meltVolume + ds.frazilVolume + ds.tidalForcingVolume
     )
-    gravity = get_constant('standard_acceleration_of_gravity')
-    load = AREA * np.array(pressure) / (REF_DENSITY * gravity)
-    np.testing.assert_allclose(ds.landIceLoad, load)
-    np.testing.assert_allclose(
-        ds.landIceLoadChange, [np.nan, load[1] - load[0], np.nan]
-    )
+    np.testing.assert_allclose(residual, 0.0, atol=1e-3)
 
 
 def test_a_day_run_again_is_counted_once():
@@ -198,78 +194,6 @@ def test_a_day_run_again_is_counted_once():
     )
     assert ds.sizes['Time'] == 2
     assert ds.volumeChange.values[1] == pytest.approx(2.0e7)
-
-
-def _with_frazil_tendency(ds_means, value, first_day_missing=False):
-    """Add a frazil thickness tendency in every layer of every cell"""
-    count = ds_means.sizes['Time']
-    values = np.full((count, 4, 2), value)
-    if first_day_missing:
-        values[0] = np.nan
-    ds_means['frazilLayerThicknessTendency'] = (
-        ('Time', 'nCells', 'nVertLevels'),
-        values,
-    )
-    return ds_means
-
-
-def _stats_with_frazil(rates):
-    """Hourly statistics through the two days, with the volume at the end
-    of each day and frazil's sampled volume rate, a constant each day"""
-    times = []
-    frazil = []
-    for day, rate in enumerate(rates):
-        for hour in range(1, 25):
-            days = day + hour / 24.0
-            whole = int(np.floor(days + 1e-9))
-            hours = int(round(24 * (days - whole)))
-            times.append(f'0001-01-{whole + 1:02d}_{hours:02d}:00:00')
-            frazil.append(rate)
-    ds = _stats(times, np.zeros(len(times)))
-    ds['frazilLayerThicknessTendencySum'] = ('Time', np.array(frazil))
-    return ds
-
-
-def test_frazil_is_the_daily_mean_of_its_sampled_volume_rate():
-    """The global statistic includes open-ocean frazil, which its
-    freshwater flux leaves out"""
-    ds = compute_daily_volume_budget(
-        _means(STARTS, ENDS),
-        _stats_with_frazil([-2.0, -3.0]),
-        _mesh(),
-        REF_DENSITY,
-    )
-    np.testing.assert_allclose(
-        ds.frazilVolume, [-2.0 * 86400.0, -3.0 * 86400.0]
-    )
-    np.testing.assert_array_equal(ds.frazilSamples, [24, 24])
-    assert 'frazilVolumeFromMeans' not in ds
-
-
-def test_a_day_without_samples_has_no_frazil():
-    ds_stats = _stats_with_frazil([-2.0, -3.0])
-    ds_stats = ds_stats.isel(Time=slice(24, None))
-    ds = compute_daily_volume_budget(
-        _means(STARTS, ENDS), ds_stats, _mesh(), REF_DENSITY
-    )
-    assert np.isnan(ds.frazilVolume.values[0])
-    np.testing.assert_array_equal(ds.frazilSamples, [0, 24])
-
-
-def test_the_daily_means_of_the_tendency_are_kept_to_check_the_samples():
-    ds = compute_daily_volume_budget(
-        _with_frazil_tendency(
-            _means(STARTS, ENDS), -2.0e-10, first_day_missing=True
-        ),
-        _stats_with_frazil([-2.0, -3.0]),
-        _mesh(),
-        REF_DENSITY,
-    )
-    expected = 86400.0 * -2.0e-10 * AREA * 4 * 2
-    np.testing.assert_allclose(ds.frazilVolumeFromMeans, [np.nan, expected])
-    np.testing.assert_allclose(
-        ds.frazilVolume, [-2.0 * 86400.0, -3.0 * 86400.0]
-    )
 
 
 def _interior_mesh():

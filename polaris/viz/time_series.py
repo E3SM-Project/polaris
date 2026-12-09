@@ -59,6 +59,7 @@ def plot_time_series(
     zoom=False,
     residual=None,
     residual_ylabel='residual',
+    residual_linthresh=None,
 ):
     """
     Plot time series as lines, optionally over an ensemble's range
@@ -123,6 +124,11 @@ def plot_time_series(
     residual_ylabel : str, optional
         The label of the residual panel's y axis, with units
 
+    residual_linthresh : float, optional
+        If given, the residual panel's y axis is symmetric-logarithmic,
+        linear within this distance of zero, so that small residuals show
+        beside a few large ones
+
     Returns
     -------
     zoomed : bool
@@ -150,6 +156,8 @@ def plot_time_series(
             residual_ax.axhline(0.0, color='0.5', linewidth=0.8)
             _plot_lines(residual_ax, residual)
             residual_ax.set_ylabel(residual_ylabel)
+            if residual_linthresh is not None:
+                residual_ax.set_yscale('symlog', linthresh=residual_linthresh)
             bottom = residual_ax
         bottom.set_xlabel(xlabel)
         if title is not None:
@@ -159,9 +167,11 @@ def plot_time_series(
             axes.append(residual_ax)
         for panel in axes:
             panel.grid(True, alpha=0.3)
-            # values such as a volume of 36625 km3 read in full, not as an
-            # offset from it
-            panel.ticklabel_format(axis='y', useOffset=False)
+            # values such as a volume of 36625 km3, or a time of 105.004
+            # years in a short span, read in full, not as an offset
+            panel.ticklabel_format(axis='x', useOffset=False)
+            if panel.get_yscale() == 'linear':
+                panel.ticklabel_format(axis='y', useOffset=False)
         if xlim is not None:
             ax.set_xlim(xlim)
         if ylim is not None:

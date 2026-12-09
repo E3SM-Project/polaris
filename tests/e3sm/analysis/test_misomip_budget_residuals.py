@@ -9,6 +9,7 @@ from polaris.tasks.e3sm.analysis.misomip.conservation import (
     _exchange_residual_caption,
 )
 from polaris.tasks.e3sm.analysis.misomip.diagnostics import (
+    DAILY_VOLUME_FILENAME,
     MONTHLY_VOLUME_FILENAME,
 )
 from polaris.viz.time_series import Series, plot_time_series
@@ -51,25 +52,50 @@ def _monthly_volume(tidal):
 class _Budget(OceanVolumeBudget):
     """The step, without its component, keeping its products' titles"""
 
-    def __init__(self):
+    def __init__(self, filename):
         self.logger = logging.getLogger(__name__)
         self.products: dict[str, str] = {}
+        self.filenames = [filename]
 
     def add_product(self, plot, group, gallery, title, data=None, **facets):
         self.products[os.path.splitext(plot)[0]] = title
 
 
-def _run(tmp_path, ds):
-    """Run the step on the monthly budget, returning its products"""
-    step = _Budget()
+def _run(tmp_path, ds, filename=MONTHLY_VOLUME_FILENAME):
+    """Run the step on a monthly or daily budget, returning its products"""
+    step = _Budget(filename)
     cwd = os.getcwd()
     os.chdir(tmp_path)
     try:
-        ds.to_netcdf(MONTHLY_VOLUME_FILENAME)
+        ds.to_netcdf(filename)
         step.run()
     finally:
         os.chdir(cwd)
     return step.products
+
+
+def _daily_volume(tidal):
+    """Days of year 2 whose budgets close but for a residual of 300 m3 on
+    the second, with the tidal forcing measured where given"""
+    count = len(tidal)
+    ds = xr.Dataset()
+    ds['dayStart'] = ('Time', 365.0 + np.arange(count, dtype=float))
+    ds['dayEnd'] = ('Time', 366.0 + np.arange(count, dtype=float))
+    melt = np.full(count, 4.0e6)
+    frazil = np.full(count, -1.0e6)
+    change = melt + 4 * frazil + np.asarray(tidal, dtype=float)
+    change[1] += 300.0
+    for name, values in [
+        ('volumeChange', change),
+        ('meltVolume', melt),
+        ('interiorStripFrazilVolume', frazil),
+        ('interiorIceFrazilVolume', frazil),
+        ('interiorWetFrazilVolume', frazil),
+        ('forcedFrazilVolume', frazil),
+        ('tidalForcingVolume', np.asarray(tidal, dtype=float)),
+    ]:
+        ds[name] = ('Time', values)
+    return ds
 
 
 def test_the_whole_ocean_budget_starts_with_its_first_measured_month(
@@ -152,9 +178,17 @@ def test_a_residual_gets_its_own_panel(tmp_path):
         zoom=True,
         residual=residual,
     )
+    plot_time_series(
+        lines,
+        str(tmp_path / 'symlog.png'),
+        'y',
+        residual=[Series(time, 10.0**time * np.sin(time), 'residual')],
+        residual_linthresh=1.0,
+    )
 
     assert (tmp_path / 'plot.png').exists()
     assert (tmp_path / 'zoomed.png').exists()
+    assert (tmp_path / 'symlog.png').exists()
 
 
 def test_an_exchange_that_sums_to_zero_says_so():
@@ -168,3 +202,48 @@ def test_an_exchange_that_sums_to_zero_says_so():
     caption = _exchange_residual_caption(values, dates, None, 'GW')
 
     assert 'It is zero in every budget' in caption
+
+
+def test_the_daily_budget_starts_with_its_first_day_with_every_term(
+    tmp_path,
+):
+    tidal = [np.nan, np.nan] + [1.0e7] * 5
+    products = _run(tmp_path, _daily_volume(tidal), DAILY_VOLUME_FILENAME)
+
+    caption = products['daily_volume_budget_total']
+    assert caption.startswith(
+        'Ocean volume budget, daily, summed from 0002-01-03.'
+    )
+    # the 300 m3 on the second day is before the first with every term
+    assert 'Its largest in a day is 0 m³' in caption
+
+
+def test_the_daily_caption_gives_the_largest_residual_in_m3(tmp_path):
+    products = _run(
+        tmp_path, _daily_volume([1.0e7] * 7), DAILY_VOLUME_FILENAME
+    )
+
+    caption = products['daily_volume_budget_total']
+    # 300 m3 on the second day, beside the tidal forcing of 1e7 m3
+    assert 'Its largest in a day is 300 m³, on 0002-01-02, 3e-05 of the' in (
+        caption
+    )
+    ds = xr.open_dataset(tmp_path / 'daily_volume_budget_total.nc')
+    np.testing.assert_allclose(ds.residual, [0.0, 300.0] + [0.0] * 5)
+
+
+def test_a_day_missing_a_term_after_the_first_is_left_out(tmp_path):
+    tidal = [1.0e7] * 7
+    tidal[4] = np.nan
+    products = _run(tmp_path, _daily_volume(tidal), DAILY_VOLUME_FILENAME)
+
+    assert '(1 of 7 days left out)' in products['daily_volume_budget_total']
+
+
+def test_without_the_tidal_forcing_the_daily_budget_is_not_plotted(
+    tmp_path,
+):
+    ds = _daily_volume([1.0e7] * 7).drop_vars('tidalForcingVolume')
+    products = _run(tmp_path, ds, DAILY_VOLUME_FILENAME)
+
+    assert products == {}

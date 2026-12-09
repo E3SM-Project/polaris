@@ -19,6 +19,7 @@ from polaris.e3sm.analysis.calendar import (
 from polaris.e3sm.analysis.case import log_name, resolve_logs
 from polaris.e3sm.analysis.performance import select_segment_logs
 from polaris.tasks.e3sm.analysis.misomip.diagnostics import (
+    DAILY_VOLUME_FILENAME,
     MONTHLY_VOLUME_FILENAME,
     TIME_SERIES_FILENAME,
 )
@@ -115,6 +116,19 @@ class Term(NamedTuple):
     values: np.ndarray
     color: Optional[str] = None
 
+
+#: For the volume budgets of each period: the names of the times at the
+#: start and end of each, the period's name, the characters of the date
+#: that name it, the number of them in a year and whether the residual is
+#: plotted each period in m3, rather than summed in km3
+BUDGET_PERIODS = dict(
+    monthly=('monthStart', 'monthEnd', 'month', 7, 12, False),
+    daily=('dayStart', 'dayEnd', 'day', 10, 365, True),
+)
+
+#: The residual (m3) within which a daily budget's residual panel is
+#: linear, and logarithmic beyond
+RESIDUAL_LINTHRESH = 1.0
 
 #: The days in each month of the 365-day calendar
 DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
@@ -409,18 +423,19 @@ class CouplerConservation(ProductStep):
 
 class OceanVolumeBudget(ProductStep):
     """
-    A step that plots the ocean's monthly volume budgets where every term is
-    measured, each with its residual below
+    A step that plots the ocean's monthly and daily volume budgets where
+    every term is measured, each with its residual below
 
     Outside the tidally forced cells, the volume changes by the melt under
-    the ice, by frazil and by the transport out to the forced cells.  Over
-    the whole ocean, it changes by the melt, by frazil, split into the
-    forced cells, the rest of the restoring strip, under land ice and the
-    fully wet interior, and by the volume the tidal forcing adds in the
-    forced cells, from the months whose means have that forcing's thickness
-    tendency.  No term is inferred from the others: the residual, the
-    volume change less the sum of the other terms, checks that the budget
-    closes.
+    the ice, by frazil and by the transport out to the forced cells, each
+    month.  Over the whole ocean, it changes by the melt, by frazil, split
+    into the forced cells, the rest of the restoring strip, under land ice
+    and the fully wet interior, and by the volume the tidal forcing adds in
+    the forced cells, each month from the first whose means have that
+    forcing's thickness tendency and each day whose means have the
+    column sums of frazil and the tidal forcing.  No term is inferred from
+    the others: the residual, the volume change less the sum of the other
+    terms, checks that the budget closes.
     """
 
     def __init__(self, component, subdir, diagnostics, kind):
@@ -448,20 +463,31 @@ class OceanVolumeBudget(ProductStep):
             ntasks=1,
             cpus_per_task=1,
         )
-        self.add_input_file(
-            filename=MONTHLY_VOLUME_FILENAME,
-            work_dir_target=f'{diagnostics.path}/{MONTHLY_VOLUME_FILENAME}',
-        )
+        self.filenames = []
+        if diagnostics.has_monthly_volume:
+            self.filenames.append(MONTHLY_VOLUME_FILENAME)
+        if diagnostics.has_daily_volume:
+            self.filenames.append(DAILY_VOLUME_FILENAME)
+        for filename in self.filenames:
+            self.add_input_file(
+                filename=filename,
+                work_dir_target=f'{diagnostics.path}/{filename}',
+            )
         self.add_dependency(diagnostics)
 
     def run(self):
         """
         Plot the monthly budgets of the cells outside the tidally forced
-        ones and of the whole ocean, summed over the months with every term
+        ones and of the whole ocean, and the daily budget of the whole
+        ocean, each summed over the months or days with every term
         """
-        ds = xr.open_dataset(MONTHLY_VOLUME_FILENAME, decode_times=False)
-        self._plot_interior(ds)
-        self._plot_whole_ocean(ds)
+        if MONTHLY_VOLUME_FILENAME in self.filenames:
+            ds = xr.open_dataset(MONTHLY_VOLUME_FILENAME, decode_times=False)
+            self._plot_interior(ds)
+            self._plot_whole_ocean(ds)
+        if DAILY_VOLUME_FILENAME in self.filenames:
+            ds = xr.open_dataset(DAILY_VOLUME_FILENAME, decode_times=False)
+            self._plot_daily(ds)
 
     def _plot_interior(self, ds):
         """
@@ -566,54 +592,151 @@ class OceanVolumeBudget(ProductStep):
             names,
         )
 
-    def _plot_budget(self, ds, change, terms, in_period, stem, title, names):
+    def _plot_daily(self, ds):
         """
-        Plot the volume change and the other terms of a monthly budget,
-        summed over the months in the period that have them all, with the
-        residual, the change less the sum of the other terms, below
+        Plot the daily budget of the whole ocean, with frazil by region and
+        the tidal forcing, summed over the days with every term
         """
+        names = ['volumeChange', 'meltVolume', 'tidalForcingVolume']
+        missing = [name for name in names if name not in ds]
+        if 'frazilVolume' in ds:
+            frazil = ['frazilVolume']
+        else:
+            frazil = ['forcedFrazilVolume'] + [
+                name for name, _, _ in INTERIOR_FRAZIL if name in ds
+            ]
+            missing.extend(name for name in frazil if name not in ds)
+        if missing:
+            self.logger.info(
+                f'The daily volume budget of the whole ocean lacks '
+                f'{", ".join(missing)}, so it is not plotted.'
+            )
+            return
+        terms = [Term('melt', ds.meltVolume.values, TERM_COLORS['melt'])]
+        if 'frazilVolume' in ds:
+            terms.append(Term('frazil', ds.frazilVolume.values))
+        else:
+            terms.append(
+                Term(
+                    'frazil in the tidally forced cells',
+                    ds.forcedFrazilVolume.values,
+                    TERM_COLORS['forced_frazil'],
+                )
+            )
+            terms.extend(_interior_frazil(ds))
+        terms.append(
+            Term(
+                'tidal forcing',
+                ds.tidalForcingVolume.values,
+                TERM_COLORS['tidal'],
+            )
+        )
+        lines = [Term('volume change', ds.volumeChange.values)] + terms
+        valid = _all_finite(lines)
+        if not np.any(valid):
+            self.logger.info(
+                'No day has every term of the daily volume budget, so it is '
+                'not plotted.'
+            )
+            return
+        # the sum starts at the first day with every term; days before it,
+        # as before the run wrote the column sums, are not left out of it
+        first = int(np.nonzero(valid)[0][0])
+        in_period = np.arange(ds.sizes['Time']) >= first
+        start = days_to_date(ds.dayStart.values[first])
+        self._plot_budget(
+            ds,
+            ds.volumeChange.values,
+            terms,
+            in_period,
+            'daily_volume_budget_total',
+            f'Ocean volume budget, daily, summed from {start}',
+            names + frazil,
+            period='daily',
+        )
+
+    def _plot_budget(
+        self,
+        ds,
+        change,
+        terms,
+        in_period,
+        stem,
+        title,
+        names,
+        period='monthly',
+    ):
+        """
+        Plot the volume change and the other terms of a monthly or daily
+        budget, summed over the months or days in the period that have them
+        all, with the residual, the change less the sum of the other terms,
+        below
+        """
+        start_name, end_name, unit, date_length, _, each = BUDGET_PERIODS[
+            period
+        ]
         residual = change - sum(term.values for term in terms)
         lines = [Term('volume change', change, TERM_COLORS['change'])] + terms
         valid = in_period & _all_finite(lines)
         if not np.any(valid):
             self.logger.info(
-                f'{title}: no month has every term, so it is not plotted.'
+                f'{title}: no {unit} has every term, so it is not plotted.'
             )
             return
-        time = days_to_model_year(ds.monthEnd.values)[valid]
+        time = days_to_model_year(ds[end_name].values)[valid]
         summed = [
             _series(time, np.cumsum(term.values[valid]), term)
             for term in lines
         ]
-        summed_residual = _series(
-            time,
-            np.cumsum(residual[valid]),
-            Term('residual', residual, 'black'),
-        )
-        title = _with_left_out(title, valid[in_period], 'months')
-        # the largest residual of a month, beside the largest term that month
+        title = _with_left_out(title, valid[in_period], f'{unit}s')
+        # the largest residual of a month or day, beside the largest term
+        # then
         index = int(np.nanargmax(np.where(valid, np.abs(residual), np.nan)))
         largest = max(abs(term.values[index]) for term in lines)
-        month = days_to_date(ds.monthStart.values[index])[:7]
+        date = days_to_date(ds[start_name].values[index])[:date_length]
+        when = 'on' if period == 'daily' else 'in'
+        if each:
+            # a residual of a few m3 a day is lost in its sum, and on a
+            # linear scale beside a job's first day
+            residual_series = Series(
+                time,
+                residual[valid],
+                'residual',
+                color='black',
+                linewidth=0.5,
+                marker='.',
+            )
+            residual_ylabel = f'{period} residual (m$^3$)'
+            linthresh = RESIDUAL_LINTHRESH
+            largest_residual = f'{_cubic_meters(residual[index])} m³'
+        else:
+            residual_series = _series(
+                time,
+                np.cumsum(residual[valid]),
+                Term('residual', residual, 'black'),
+            )
+            residual_ylabel = 'residual (km$^3$)'
+            linthresh = None
+            largest_residual = f'{VOLUME_SCALE * residual[index]:.2g} km³'
         relative = abs(residual[index]) / largest if largest > 0 else np.nan
         caption = (
             f'{title}. Below, the residual: the volume change less the sum '
-            f'of the other terms. Its largest in a month is '
-            f'{VOLUME_SCALE * residual[index]:.2g} km³, in {month}, '
-            f'{relative:.2g} of the largest term that month.'
+            f'of the other terms. Its largest in a {unit} is '
+            f'{largest_residual}, {when} {date}, '
+            f'{relative:.2g} of the largest term that {unit}.'
         )
         totals = ', '.join(
             f'{term.label} {VOLUME_SCALE * term.values[valid].sum():.6g}'
             for term in lines
         )
         self.logger.info(
-            f'{title}, over the {np.count_nonzero(valid)} months with every '
+            f'{title}, over the {np.count_nonzero(valid)} {unit}s with every '
             f'term (km3): {totals}, residual '
             f'{VOLUME_SCALE * residual[valid].sum():.3g}.  The largest '
-            f'monthly residual is {VOLUME_SCALE * residual[index]:.3g} km3 '
-            f'in {month}, {relative:.3g} of the largest term that month.'
+            f'{period} residual is {VOLUME_SCALE * residual[index]:.3g} km3 '
+            f'{when} {date}, {relative:.3g} of the largest term that {unit}.'
         )
-        self._log_years(ds, lines, residual, valid)
+        self._log_years(ds, lines, residual, valid, period)
         plot = f'{stem}.png'
         data = f'{stem}.nc'
         plot_time_series(
@@ -623,10 +746,11 @@ class OceanVolumeBudget(ProductStep):
             xlabel=MODEL_YEAR_LABEL,
             title=title,
             legend_outside=True,
-            residual=[summed_residual],
-            residual_ylabel='residual (km$^3$)',
+            residual=[residual_series],
+            residual_ylabel=residual_ylabel,
+            residual_linthresh=linthresh,
         )
-        ds_data = ds[['monthStart', 'monthEnd'] + names]
+        ds_data = ds[[start_name, end_name] + names]
         ds_data['residual'] = ('Time', residual)
         ds_data.residual.attrs = dict(
             long_name='the volume change less the sum of the other terms',
@@ -641,14 +765,15 @@ class OceanVolumeBudget(ProductStep):
             title=caption,
         )
 
-    def _log_years(self, ds, lines, residual, valid):
-        """Log a budget in the first and last years with every month, in
-        km3 per year"""
-        years = np.floor(days_to_model_year(ds.monthStart.values)).astype(int)
+    def _log_years(self, ds, lines, residual, valid, period):
+        """Log a budget in the first and last years with every month or
+        day, in km3 per year"""
+        start_name, _, _, _, per_year, _ = BUDGET_PERIODS[period]
+        years = np.floor(days_to_model_year(ds[start_name].values)).astype(int)
         complete = [
             year
             for year in np.unique(years)
-            if np.count_nonzero(valid & (years == year)) == 12
+            if np.count_nonzero(valid & (years == year)) == per_year
         ]
         if not complete:
             return
@@ -672,6 +797,14 @@ def _interior_frazil(ds):
         for name, label, color in INTERIOR_FRAZIL
         if name in ds
     ]
+
+
+def _cubic_meters(value):
+    """A volume in m3 for a caption: whole m3 from 100 m3, two significant
+    figures below"""
+    if abs(value) >= 100.0:
+        return f'{value:,.0f}'
+    return f'{value:.2g}'
 
 
 def _all_finite(terms):

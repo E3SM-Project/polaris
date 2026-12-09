@@ -217,12 +217,19 @@ DAILY_MEANS_PREFIX = 'timeDaily_avg_'
 DAILY_MEAN_FIELDS = [
     'landIceFreshwaterFlux',
     'frazilIceFreshwaterFlux',
-    'frazilLayerThicknessTendency',
-    'tidalLayerThicknessTendency',
-    'landIcePressure',
+    'frazilColumnThicknessTendency',
+    'tidalDirectColumnThicknessTendency',
     'landIceFreshwaterFluxNotSentToGlc',
     'landIceFraction',
     'landIceGlcFloatingFraction',
+]
+
+#: The daily means whose column sums are the terms of the daily volume
+#: budget
+DAILY_VOLUME_FIELDS = [
+    'landIceFreshwaterFlux',
+    'frazilColumnThicknessTendency',
+    'tidalDirectColumnThicknessTendency',
 ]
 
 #: The fields of MALI's history the diagnostics read
@@ -273,9 +280,6 @@ class RunDiagnostics(Step):
     has_daily_volume : bool
         Whether the run wrote both daily global statistics and daily means,
         from which the ocean's daily volume budget is computed
-
-    tidal_forcing_type : str or None
-        The run's ``config_tidal_forcing_type`` if it has tidal forcing
 
     snapshot_filenames : list of str
         The local names of the files of layer thickness at the start of each
@@ -421,15 +425,8 @@ class RunDiagnostics(Step):
         self.has_daily_volume = bool(
             self.daily_mean_filenames and self.daily_filenames
         )
-        self.tidal_forcing_type = None
         if self.has_daily_volume:
             self.add_output_file(filename=DAILY_VOLUME_FILENAME)
-            if _has_tidal_forcing(run):
-                self.tidal_forcing_type = (
-                    run.namelist_option('config_tidal_forcing_type')
-                    .strip()
-                    .strip('\'"')
-                )
         self.snapshot_filenames = self._add_snapshot_inputs(run, first, last)
         self.has_monthly_volume = bool(self.snapshot_filenames)
         self.restart_filenames = []
@@ -715,7 +712,6 @@ class RunDiagnostics(Step):
             salt_near_distance=section.getfloat('salt_near_distance'),
             ice_front_x=section.getfloat('ice_front_x'),
             densities=list(self.densities),
-            tidal_forcing_type=self.tidal_forcing_type,
             freezing_coefficients=self.freezing_coefficients,
             has_daily_volume=self.has_daily_volume,
             has_monthly_volume=self.has_monthly_volume,
@@ -1223,6 +1219,12 @@ def reduce_year(inputs):
             states,
         )
 
+    restoring = None
+    if snapshot_volumes is not None and options['has_restoring']:
+        restoring = _restoring_cells(
+            os.path.join(step_dir, RESTORING_FILENAME)
+        )
+
     if inputs.daily_means:
         # a file a month, each one chunk, so that the 3D daily means of the
         # first months are not filled out for every day
@@ -1238,19 +1240,12 @@ def reduce_year(inputs):
         if 'landIceFreshwaterFlux' in ds_means:
             datasets['daily_melt'] = _daily_melt(ds_means, ds_init)
         if options['has_daily_volume'] and ds_stats is not None:
-            names = ['xtime', 'volumeCellGlobal']
-            if FRAZIL_SUM in ds_stats:
-                names.append(FRAZIL_SUM)
-            ds_volumes = ds_stats[names]
+            ds_volumes = ds_stats[['xtime', 'volumeCellGlobal']]
             if inputs.daily_context:
+                # the day before gives the volume at the year's start
                 ds_context = read_time_series(
                     paths(inputs.daily_context), ['xtime', 'volumeCellGlobal']
                 )
-                if FRAZIL_SUM in ds_volumes:
-                    # the day before needs only its volume at the end
-                    ds_context[FRAZIL_SUM] = xr.full_like(
-                        ds_context.volumeCellGlobal, np.nan
-                    )
                 ds_volumes = xr.concat(
                     [ds_context, ds_volumes], dim='Time', data_vars='minimal'
                 )
@@ -1261,14 +1256,11 @@ def reduce_year(inputs):
                 snapshot_volumes,
                 options,
                 messages,
+                restoring,
+                _land_ice_mask(states),
             ).load()
 
     if snapshot_volumes is not None:
-        restoring = None
-        if options['has_restoring']:
-            restoring = _restoring_cells(
-                os.path.join(step_dir, RESTORING_FILENAME)
-            )
         datasets['monthly_volume'] = _monthly_volume(
             ds,
             ds_init,
@@ -1310,18 +1302,12 @@ def reduce_year(inputs):
     return datasets, messages
 
 
-#: The global statistic that is the ocean's whole frazil volume rate:
-#: the sum over cells of each cell's area times the sum over its layers
-#: of frazil's thickness tendency, sampled when the statistics are written
-FRAZIL_SUM = 'frazilLayerThicknessTendencySum'
-
 #: The fields of the daily global statistics the diagnostics read
 DAILY_STATS_FIELDS = DAILY_FIELDS + [
     'daysSinceStartOfSim',
     'xtime',
     'normalVelocityMax',
     'normalVelocityMin',
-    FRAZIL_SUM,
 ]
 
 #: The daily maxima of kinetic energy at cell centers, and the start of
@@ -1483,7 +1469,14 @@ def _daily_exchange(ds_init, ds, min_floating_fraction, messages):
 
 
 def _daily_volume(
-    ds_init, ds_means, ds_stats, snapshot_volumes, options, messages
+    ds_init,
+    ds_means,
+    ds_stats,
+    snapshot_volumes,
+    options,
+    messages,
+    restoring=None,
+    land_ice_mask=None,
 ):
     """
     Compute the ocean's daily volume budget from its daily global
@@ -1491,34 +1484,33 @@ def _daily_volume(
     statistics have none
     """
     _check_record_seconds(ds_means, 'Daily', messages)
-    missing = [
-        name
-        for name in ['landIceFreshwaterFlux', 'landIcePressure']
-        if name not in ds_means
-    ]
+    missing = [name for name in DAILY_VOLUME_FIELDS if name not in ds_means]
     if missing:
         messages.append(
             f"The ocean's daily means have no {', '.join(missing)}, so "
-            f'the daily volume budget leaves out the terms that need them.'
+            f'there is no daily volume budget.'
         )
-    if FRAZIL_SUM not in ds_stats:
+    elif land_ice_mask is None or snapshot_volumes is None:
         messages.append(
-            f"The ocean's global statistics have no {FRAZIL_SUM}, so the "
-            f'daily volume budget has no frazil term.'
+            'Without landIceMask or the tidally forced cells, daily frazil '
+            'is not split by region.'
         )
     snapshot_days = None
     snapshot_totals = None
+    interior = None
     if snapshot_volumes is not None:
-        _, snapshot_days, volumes = snapshot_volumes
+        interior, snapshot_days, volumes = snapshot_volumes
         snapshot_totals = volumes.sum(axis=1)
     return compute_daily_volume_budget(
         ds_means,
         ds_stats,
         ds_init,
         options['ref_density'],
-        options['tidal_forcing_type'],
         snapshot_days=snapshot_days,
         snapshot_volumes=snapshot_totals,
+        interior=interior,
+        restoring=restoring,
+        land_ice_mask=land_ice_mask,
     )
 
 
@@ -2184,24 +2176,10 @@ def _concat_years(reduced, name):
 
 
 def _assemble_daily_volume(reduced):
-    """
-    The daily volume budget of every year: each day once, and the change
-    in the land-ice load from the day before across the years
-    """
+    """The daily volume budget of every year, each day once"""
     ds_volume = _concat_years(reduced, 'daily_volume')
     _, unique = np.unique(ds_volume.dayEnd.values, return_index=True)
-    ds_volume = ds_volume.isel(Time=unique)
-    if 'landIceLoad' in ds_volume:
-        load = ds_volume.landIceLoad.values
-        day_start = ds_volume.dayStart.values
-        day_end = ds_volume.dayEnd.values
-        change = np.full(len(load), np.nan)
-        follows = day_start[1:] == day_end[:-1]
-        change[1:] = np.where(follows, load[1:] - load[:-1], np.nan)
-        attrs = ds_volume.landIceLoadChange.attrs
-        ds_volume['landIceLoadChange'] = ('Time', change)
-        ds_volume.landIceLoadChange.attrs = attrs
-    return ds_volume
+    return ds_volume.isel(Time=unique)
 
 
 def _edge_speed(ds_stats):
@@ -2871,40 +2849,36 @@ def compute_daily_volume_budget(
     ds_stats,
     ds_init,
     ref_density,
-    tidal_forcing_type=None,
     snapshot_days=None,
     snapshot_volumes=None,
+    interior=None,
+    restoring=None,
+    land_ice_mask=None,
 ):
     """
     Compute the ocean's daily volume budget
 
-    The volume changes by the melt under the ice, by frazil, by the volume the
-    tidal forcing adds in the cells whose sea-surface height it holds and by a
-    small rest.  Frazil's volume, over the whole ocean, is the mean over the
-    day of the global statistic ``frazilLayerThicknessTendencySum``, the
-    ocean's frazil volume rate sampled each time the statistics are written,
-    since the daily means have frazil's thickness tendency only in some years.
-    Where they have it, the exact daily volume is kept beside it, to check the
-    samples.  Frazil's freshwater flux is not used: it is only the frazil
-    under the ice.  Water the land ice displaces as it grows heavier leaves
-    through the tidally forced cells.  The tidal forcing's term comes from
-    ``tidalLayerThicknessTendency`` where the forcing is a thickness source.
-    Forcing that sets the thickness directly leaves that tendency at zero, and
-    no daily mean gives the exact flow out of those cells, so the budget then
-    has no tidal term.  The land-ice load is an estimate from daily means.
+    The volume changes by the melt under the ice, by frazil and by the
+    volume the tidal forcing adds in the cells whose thickness it sets.
+    Each term is a daily mean of a column-summed field, sampled every time
+    step: ``landIceFreshwaterFlux`` over the reference density,
+    ``frazilColumnThicknessTendency`` and
+    ``tidalDirectColumnThicknessTendency``.  A day whose means lack one of
+    them has no value for that term.  Given the cells outside the tidally
+    forced ones and the land-ice mask, frazil is split into the same
+    regions as in :py:func:`compute_monthly_volume_budget`.
 
     Parameters
     ----------
     ds_means : xarray.Dataset
         The ocean's daily means, renamed without their prefix, with
         ``xtime_startDaily`` and ``xtime_endDaily`` and any of
-        ``landIceFreshwaterFlux``, ``frazilLayerThicknessTendency``,
-        ``tidalLayerThicknessTendency`` and ``landIcePressure``
+        ``landIceFreshwaterFlux``, ``frazilColumnThicknessTendency`` and
+        ``tidalDirectColumnThicknessTendency``
 
     ds_stats : xarray.Dataset
         The global statistics, with ``xtime`` and ``volumeCellGlobal`` at the
-        end of each day and, where the run writes it,
-        ``frazilLayerThicknessTendencySum`` at each time they are written
+        end of each day
 
     ds_init : xarray.Dataset
         The initial condition and mesh, with ``areaCell``
@@ -2912,10 +2886,6 @@ def compute_daily_volume_budget(
     ref_density : float
         The reference density (kg m-3) by which the ocean converts its
         freshwater fluxes to thickness
-
-    tidal_forcing_type : str, optional
-        The run's ``config_tidal_forcing_type``, if it has tidal forcing.
-        The tidal tendency is used only for ``thickness_source``.
 
     snapshot_days : numpy.ndarray, optional
         The days (since 0001-01-01) of the initial condition and the
@@ -2925,11 +2895,21 @@ def compute_daily_volume_budget(
     snapshot_volumes : numpy.ndarray, optional
         The ocean's volume (m3) at each of ``snapshot_days``
 
+    interior : numpy.ndarray, optional
+        Whether each cell is outside the tidally forced cells
+
+    restoring : numpy.ndarray, optional
+        Whether each cell's tracers are restored in the interior, for a run
+        that restores them
+
+    land_ice_mask : numpy.ndarray, optional
+        The ocean's ``landIceMask``, fixed during a run.  Without it or
+        ``interior``, frazil is not split by region.
+
     Returns
     -------
     ds_volume : xarray.Dataset
-        The terms of the budget (m3) over each day, with the tidal forcing
-        type, or ``none``, in its attribute ``tidal_forcing_type``
+        The terms of the budget (m3) over each day
     """
     day_end = xtime_to_days(ds_means.xtime_endDaily.values)
     _, unique = np.unique(day_end, return_index=True)
@@ -2972,7 +2952,6 @@ def compute_daily_volume_budget(
         return values, snapshot
 
     ds_volume = xr.Dataset()
-    ds_volume.attrs['tidal_forcing_type'] = tidal_forcing_type or 'none'
     ds_volume['dayStart'] = ('Time', day_start)
     ds_volume['dayEnd'] = ('Time', day_end)
     for name in ['dayStart', 'dayEnd']:
@@ -3001,82 +2980,41 @@ def compute_daily_volume_budget(
     if 'landIceFreshwaterFlux' in ds_means:
         ds_volume['meltVolume'] = (
             'Time',
-            seconds * _melt_rate(ds_means, area, ref_density),
+            seconds
+            * _column_rate(ds_means.landIceFreshwaterFlux, area)
+            / ref_density,
         )
         ds_volume.meltVolume.attrs = dict(
             long_name='volume added by melt under the ice', units='m3'
         )
 
-    if FRAZIL_SUM in ds_stats:
-        rate, count = _mean_of_samples(
-            stats_seconds,
-            ds_stats[FRAZIL_SUM].values,
-            86400.0 * day_start,
-            86400.0 * day_end,
-        )
-        ds_volume['frazilVolume'] = ('Time', seconds * rate)
-        ds_volume.frazilVolume.attrs = dict(
-            long_name=(
-                'volume added by frazil, from samples of the global statistics'
-            ),
-            units='m3',
-        )
-        ds_volume['frazilSamples'] = ('Time', count)
-        ds_volume.frazilSamples.attrs = dict(
-            long_name=(
-                "the number of samples of frazil's volume rate in the day"
-            )
-        )
-
-    if 'frazilLayerThicknessTendency' in ds_means:
-        rate = _frazil_rate(ds_means, area)
-        if np.any(np.isfinite(rate)):
-            ds_volume['frazilVolumeFromMeans'] = ('Time', seconds * rate)
-            ds_volume.frazilVolumeFromMeans.attrs = dict(
-                long_name=(
-                    'volume added by frazil, from the daily mean of its '
-                    'thickness tendency'
+    if 'frazilColumnThicknessTendency' in ds_means:
+        if interior is None or land_ice_mask is None:
+            parts = [('frazilVolume', xr.DataArray(True), '')]
+        else:
+            parts = _frazil_regions(interior, restoring, land_ice_mask)
+        for name, cells, where in parts:
+            ds_volume[name] = (
+                'Time',
+                seconds
+                * _column_rate(
+                    ds_means.frazilColumnThicknessTendency,
+                    area.where(cells, 0.0),
                 ),
+            )
+            ds_volume[name].attrs = dict(
+                long_name=f'volume added by frazil {where}'.strip(),
                 units='m3',
             )
 
-    if (
-        tidal_forcing_type == 'thickness_source'
-        and 'tidalLayerThicknessTendency' in ds_means
-    ):
-        # the tendency the tidal forcing adds, sampled every time step, is
-        # exact; it is zero outside the tidally forced cells
-        # a day without the means, as before a run wrote them, has no term
-        rate = (ds_means.tidalLayerThicknessTendency * area).sum(
-            dim=['nCells', 'nVertLevels'], min_count=1
+    if 'tidalDirectColumnThicknessTendency' in ds_means:
+        ds_volume['tidalForcingVolume'] = (
+            'Time',
+            seconds
+            * _column_rate(ds_means.tidalDirectColumnThicknessTendency, area),
         )
-        ds_volume['tidalForcingInflow'] = ('Time', seconds * rate.values)
-        ds_volume.tidalForcingInflow.attrs = dict(
-            long_name='volume added by the tidal forcing',
-            units='m3',
-        )
-
-    if 'landIcePressure' in ds_means:
-        gravity = get_constant('standard_acceleration_of_gravity')
-        load = (ds_means.landIcePressure * area).sum(dim='nCells').values / (
-            ref_density * gravity
-        )
-        ds_volume['landIceLoad'] = ('Time', load)
-        ds_volume.landIceLoad.attrs = dict(
-            long_name=(
-                'the land-ice pressure on the ocean, as a volume of '
-                'seawater at the reference density'
-            ),
-            units='m3',
-        )
-        # the change from the day before, where the days follow each other
-        change = np.full(len(load), np.nan)
-        follows = day_start[1:] == day_end[:-1]
-        change[1:] = np.where(follows, load[1:] - load[:-1], np.nan)
-        ds_volume['landIceLoadChange'] = ('Time', change)
-        ds_volume.landIceLoadChange.attrs = dict(
-            long_name='change in the land-ice load from the day before',
-            units='m3',
+        ds_volume.tidalForcingVolume.attrs = dict(
+            long_name='volume added by the tidal forcing', units='m3'
         )
     return ds_volume
 
@@ -3216,41 +3154,7 @@ def compute_monthly_volume_budget(
         'frazilLayerThicknessTendency' in ds_means
         and land_ice_mask is not None
     ):
-        under_ice = xr.DataArray(land_ice_mask == 1, dims='nCells')
-        # each cell is in one region: the forced cells, the rest of the
-        # restoring strip, under land ice or the fully wet interior
-        in_strip = xr.zeros_like(in_interior)
-        parts = []
-        if restoring is not None:
-            in_strip = xr.DataArray(restoring, dims='nCells')
-            parts.append(
-                (
-                    'interiorStripFrazilVolume',
-                    in_interior & in_strip,
-                    'in the restoring strip, outside the tidally forced cells',
-                )
-            )
-        parts.extend(
-            [
-                (
-                    'interiorIceFrazilVolume',
-                    in_interior & ~in_strip & under_ice,
-                    'outside the tidally forced cells and the restoring '
-                    'strip, under land ice',
-                ),
-                (
-                    'interiorWetFrazilVolume',
-                    in_interior & ~in_strip & ~under_ice,
-                    'in the fully wet interior, outside the tidally forced '
-                    'cells, the restoring strip and land ice',
-                ),
-                (
-                    'forcedFrazilVolume',
-                    ~in_interior,
-                    'in the tidally forced cells',
-                ),
-            ]
-        )
+        parts = _frazil_regions(interior, restoring, land_ice_mask)
         for name, cells, where in parts:
             ds_volume[name] = (
                 'Time',
@@ -3306,6 +3210,50 @@ def _region_volumes(layer_thickness, area, interior):
     return float(np.sum(volume[interior])), float(np.sum(volume[~interior]))
 
 
+def _frazil_regions(interior, restoring, land_ice_mask):
+    """
+    The regions frazil is split into, each cell in one: the forced cells
+    and, outside them, the rest of the restoring strip, under land ice,
+    where the mask is 1 as in the ocean's frazil, and the fully wet
+    interior, each with the name of its term, its cells and where it is
+    """
+    in_interior = xr.DataArray(interior, dims='nCells')
+    under_ice = xr.DataArray(land_ice_mask == 1, dims='nCells')
+    in_strip = xr.zeros_like(in_interior)
+    parts = []
+    if restoring is not None:
+        in_strip = xr.DataArray(restoring, dims='nCells')
+        parts.append(
+            (
+                'interiorStripFrazilVolume',
+                in_interior & in_strip,
+                'in the restoring strip, outside the tidally forced cells',
+            )
+        )
+    parts.extend(
+        [
+            (
+                'interiorIceFrazilVolume',
+                in_interior & ~in_strip & under_ice,
+                'outside the tidally forced cells and the restoring '
+                'strip, under land ice',
+            ),
+            (
+                'interiorWetFrazilVolume',
+                in_interior & ~in_strip & ~under_ice,
+                'in the fully wet interior, outside the tidally forced '
+                'cells, the restoring strip and land ice',
+            ),
+            (
+                'forcedFrazilVolume',
+                ~in_interior,
+                'in the tidally forced cells',
+            ),
+        ]
+    )
+    return parts
+
+
 def _melt_rate(ds_means, area, ref_density):
     """
     The volume (m3 s-1) melt adds over the cells with area, in each record:
@@ -3324,6 +3272,17 @@ def _frazil_rate(ds_means, area):
     it
     """
     return _tendency_rate(ds_means.frazilLayerThicknessTendency, area)
+
+
+def _column_rate(field, area):
+    """
+    The volume (m3 s-1) a column-summed thickness tendency, or a freshwater
+    flux, adds over the cells with area, in each record; NaN in a record
+    without the field, as before a run wrote it
+    """
+    present = field.notnull().any(dim='nCells').values
+    rate = (_without_fill(field) * area).sum(dim='nCells').values
+    return np.where(present, rate, np.nan)
 
 
 def _tendency_rate(tendency, area):
@@ -3365,27 +3324,6 @@ def _leave_out_startup_records(ds_stats, startup_days, messages):
         'wrote them on startup are left out as missing.'
     )
     return ds_stats
-
-
-def _mean_of_samples(sample_seconds, values, start_seconds, end_seconds):
-    """
-    The mean of the samples after each period's start and through its end,
-    NaN for a period without one, and the number of samples
-    """
-    finite = np.isfinite(values)
-    seconds, unique = np.unique(sample_seconds[finite], return_index=True)
-    values = values[finite][unique]
-    first = np.searchsorted(seconds, np.round(start_seconds), side='right')
-    last = np.searchsorted(seconds, np.round(end_seconds), side='right')
-    count = last - first
-    sums = np.concatenate([[0.0], np.cumsum(values)])
-    with np.errstate(invalid='ignore', divide='ignore'):
-        mean = np.where(
-            count > 0,
-            (sums[last] - sums[first]) / np.maximum(count, 1),
-            np.nan,
-        )
-    return mean, count
 
 
 def _restores_tracers(run):

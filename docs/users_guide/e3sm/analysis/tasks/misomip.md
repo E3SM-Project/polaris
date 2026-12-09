@@ -204,18 +204,20 @@ the first month closes.
 
 A run that writes monthly snapshots of layer thickness
 (`layerThicknessSnapshot`) and the monthly means of
-`normalLayerThicknessFlux` and `frazilLayerThicknessTendency` also gets a
-`volume_budget` step, which plots the ocean's monthly volume budgets,
-summed over the months.  Every term of a budget is measured; none is
-inferred from the others.  Below each budget, on its own scale, is its
-residual: the volume change less the sum of the other terms, summed in the
-same way.  A residual far from zero means the budget doesn't close, and
-the caption gives the largest monthly residual beside the largest term in
-that month.  A budget that lacks a term isn't plotted.  The ocean's time
-means leave out the first time step of each job, as their counters show,
-so each term covers the time from its record's start to its end.  The
-terms of a job's first month therefore don't include that step's change,
-and the residual isn't expected to be zero there.
+`normalLayerThicknessFlux` and `frazilLayerThicknessTendency`, or daily
+global statistics and daily means, also gets a `volume_budget` step, which
+plots the ocean's monthly and daily volume budgets, summed over the months
+or days.  Every term of a budget is measured; none is inferred from the
+others.  Below each budget, on its own scale, is its residual: the volume
+change less the sum of the other terms, summed in the same way for the
+monthly budgets and each day for the daily one.  A residual far from zero
+means the budget doesn't close, and the caption gives the largest monthly
+or daily residual beside the largest term then.  A budget that lacks a
+term isn't plotted.  The ocean's time means leave out the first time step
+of each job, as their counters show, so each term covers the time from
+its record's start to its end.  The terms of a job's first month or day
+therefore don't include that step's change, and the residual isn't
+expected to be zero there.
 
 The first plot is the budget of the cells outside the tidally forced ones.
 Their volume changes by their melt under the ice shelf, by their frazil in
@@ -242,8 +244,18 @@ kept `landIceMask` fixed, the mask moved, so the split of frazil between
 land ice and the fully wet interior in those years is approximate; the
 total and the residual are not affected.
 
+The third plot is the daily budget of the whole ocean, with the same
+terms and regions of frazil.  Each term is the daily mean of a field
+summed over each column: `landIceFreshwaterFlux` over the reference
+density, `frazilColumnThicknessTendency` and
+`tidalDirectColumnThicknessTendency`.  The volume at the end of each day
+comes from the daily global statistics.  The plot starts with the first
+day whose means have every term, so its title gives that day, and a run
+whose daily means lack one gets no such plot.
+
 A run that continues another from its restart has no snapshot at its
-start, so its first month's volume there comes from that restart.
+start, so its first month's or day's volume there comes from that
+restart.
 
 ## Performance
 

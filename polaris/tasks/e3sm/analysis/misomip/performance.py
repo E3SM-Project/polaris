@@ -292,6 +292,8 @@ class RunPerformance(ProductStep):
                     else None,
                 )
             ax.set_xlabel(MODEL_YEAR_LABEL)
+            # a short span reads in full years, not as an offset
+            ax.ticklabel_format(axis='x', useOffset=False)
             ax.set_ylabel('simulated years per day')
             ax.set_title('Throughput')
             ax.set_ylim(bottom=0.0)
@@ -336,6 +338,8 @@ class RunPerformance(ProductStep):
                 )
                 bottom += per_day
             ax.set_xlabel(MODEL_YEAR_LABEL)
+            # a short span reads in full years, not as an offset
+            ax.ticklabel_format(axis='x', useOffset=False)
             ax.set_ylabel('wall-clock seconds per model day')
             ax.set_title('Run time of each segment, by part')
             ax.grid(True, axis='y', alpha=0.3)
@@ -401,6 +405,8 @@ class RunPerformance(ProductStep):
                 days_to_model_year(segments[-1].end_day),
             )
             ax.set_xlabel(MODEL_YEAR_LABEL)
+            # a short span reads in full years, not as an offset
+            ax.ticklabel_format(axis='x', useOffset=False)
             ax.set_ylabel('minutes')
             ax.set_title("Each segment's time outside its run")
             ax.set_ylim(bottom=0.0)
@@ -457,6 +463,8 @@ class RunPerformance(ProductStep):
                 ax.grid(True, alpha=0.3)
                 ax.legend(loc='lower right', fontsize=LEGEND_SIZE)
             ax.set_xlabel(MODEL_YEAR_LABEL)
+            # a short span reads in full years, not as an offset
+            ax.ticklabel_format(axis='x', useOffset=False)
             fig.savefig('memory.png')
         self.add_product(
             plot='memory.png',
