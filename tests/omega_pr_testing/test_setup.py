@@ -185,6 +185,41 @@ def test_setup_coupled_tests_aurora_queue(tester, tmp_path):
     ]
 
 
+def test_setup_coupled_tests_with_testmods(tester):
+    fixture, manifest, calls = tester
+    tests = [
+        'ERS_D.T62_oQU240.COMEGA-IAF',
+        'SMS_D_Ld3.T62_oQU240.COMEGA-IAF.omega-daily_output',
+    ]
+
+    state = _setup(fixture, manifest, coupled_tests=tests)
+
+    # CIME needs the machine and compiler before the testmods
+    ((_, _, args),) = calls['create_test']
+    assert args[1 : args.index('--machine')] == [
+        'ERS_D.T62_oQU240.COMEGA-IAF',
+        'SMS_D_Ld3.T62_oQU240.COMEGA-IAF.chrysalis_intel.omega-daily_output',
+    ]
+    coupled_dir = (
+        Path(fixture.config.work_base)
+        / manifest.run_name
+        / 'chrysalis_intel'
+        / 'coupled'
+    )
+    assert state.coupled_cases == [
+        str(
+            coupled_dir / 'ERS_D.T62_oQU240.COMEGA-IAF.chrysalis_intel.'
+            f'{manifest.run_name}'
+        ),
+        str(
+            coupled_dir / 'SMS_D_Ld3.T62_oQU240.COMEGA-IAF.chrysalis_intel.'
+            f'omega-daily_output.{manifest.run_name}'
+        ),
+    ]
+    # both built, so both are submitted
+    assert [job['name'] for job in state.jobs[3:]] == tests
+
+
 def test_setup_coupled_build_fails(tester):
     fixture, manifest, _ = tester
     tests = ['ERS_D.T62_oQU240.COMEGA-IAF', 'PEM_D.T62_oQU240.FAIL']

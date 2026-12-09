@@ -72,11 +72,26 @@ def get_cime_env_script(machine: str) -> str:
     return os.path.join(base_path, CIME_ENV_SCRIPT)
 
 
+def get_create_test_name(test: str, row: Row) -> str:
+    """
+    The name to give ``create_test`` for a test.  A test with testmods
+    (``TEST.GRID.COMPSET.TESTMODS``) must name the machine and compiler
+    before the testmods, so they are added; other tests are given as they
+    are, and ``create_test`` takes the machine and compiler from its
+    options.
+    """
+    parts = test.split('.')
+    if len(parts) == 4:
+        parts.insert(3, f'{row.machine}_{row.compiler}')
+        return '.'.join(parts)
+    return test
+
+
 def get_case_dir(coupled_dir: str, test: str, row: Row, test_id: str) -> str:
     """The case directory ``create_test`` makes for a test"""
-    return os.path.join(
-        coupled_dir, f'{test}.{row.machine}_{row.compiler}.{test_id}'
-    )
+    parts = test.split('.')
+    parts.insert(3, f'{row.machine}_{row.compiler}')
+    return os.path.join(coupled_dir, f'{".".join(parts)}.{test_id}')
 
 
 def set_up_coupled_tests(
@@ -107,7 +122,8 @@ def set_up_coupled_tests(
         The id ``create_test`` appends to each case's name
 
     tests : list of str
-        The tests, without the machine and compiler
+        The tests, without the machine and compiler, as
+        ``TEST.GRID.COMPSET`` or ``TEST.GRID.COMPSET.TESTMODS``
 
     Returns
     -------
@@ -138,7 +154,9 @@ def set_up_coupled_tests(
     ]
     if new_tests:
         os.makedirs(coupled_dir, exist_ok=True)
-        args = ['./create_test'] + new_tests
+        args = ['./create_test'] + [
+            get_create_test_name(test, row) for test in new_tests
+        ]
         args.extend(['--machine', row.machine, '--compiler', row.compiler])
         args.extend(CREATE_TEST_ARGS.get(row.machine, []))
         args.extend(['--test-id', test_id, '--no-run'])

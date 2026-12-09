@@ -380,7 +380,8 @@ def _parse_args():
         nargs='+',
         metavar='TEST',
         help='The coupled CIME tests to run, without the machine and '
-        f'compiler, instead of {" and ".join(COUPLED_TESTS)}',
+        'compiler (TEST.GRID.COMPSET, or TEST.GRID.COMPSET.TESTMODS for a '
+        f'test with testmods), instead of {" and ".join(COUPLED_TESTS)}',
     )
     setup.add_argument(
         '--submit',
