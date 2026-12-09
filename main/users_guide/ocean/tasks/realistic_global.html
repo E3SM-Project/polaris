@@ -431,6 +431,8 @@ window.runMermaid = runMermaid;</script>
 <li class="toctree-l4"><a class="reference internal" href="#ocean-realistic-global-restart">restart</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#ocean-realistic-global-forward">forward and cached_forward</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#ocean-realistic-global-analysis-output">analysis_output</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#ocean-realistic-global-analysis-output-restart">analysis_output/restart</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#ocean-realistic-global-analysis-output-sampling-convergence">analysis_output/sampling_convergence</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#ocean-realistic-global-dynamic-adjustment">dynamic_adjustment</a></li>
 </ul>
 </li>
@@ -523,7 +525,7 @@ window.runMermaid = runMermaid;</script>
   <section class="tex2jax_ignore mathjax_ignore" id="ocean-realistic-global">
 <span id="realistic-global"></span><span id="realistic_global"></span><h1>realistic_global<a class="headerlink" href="#ocean-realistic-global" title="Link to this heading"></a></h1>
 <p>The <code class="docutils literal notranslate"><span class="pre">realistic_global</span></code> task group contains tasks that use realistic global
-ocean meshes, bathymetry and forcing. It currently contains seven kinds of
+ocean meshes, bathymetry and forcing. It currently contains nine kinds of
 tasks:</p>
 <ul class="simple">
 <li><p><a class="reference internal" href="#ocean-realistic-global-woa23"><span class="std std-ref">woa23</span></a>, a mesh-independent preprocessing task
@@ -544,6 +546,12 @@ either source of initial condition, writing what the <a class="reference interna
 tasks read.</p></li>
 <li><p><a class="reference internal" href="#ocean-realistic-global-restart"><span class="std std-ref">restart</span></a>, a short run continued from a restart,
 checking that it matches the uninterrupted run, history output included.</p></li>
+<li><p><a class="reference internal" href="#ocean-realistic-global-analysis-output-restart"><span class="std std-ref">analysis_output/restart</span></a>, a short Omega run
+continued from a restart midway through an averaging period, checking that
+the time means match the uninterrupted run.</p></li>
+<li><p><a class="reference internal" href="#ocean-realistic-global-analysis-output-sampling-convergence"><span class="std std-ref">analysis_output/sampling_convergence</span></a>, short
+Omega runs checking that time means converge as their sampling interval
+shrinks.</p></li>
 </ul>
 <p>The arrows show where each kind of task gets its inputs:</p>
 <pre  class="mermaid">
@@ -556,6 +564,8 @@ checking that it matches the uninterrupted run, history output included.</p></li
     database[(&quot;Polaris input database&quot;)] --&gt; cached_forward
     database --&gt; analysis_output
     database --&gt; restart
+    database --&gt; analysis_restart[&quot;analysis_output/restart&quot;]
+    database --&gt; sampling[&quot;analysis_output/sampling_convergence&quot;]
     </pre><section id="supported-models">
 <h2>supported models<a class="headerlink" href="#supported-models" title="Link to this heading"></a></h2>
 <p>The <code class="docutils literal notranslate"><span class="pre">woa23</span></code> and <code class="docutils literal notranslate"><span class="pre">jra55</span></code> tasks are model-independent and do not require either
@@ -1821,9 +1831,8 @@ that was not written fails the step.</p>
 <p>The run uses the mesh’s split time steps and momentum viscosities, given in
 <a class="reference internal" href="#ocean-realistic-global-forward"><span class="std std-ref">forward and cached_forward</span></a>.  It lasts 365 days from <code class="docutils literal notranslate"><span class="pre">0001-01-01</span></code>,
 one year on the No Leap calendar.  The history stream and restarts are written
-monthly, because Omega requires the restart interval to be a multiple of every
-averaging period.  These are runs for testing the analysis, not
-scientifically valid simulations.</p>
+monthly, so the year can be continued from any month.  These are runs for
+testing the analysis, not scientifically valid simulations.</p>
 </section>
 <section id="id33">
 <h3>config options<a class="headerlink" href="#id33" title="Link to this heading"></a></h3>
@@ -1868,6 +1877,152 @@ defaults come before the per-mesh options:</p>
 from the number of cells in the mesh.  The <code class="docutils literal notranslate"><span class="pre">global_stats</span></code> step runs serially.</p>
 </section>
 </section>
+<section id="ocean-realistic-global-analysis-output-restart">
+<span id="analysis-output-restart"></span><span id="analysis_outputrestart"></span><h2>analysis_output/restart<a class="headerlink" href="#ocean-realistic-global-analysis-output-restart" title="Link to this heading"></a></h2>
+<p>This task checks that a run continued from a restart midway through an
+averaging period writes the same time means as the uninterrupted run.
+It is the regression test for Omega’s checkpointing of the partial sums of its
+temporal reductions
+(<a class="reference external" href="https://github.com/E3SM-Project/Omega/pull/611">E3SM-Project/Omega#611</a>).
+It is part of the <code class="docutils literal notranslate"><span class="pre">omega_pr</span></code> suite, and can be set up with:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>polaris<span class="w"> </span>setup<span class="w"> </span>-t<span class="w"> </span>ocean/spherical/realistic_global/e3sm-qu240/analysis_output/restart<span class="w"> </span>...
+</pre></div>
+</div>
+<section id="id35">
+<h3>description<a class="headerlink" href="#id35" title="Link to this heading"></a></h3>
+<p>The steps are those of the <a class="reference internal" href="#ocean-realistic-global-restart"><span class="std std-ref">restart</span></a> task, with
+the <code class="docutils literal notranslate"><span class="pre">MonthlyAverages</span></code>, <code class="docutils literal notranslate"><span class="pre">MOC</span></code> and <code class="docutils literal notranslate"><span class="pre">GlobalStats</span></code> analysis groups averaging over
+2-day periods:</p>
+<ol class="arabic simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">full_run</span></code> covers two periods, four days, and writes a restart one day
+in, halfway through the first period.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">restart_run</span></code> continues from that restart to the end of the second period.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">validate</span></code> compares every variable in every time-mean file of
+<code class="docutils literal notranslate"><span class="pre">restart_run</span></code> with <code class="docutils literal notranslate"><span class="pre">full_run</span></code>, bit for bit, including the time and its
+bounds.  It also compares the state in the history, as the <code class="docutils literal notranslate"><span class="pre">restart</span></code> task
+does, so that a model restart that is not exact can be told from analysis
+output that is not.</p></li>
+</ol>
+<p>Each group accumulates in a different way, so that the restart is checked for
+each: <code class="docutils literal notranslate"><span class="pre">MonthlyAverages</span></code> every time step, <code class="docutils literal notranslate"><span class="pre">MOC</span></code> every 16 hours
+(<code class="docutils literal notranslate"><span class="pre">3perPeriod</span></code>), so that the restart falls between two samples, and
+<code class="docutils literal notranslate"><span class="pre">GlobalStats</span></code> every 6 hours (<code class="docutils literal notranslate"><span class="pre">6hour</span></code>), so that the restart falls on a sample.</p>
+<p>The time means are written to <code class="docutils literal notranslate"><span class="pre">means_2DaysTimeStats.&lt;date&gt;.nc</span></code>,
+<code class="docutils literal notranslate"><span class="pre">moc_2DaysTimeStats.&lt;date&gt;.nc</span></code> and <code class="docutils literal notranslate"><span class="pre">global_stats_2DaysTimeStats</span></code>, where the
+date is the end of each period.</p>
+</section>
+<section id="id36">
+<h3>mesh, vertical grid, initial conditions and forcing<a class="headerlink" href="#id36" title="Link to this heading"></a></h3>
+<p>As for the <a class="reference internal" href="#ocean-realistic-global-restart"><span class="std std-ref">restart</span></a> task.</p>
+</section>
+<section id="id37">
+<h3>time step and run duration<a class="headerlink" href="#id37" title="Link to this heading"></a></h3>
+<p>Every step is a <code class="docutils literal notranslate"><span class="pre">split_explicit</span></code> <code class="docutils literal notranslate"><span class="pre">cached_forward</span></code> run on <code class="docutils literal notranslate"><span class="pre">e3sm-qu240</span></code> with
+that mesh’s time steps and viscosity, as for the <code class="docutils literal notranslate"><span class="pre">restart</span></code> task.  The full run
+lasts four days and the restart run three, with a history frame every day.</p>
+</section>
+<section id="id38">
+<h3>config options<a class="headerlink" href="#id38" title="Link to this heading"></a></h3>
+<p>The task reads the <code class="docutils literal notranslate"><span class="pre">[realistic_global_forward]</span></code> options and the
+<code class="docutils literal notranslate"><span class="pre">moc_num_bins</span></code> option of <code class="docutils literal notranslate"><span class="pre">[analysis_output]</span></code>, including the per-mesh ones for
+<code class="docutils literal notranslate"><span class="pre">e3sm-qu240</span></code>.  The periods, run durations and sampling intervals are fixed by
+the task, since the restart has to fall midway through a period.  The task
+also requires the default <code class="docutils literal notranslate"><span class="pre">start_time</span></code>, <code class="docutils literal notranslate"><span class="pre">0001-01-01_00:00:00</span></code>, since the
+names of its time-mean files assume it.</p>
+</section>
+<section id="id39">
+<h3>cores<a class="headerlink" href="#id39" title="Link to this heading"></a></h3>
+<p>The number of cores used by each forward step is determined algorithmically
+from the number of cells in the mesh.  The <code class="docutils literal notranslate"><span class="pre">validate</span></code> step runs serially.</p>
+</section>
+</section>
+<section id="ocean-realistic-global-analysis-output-sampling-convergence">
+<span id="analysis-output-sampling-convergence"></span><span id="analysis_outputsampling_convergence"></span><h2>analysis_output/sampling_convergence<a class="headerlink" href="#ocean-realistic-global-analysis-output-sampling-convergence" title="Link to this heading"></a></h2>
+<p>This task checks that Omega’s time means converge at first order as the
+interval at which they sample the model shrinks, and that a sampled mean is
+the mean of the model state at its samples.  It tests the <code class="docutils literal notranslate"><span class="pre">SamplingInterval</span></code>
+option of Omega’s temporal reductions
+(<a class="reference external" href="https://github.com/E3SM-Project/Omega/pull/611">E3SM-Project/Omega#611</a>).
+It is part of the <code class="docutils literal notranslate"><span class="pre">omega_nightly</span></code> suite, and can be set up with:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>polaris<span class="w"> </span>setup<span class="w"> </span>-t<span class="w"> </span>ocean/spherical/realistic_global/e3sm-qu240/analysis_output/sampling_convergence<span class="w"> </span>...
+</pre></div>
+</div>
+<section id="id40">
+<h3>description<a class="headerlink" href="#id40" title="Link to this heading"></a></h3>
+<p>The task contains six steps:</p>
+<ol class="arabic simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">reference</span></code> averages over 1-day periods, sampling every time step.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sampled_2_steps</span></code>, <code class="docutils literal notranslate"><span class="pre">sampled_4_steps</span></code>, <code class="docutils literal notranslate"><span class="pre">sampled_8_steps</span></code> and
+<code class="docutils literal notranslate"><span class="pre">sampled_16_steps</span></code> sample every 2, 4, 8 and 16 time steps.  The last also
+writes a history snapshot at every sample.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">analysis</span></code> computes the error of each sampled run’s means for each field as
+the relative L2 norm of their difference from the reference means, over
+both periods.  A mean of samples taken at the end of each sampling interval
+differs from the every-step mean at first order in the sampling interval
+minus the time step, so the order of convergence is fit against that.  The
+errors are written to <code class="docutils literal notranslate"><span class="pre">convergence.csv</span></code> and plotted in <code class="docutils literal notranslate"><span class="pre">convergence.png</span></code>.
+The order is checked for the fields in <code class="docutils literal notranslate"><span class="pre">convergence_fields</span></code>: the error of
+the mean pseudo-thickness levels off rather than falling once the sampling
+interval reaches about half an hour, so it is plotted but not checked.
+Then the history snapshots of <code class="docutils literal notranslate"><span class="pre">sampled_16_steps</span></code> are checked to be at the
+times it samples at, every 16 time steps, and its means are compared with
+the means of the snapshots in each period.  Omega weights the means of
+temperature and salinity by pseudo-thickness and those of normal velocity
+by <code class="docutils literal notranslate"><span class="pre">FluxPseudoThickEdge</span></code>, so the snapshot means are weighted the same way,
+and <code class="docutils literal notranslate"><span class="pre">FluxPseudoThickEdge</span></code> is written to the history too.</p></li>
+</ol>
+</section>
+<section id="id41">
+<h3>mesh, vertical grid, initial conditions and forcing<a class="headerlink" href="#id41" title="Link to this heading"></a></h3>
+<p>As for the <a class="reference internal" href="#ocean-realistic-global-restart"><span class="std std-ref">restart</span></a> task.</p>
+</section>
+<section id="id42">
+<h3>time step and run duration<a class="headerlink" href="#id42" title="Link to this heading"></a></h3>
+<p>Every step is an <code class="docutils literal notranslate"><span class="pre">rk4</span></code> <code class="docutils literal notranslate"><span class="pre">cached_forward</span></code> run on <code class="docutils literal notranslate"><span class="pre">e3sm-qu240</span></code>, with that mesh’s
+10-minute RK4 time step, so the sampling intervals are 20 minutes to about
+2.7 hours, short compared with the inertial period.  Each run lasts two days.</p>
+</section>
+<section id="id43">
+<h3>config options<a class="headerlink" href="#id43" title="Link to this heading"></a></h3>
+<p>The task reads the <code class="docutils literal notranslate"><span class="pre">[realistic_global_forward]</span></code> options, including the
+per-mesh ones for <code class="docutils literal notranslate"><span class="pre">e3sm-qu240</span></code> and those of the <code class="docutils literal notranslate"><span class="pre">rk4</span></code> variant, and its own.
+Like <code class="docutils literal notranslate"><span class="pre">analysis_output/restart</span></code>, it requires the default <code class="docutils literal notranslate"><span class="pre">start_time</span></code>.  Its
+own options are:</p>
+<div class="highlight-cfg notranslate"><div class="highlight"><pre><span></span><span class="c1"># Options for the convergence of time means with their sampling interval</span>
+<span class="k">[analysis_output_sampling]</span>
+
+<span class="c1"># The fields to average, by their Omega names.  The run with the coarsest</span>
+<span class="c1"># sampling also writes each of them, and any field that weights its mean, to</span>
+<span class="c1"># its history at every sample, so each must be a field that the History</span>
+<span class="c1"># stream can write.</span>
+<span class="na">fields</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">Temperature, Salinity, NormalVelocity, PseudoThickness</span>
+
+<span class="c1"># The fields whose order of convergence is checked.  The error of the mean</span>
+<span class="c1"># pseudo-thickness levels off rather than falling at first order once the</span>
+<span class="c1"># sampling interval reaches about half an hour, presumably because of</span>
+<span class="c1"># barotropic oscillations faster than that, so it is plotted but not checked.</span>
+<span class="na">convergence_fields</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">Temperature, Salinity, NormalVelocity</span>
+
+<span class="c1"># The bounds on the order of convergence of each checked field's time mean</span>
+<span class="c1"># with the sampling interval.  The mean of samples taken at the end of each</span>
+<span class="c1"># sampling interval differs from the every-step mean at first order.</span>
+<span class="na">order_min</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">0.8</span>
+<span class="na">order_max</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">1.2</span>
+
+<span class="c1"># The largest relative difference allowed between the time means of the run</span>
+<span class="c1"># with the coarsest sampling and the means of the history snapshots it wrote</span>
+<span class="c1"># at its samples, weighted as Omega weights them.  The two sum the same</span>
+<span class="c1"># values in a different order.</span>
+<span class="na">exact_rtol</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">1.0e-12</span>
+</pre></div>
+</div>
+</section>
+<section id="id44">
+<h3>cores<a class="headerlink" href="#id44" title="Link to this heading"></a></h3>
+<p>The number of cores used by each forward step is determined algorithmically
+from the number of cells in the mesh.  The <code class="docutils literal notranslate"><span class="pre">analysis</span></code> step runs serially.</p>
+</section>
+</section>
 <section id="ocean-realistic-global-dynamic-adjustment">
 <span id="dynamic-adjustment"></span><span id="dynamic_adjustment"></span><h2>dynamic_adjustment<a class="headerlink" href="#ocean-realistic-global-dynamic-adjustment" title="Link to this heading"></a></h2>
 <p>The <code class="docutils literal notranslate"><span class="pre">dynamic_adjustment</span></code> task runs a sequence of short forward stages that
@@ -1880,8 +2035,8 @@ option.</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>polaris<span class="w"> </span>setup<span class="w"> </span>-t<span class="w"> </span>ocean/spherical/realistic_global/&lt;mesh&gt;/dynamic_adjustment<span class="w"> </span>...
 </pre></div>
 </div>
-<section id="id35">
-<h3>description<a class="headerlink" href="#id35" title="Link to this heading"></a></h3>
+<section id="id45">
+<h3>description<a class="headerlink" href="#id45" title="Link to this heading"></a></h3>
 <p>Each stage is a forward run that restarts from the previous stage, with its own
 run duration, time step, output/restart cadence, and (typically decreasing)
 Rayleigh damping.  The stages are read from a schedule YAML: a mesh-specific
@@ -2150,8 +2305,8 @@ figure and in the step’s log.</p>
 as shared steps by a longer spin-up workflow, a figure describing a completed
 adjustment is not what that workflow is asking about.</p>
 </section>
-<section id="id36">
-<h3>config options<a class="headerlink" href="#id36" title="Link to this heading"></a></h3>
+<section id="id46">
+<h3>config options<a class="headerlink" href="#id46" title="Link to this heading"></a></h3>
 <div class="highlight-cfg notranslate"><div class="highlight"><pre><span></span><span class="c1"># Options for realistic global ocean dynamic-adjustment runs</span>
 <span class="k">[realistic_global_dynamic_adjustment]</span>
 

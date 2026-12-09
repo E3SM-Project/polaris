@@ -28,6 +28,7 @@
       ~ForwardStage.stats_filename
       ~ForwardStage.stats_period
       ~ForwardStage.submesoscale_options
+      ~ForwardStage.time_step_seconds
       ~ForwardStage.vert_mixing_options
       ~ForwardStage.with_median_reference
    

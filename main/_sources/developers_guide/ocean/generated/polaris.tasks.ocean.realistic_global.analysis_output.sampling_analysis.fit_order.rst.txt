@@ -1,0 +1,6 @@
+﻿polaris.tasks.ocean.realistic\_global.analysis\_output.sampling\_analysis.fit\_order
+====================================================================================
+
+.. currentmodule:: polaris.tasks.ocean.realistic_global.analysis_output.sampling_analysis
+
+.. autofunction:: fit_order

@@ -926,6 +926,30 @@ window.runMermaid = runMermaid;</script>
         <span class="p">)</span></div>
 
 
+<div class="viewcode-block" id="ForwardStage.time_step_seconds">
+<a class="viewcode-back" href="../../../../../../developers_guide/ocean/generated/polaris.tasks.ocean.realistic_global.forward.stage.ForwardStage.time_step_seconds.html#polaris.tasks.ocean.realistic_global.forward.stage.ForwardStage.time_step_seconds">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">time_step_seconds</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">model</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">min_res</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        The time step ``model`` advances on, in seconds: the baroclinic time</span>
+<span class="sd">        step for split time stepping and the only one otherwise.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        model : str</span>
+<span class="sd">            The configured ocean model, ``'mpas-ocean'`` or ``'omega'``.</span>
+
+<span class="sd">        min_res : float</span>
+<span class="sd">            The mesh minimum resolution in km.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        float</span>
+<span class="sd">            The time step in seconds.</span>
+<span class="sd">        """</span>
+        <span class="n">replacements</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">model_replacements</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">min_res</span><span class="p">,</span> <span class="n">at_setup</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">duration_to_seconds</span><span class="p">(</span><span class="n">replacements</span><span class="p">[</span><span class="s1">'dt'</span><span class="p">])</span></div>
+
+
 <div class="viewcode-block" id="ForwardStage.stats_period">
 <a class="viewcode-back" href="../../../../../../developers_guide/ocean/generated/polaris.tasks.ocean.realistic_global.forward.stage.ForwardStage.stats_period.html#polaris.tasks.ocean.realistic_global.forward.stage.ForwardStage.stats_period">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">stats_period</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>

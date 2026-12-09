@@ -153,7 +153,7 @@
 <code class="docutils literal notranslate"><span class="pre">monthly_output.yaml</span></code> layered over the forward step’s yaml.  That file
 replaces the <code class="docutils literal notranslate"><span class="pre">History</span></code> stream with monthly snapshots, turns on the
 <code class="docutils literal notranslate"><span class="pre">MonthlyAverages</span></code> and <code class="docutils literal notranslate"><span class="pre">MOC</span></code> analysis groups and writes restarts
-monthly, which Omega requires of a run with a monthly reduction.  Every
+monthly, so that the year can be continued from any month.  Every
 monthly file is declared as an output, so that a run whose analysis groups
 did not write is reported as a missing output rather than found later by
 the analysis, and every one is compared with a baseline when there is one

@@ -1,0 +1,79 @@
+﻿polaris.tasks.ocean.realistic\_global.analysis\_output.SampledForward
+=====================================================================
+
+.. currentmodule:: polaris.tasks.ocean.realistic_global.analysis_output
+
+.. autoclass:: SampledForward
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~SampledForward.__init__
+      ~SampledForward.add_cf_check
+      ~SampledForward.add_dependency
+      ~SampledForward.add_forcing_input_file
+      ~SampledForward.add_horiz_mesh_input_file
+      ~SampledForward.add_init_input_file
+      ~SampledForward.add_input_file
+      ~SampledForward.add_model_config_options
+      ~SampledForward.add_namelist_file
+      ~SampledForward.add_output_file
+      ~SampledForward.add_property_check
+      ~SampledForward.add_streams_file
+      ~SampledForward.add_vert_coord_input_file
+      ~SampledForward.add_yaml_file
+      ~SampledForward.check_cf
+      ~SampledForward.check_properties
+      ~SampledForward.compute_cell_count
+      ~SampledForward.constrain_resources
+      ~SampledForward.dynamic_model_config
+      ~SampledForward.get_forcing_filename
+      ~SampledForward.get_horiz_mesh_filename
+      ~SampledForward.get_init_filename
+      ~SampledForward.get_stage
+      ~SampledForward.get_stats_filename
+      ~SampledForward.get_vert_coord_filename
+      ~SampledForward.map_yaml_configs
+      ~SampledForward.map_yaml_options
+      ~SampledForward.map_yaml_streams
+      ~SampledForward.map_yaml_to_namelist
+      ~SampledForward.open_model_dataset
+      ~SampledForward.partition
+      ~SampledForward.process_inputs_and_outputs
+      ~SampledForward.run
+      ~SampledForward.runtime_setup
+      ~SampledForward.set_init_condition
+      ~SampledForward.set_model_resources
+      ~SampledForward.set_resources
+      ~SampledForward.set_shared_config
+      ~SampledForward.setup
+      ~SampledForward.update_io_tasks_config
+      ~SampledForward.update_namelist_eos
+      ~SampledForward.update_namelist_pio
+      ~SampledForward.validate_baselines
+      ~SampledForward.work_path
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~SampledForward.cores
+      ~SampledForward.gpus
+      ~SampledForward.may_span_nodes
+      ~SampledForward.min_cores
+      ~SampledForward.min_gpus
+      ~SampledForward.component
+      ~SampledForward.config
+      ~SampledForward.input_data
+      ~SampledForward.logger
+   
+   

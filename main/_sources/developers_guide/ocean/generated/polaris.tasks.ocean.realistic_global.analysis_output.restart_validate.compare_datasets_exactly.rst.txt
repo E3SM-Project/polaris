@@ -1,0 +1,6 @@
+﻿polaris.tasks.ocean.realistic\_global.analysis\_output.restart\_validate.compare\_datasets\_exactly
+===================================================================================================
+
+.. currentmodule:: polaris.tasks.ocean.realistic_global.analysis_output.restart_validate
+
+.. autofunction:: compare_datasets_exactly

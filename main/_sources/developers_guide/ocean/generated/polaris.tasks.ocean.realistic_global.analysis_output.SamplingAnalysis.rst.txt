@@ -1,0 +1,71 @@
+﻿polaris.tasks.ocean.realistic\_global.analysis\_output.SamplingAnalysis
+=======================================================================
+
+.. currentmodule:: polaris.tasks.ocean.realistic_global.analysis_output
+
+.. autoclass:: SamplingAnalysis
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~SamplingAnalysis.__init__
+      ~SamplingAnalysis.add_cf_check
+      ~SamplingAnalysis.add_dependency
+      ~SamplingAnalysis.add_forcing_input_file
+      ~SamplingAnalysis.add_horiz_mesh_input_file
+      ~SamplingAnalysis.add_init_input_file
+      ~SamplingAnalysis.add_input_file
+      ~SamplingAnalysis.add_output_file
+      ~SamplingAnalysis.add_output_files_for_ocean_model_input
+      ~SamplingAnalysis.add_produced_file
+      ~SamplingAnalysis.add_property_check
+      ~SamplingAnalysis.add_vert_coord_input_file
+      ~SamplingAnalysis.check_cf
+      ~SamplingAnalysis.check_properties
+      ~SamplingAnalysis.constrain_resources
+      ~SamplingAnalysis.get_forcing_filename
+      ~SamplingAnalysis.get_horiz_mesh_filename
+      ~SamplingAnalysis.get_init_filename
+      ~SamplingAnalysis.get_vert_coord_filename
+      ~SamplingAnalysis.map_from_native_model_vars
+      ~SamplingAnalysis.map_to_native_model_vars
+      ~SamplingAnalysis.open_model_dataset
+      ~SamplingAnalysis.open_vert_coord_dataset
+      ~SamplingAnalysis.process_inputs_and_outputs
+      ~SamplingAnalysis.run
+      ~SamplingAnalysis.runtime_setup
+      ~SamplingAnalysis.set_resources
+      ~SamplingAnalysis.set_shared_config
+      ~SamplingAnalysis.setup
+      ~SamplingAnalysis.validate_baselines
+      ~SamplingAnalysis.work_path
+      ~SamplingAnalysis.write_forcing_dataset
+      ~SamplingAnalysis.write_horiz_mesh_dataset
+      ~SamplingAnalysis.write_initial_state_dataset
+      ~SamplingAnalysis.write_model_dataset
+      ~SamplingAnalysis.write_vert_coord_dataset
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~SamplingAnalysis.cores
+      ~SamplingAnalysis.gpus
+      ~SamplingAnalysis.may_span_nodes
+      ~SamplingAnalysis.min_cores
+      ~SamplingAnalysis.min_gpus
+      ~SamplingAnalysis.component
+      ~SamplingAnalysis.config
+      ~SamplingAnalysis.input_data
+      ~SamplingAnalysis.logger
+   
+   

@@ -1,0 +1,6 @@
+﻿polaris.tasks.ocean.realistic\_global.analysis\_output.sampling\_analysis.relative\_l2\_error
+=============================================================================================
+
+.. currentmodule:: polaris.tasks.ocean.realistic_global.analysis_output.sampling_analysis
+
+.. autofunction:: relative_l2_error

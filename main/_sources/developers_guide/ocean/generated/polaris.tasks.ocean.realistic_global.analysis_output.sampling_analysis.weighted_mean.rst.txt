@@ -1,0 +1,6 @@
+﻿polaris.tasks.ocean.realistic\_global.analysis\_output.sampling\_analysis.weighted\_mean
+========================================================================================
+
+.. currentmodule:: polaris.tasks.ocean.realistic_global.analysis_output.sampling_analysis
+
+.. autofunction:: weighted_mean

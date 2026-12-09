@@ -172,7 +172,9 @@ hydrography and forcing together with the culled mesh from <code class="docutils
 <li><p><code class="docutils literal notranslate"><span class="pre">cached_forward</span></code>, the same forward runs on E3SM initial conditions cached in
 the Polaris input database instead, a temporary task.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">analysis_output</span></code>, one-year Omega runs on either source of initial
-condition that write what the ocean analysis reads.</p></li>
+condition that write what the ocean analysis reads, and two short Omega
+tasks that test those time means across a restart and with a sampling
+interval.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">restart</span></code>, a short Omega run continued from a restart, checking that it
 matches the uninterrupted run, history output included.</p></li>
 </ul>
@@ -183,13 +185,14 @@ a <code class="docutils literal notranslate"><span class="pre">forward</span></c
 <code class="xref py py-data docutils literal notranslate"><span class="pre">polaris.tasks.ocean.realistic_global.forward.TIME_INTEGRATORS</span></code>, the
 same <code class="docutils literal notranslate"><span class="pre">cached_forward</span></code> variants for each mesh in
 <code class="xref py py-data docutils literal notranslate"><span class="pre">polaris.tasks.ocean.realistic_global.forward.tasks.CACHED_MESHES</span></code>,
-an <code class="docutils literal notranslate"><span class="pre">analysis_output/1_year</span></code> task for every mesh of either kind, and a single
-<code class="docutils literal notranslate"><span class="pre">restart</span></code> task on <code class="docutils literal notranslate"><span class="pre">e3sm-qu240</span></code>.  Adding a cached mesh requires an entry in that
-dictionary, keyed by the E3SM mesh’s name in lower case with an <code class="docutils literal notranslate"><span class="pre">e3sm-</span></code> prefix,
-giving the name the database files carry, the MPAS-Ocean and Omega
-initial-condition IDs, the minimum resolution and the cell count, and a
-<code class="docutils literal notranslate"><span class="pre">&lt;mesh_name&gt;.cfg</span></code> in <code class="docutils literal notranslate"><span class="pre">mesh_configs</span></code> giving the split and RK4 time steps and the
-run duration.  A mesh coarser than
+an <code class="docutils literal notranslate"><span class="pre">analysis_output/1_year</span></code> task for every mesh of either kind, and single
+<code class="docutils literal notranslate"><span class="pre">restart</span></code>, <code class="docutils literal notranslate"><span class="pre">analysis_output/restart</span></code> and
+<code class="docutils literal notranslate"><span class="pre">analysis_output/sampling_convergence</span></code> tasks on <code class="docutils literal notranslate"><span class="pre">e3sm-qu240</span></code>.  Adding a cached
+mesh requires an entry in that dictionary, keyed by the E3SM mesh’s name in
+lower case with an <code class="docutils literal notranslate"><span class="pre">e3sm-</span></code> prefix, giving the name the database files carry,
+the MPAS-Ocean and Omega initial-condition IDs, the minimum resolution and the
+cell count, and a <code class="docutils literal notranslate"><span class="pre">&lt;mesh_name&gt;.cfg</span></code> in <code class="docutils literal notranslate"><span class="pre">mesh_configs</span></code> giving the split and RK4
+time steps and the run duration.  A mesh coarser than
 about a degree should also set fewer MOC latitude bins for its <code class="docutils literal notranslate"><span class="pre">1_year</span></code> run
 (<code class="docutils literal notranslate"><span class="pre">moc_num_bins</span></code> in <code class="docutils literal notranslate"><span class="pre">[analysis_output]</span></code>).</p>
 <p><code class="docutils literal notranslate"><span class="pre">forward</span></code> and <code class="docutils literal notranslate"><span class="pre">cached_forward</span></code> run the same physics.  Comparing MPAS-Ocean
@@ -479,6 +482,49 @@ finalized (E3SM-Project/Omega#554), so a run that starts on <code class="docutil
 writes the files covering year 1 as <code class="docutils literal notranslate"><span class="pre">0001-02</span></code> through <code class="docutils literal notranslate"><span class="pre">0002-01</span></code>;
 <code class="docutils literal notranslate"><span class="pre">get_monthly_filenames()</span></code> builds the names that way, and the snapshots, taken
 at those instants, are named the same way.</p>
+<section id="analysis-output-restart">
+<h3>analysis_output/restart<a class="headerlink" href="#analysis-output-restart" title="Link to this heading"></a></h3>
+<p>The <a class="reference internal" href="../generated/polaris.tasks.ocean.realistic_global.analysis_output.AnalysisRestart.html#polaris.tasks.ocean.realistic_global.analysis_output.AnalysisRestart" title="polaris.tasks.ocean.realistic_global.analysis_output.AnalysisRestart"><code class="xref py py-class docutils literal notranslate"><span class="pre">polaris.tasks.ocean.realistic_global.analysis_output.AnalysisRestart</span></code></a>
+task reuses the <code class="docutils literal notranslate"><span class="pre">restart</span></code> task’s steps (see
+<a class="reference internal" href="#dev-ocean-realistic-global-restart"><span class="std std-ref">restart</span></a>): each step is an
+<a class="reference internal" href="../generated/polaris.tasks.ocean.realistic_global.analysis_output.AnalysisRestartStep.html#polaris.tasks.ocean.realistic_global.analysis_output.AnalysisRestartStep" title="polaris.tasks.ocean.realistic_global.analysis_output.AnalysisRestartStep"><code class="xref py py-class docutils literal notranslate"><span class="pre">AnalysisRestartStep</span></code></a>,
+a <code class="docutils literal notranslate"><span class="pre">RestartStep</span></code> whose <code class="docutils literal notranslate"><span class="pre">dynamic_model_config()</span></code> adds
+<code class="docutils literal notranslate"><span class="pre">restart_analysis.yaml</span></code> after the restart task’s yaml.  That fragment sets
+every analysis group to the same 2-day <code class="docutils literal notranslate"><span class="pre">ReductionPeriod</span></code> and gives each a
+different <code class="docutils literal notranslate"><span class="pre">SamplingInterval</span></code>.  The period, the durations and the sampling
+intervals are module constants in <code class="docutils literal notranslate"><span class="pre">restart.py</span></code> rather than config options,
+since the restart has to fall midway through a period and between two <code class="docutils literal notranslate"><span class="pre">MOC</span></code>
+samples.  <code class="docutils literal notranslate"><span class="pre">get_analysis_restart_filenames()</span></code> gives the time-mean files, which
+<code class="docutils literal notranslate"><span class="pre">full_run</span></code> and <code class="docutils literal notranslate"><span class="pre">restart_run</span></code> declare as outputs.</p>
+<p><a class="reference internal" href="../generated/polaris.tasks.ocean.realistic_global.analysis_output.AnalysisRestartValidate.html#polaris.tasks.ocean.realistic_global.analysis_output.AnalysisRestartValidate" title="polaris.tasks.ocean.realistic_global.analysis_output.AnalysisRestartValidate"><code class="xref py py-class docutils literal notranslate"><span class="pre">AnalysisRestartValidate</span></code></a>
+opens each pair of time-mean files with <code class="docutils literal notranslate"><span class="pre">mask_and_scale=False</span></code>, so that fill
+values are compared as written, and <code class="docutils literal notranslate"><span class="pre">compare_datasets_exactly()</span></code> reports any
+variable that is missing from one file or differs between them.  It also
+compares the state in the two histories with <code class="docutils literal notranslate"><span class="pre">compare_variables()</span></code>.</p>
+</section>
+<section id="analysis-output-sampling-convergence">
+<h3>analysis_output/sampling_convergence<a class="headerlink" href="#analysis-output-sampling-convergence" title="Link to this heading"></a></h3>
+<p>The <a class="reference internal" href="../generated/polaris.tasks.ocean.realistic_global.analysis_output.SamplingConvergence.html#polaris.tasks.ocean.realistic_global.analysis_output.SamplingConvergence" title="polaris.tasks.ocean.realistic_global.analysis_output.SamplingConvergence"><code class="xref py py-class docutils literal notranslate"><span class="pre">polaris.tasks.ocean.realistic_global.analysis_output.SamplingConvergence</span></code></a>
+task layers the forward package’s <code class="docutils literal notranslate"><span class="pre">rk4.cfg</span></code> and its own
+<code class="docutils literal notranslate"><span class="pre">sampling_convergence.cfg</span></code> over the usual config.  Each
+<a class="reference internal" href="../generated/polaris.tasks.ocean.realistic_global.analysis_output.SampledForward.html#polaris.tasks.ocean.realistic_global.analysis_output.SampledForward" title="polaris.tasks.ocean.realistic_global.analysis_output.SampledForward"><code class="xref py py-class docutils literal notranslate"><span class="pre">SampledForward</span></code></a>
+step adds <code class="docutils literal notranslate"><span class="pre">sampling_analysis.yaml</span></code>, which turns on <code class="docutils literal notranslate"><span class="pre">MonthlyAverages</span></code> for the
+configured fields with a <code class="docutils literal notranslate"><span class="pre">SamplingInterval</span></code> of <code class="docutils literal notranslate"><span class="pre">&lt;n&gt;steps</span></code> (<code class="docutils literal notranslate"><span class="pre">dt</span></code>, every step,
+for the reference) and limits the <code class="docutils literal notranslate"><span class="pre">History</span></code> stream to the same fields and
+the fields that weight their means, from <code class="docutils literal notranslate"><span class="pre">get_history_fields()</span></code>.  The
+step with the coarsest sampling sets its history interval to its sampling
+interval,
+using <a class="reference internal" href="../generated/polaris.tasks.ocean.realistic_global.forward.stage.ForwardStage.time_step_seconds.html#polaris.tasks.ocean.realistic_global.forward.stage.ForwardStage.time_step_seconds" title="polaris.tasks.ocean.realistic_global.forward.stage.ForwardStage.time_step_seconds"><code class="xref py py-meth docutils literal notranslate"><span class="pre">time_step_seconds()</span></code></a>;
+the others write history only at the end of the run.</p>
+<p><a class="reference internal" href="../generated/polaris.tasks.ocean.realistic_global.analysis_output.SamplingAnalysis.html#polaris.tasks.ocean.realistic_global.analysis_output.SamplingAnalysis" title="polaris.tasks.ocean.realistic_global.analysis_output.SamplingAnalysis"><code class="xref py py-class docutils literal notranslate"><span class="pre">SamplingAnalysis</span></code></a>
+fits the order of convergence with <code class="docutils literal notranslate"><span class="pre">fit_order()</span></code> against <code class="docutils literal notranslate"><span class="pre">(n</span> <span class="pre">-</span> <span class="pre">1)</span> <span class="pre">dt</span></code>, the
+difference between each sampling interval and the reference’s, and plots the
+errors.  It then selects the snapshots in each period with <code class="docutils literal notranslate"><span class="pre">select_period()</span></code>,
+which includes the end of the period and excludes its start as Omega’s
+reductions do, and compares their mean with the time mean.  The snapshot
+mean of each field in <code class="docutils literal notranslate"><span class="pre">TIME_MEAN_WEIGHTS</span></code> is weighted by the field Omega
+weights its time mean by, with <code class="docutils literal notranslate"><span class="pre">weighted_mean()</span></code>.</p>
+</section>
 </section>
 <section id="dev-ocean-realistic-global-restart">
 <span id="restart"></span><h2>restart<a class="headerlink" href="#dev-ocean-realistic-global-restart" title="Link to this heading"></a></h2>
