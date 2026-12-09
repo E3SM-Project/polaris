@@ -149,7 +149,8 @@ constant in `share/pcd.yaml` at the commit of the job's build, which the
 case's `CaseStatus` and the build directory's `GIT_LOG.<start time>`
 give.  A job without a saved namelist is taken to have run with the
 case's current namelist.  Every job must agree, and a value that can't
-be found is an error.  A standalone run's namelist must have both
+be found is an error.  The step's log gives each value and where it came
+from, with the jobs of each source where there is more than one.  A standalone run's namelist must have both
 options.
 
 With `write_protocol_fields = True`, each run also gets a

@@ -191,10 +191,12 @@
    :toctree: generated/
 
    Build
+   NamelistValue
    read_case_status
    job_build_commits
    pcd_constant_at
    job_namelist_value
+   describe_namelist_value
    fortran_float
 ```
 

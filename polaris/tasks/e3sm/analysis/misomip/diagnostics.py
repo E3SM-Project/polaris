@@ -14,7 +14,11 @@ from mpas_tools.ocean.viz.transect import compute_transect
 
 from polaris import Step
 from polaris.constants import get_constant
-from polaris.e3sm.analysis.builds import fortran_float, job_namelist_value
+from polaris.e3sm.analysis.builds import (
+    describe_namelist_value,
+    fortran_float,
+    job_namelist_value,
+)
 from polaris.e3sm.analysis.calendar import (
     days_to_date,
     month_start_days,
@@ -848,18 +852,14 @@ class RunDiagnostics(Step):
         }
         case = E3smCase(self.case_dir)
         case_namelist = os.path.join(case.run_dir, OCEAN_NAMELIST)
-        self.ref_density, self.land_ice_ocean_density = [
-            job_namelist_value(
+        values = []
+        for option, pcd_name in DENSITY_OPTIONS:
+            found = job_namelist_value(
                 option, pcd_name, case, job_ids, saved, case_namelist
             )
-            for option, pcd_name in DENSITY_OPTIONS
-        ]
-        self.logger.info(
-            f'The {len(job_ids)} jobs analyzed ran with a reference density '
-            f'of {self.ref_density:g} kg m-3 and a density of '
-            f"{self.land_ice_ocean_density:g} kg m-3 for land ice's "
-            f'flotation.'
-        )
+            self.logger.info(describe_namelist_value(option, found))
+            values.append(found.value)
+        self.ref_density, self.land_ice_ocean_density = values
 
     def _startup_record_days(self):
         """The times of the records of the daily global statistics that a

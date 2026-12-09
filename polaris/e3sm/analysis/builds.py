@@ -48,6 +48,26 @@ class Build:
     exeroot: str | None
 
 
+@dataclass
+class NamelistValue:
+    """
+    The value of a namelist option the jobs of an E3SM run ran with
+
+    Attributes
+    ----------
+    value : float
+        The value
+
+    sources : dict of str to list of str
+        The jobs, by their Slurm job IDs, whose value came from each
+        source: the namelists saved for them, the case's namelist or a
+        constant of the Physical Constants Dictionary at a commit
+    """
+
+    value: float
+    sources: dict
+
+
 def read_case_status(case_dir):
     """
     Read a case's successful builds and the start of each job from its
@@ -257,8 +277,8 @@ def job_namelist_value(
 
     Returns
     -------
-    value : float
-        The value
+    found : polaris.e3sm.analysis.builds.NamelistValue
+        The value and where it came from
 
     Raises
     ------
@@ -273,7 +293,7 @@ def job_namelist_value(
             try:
                 values[job_id] = (
                     fortran_float(namelist_option(filename, option)),
-                    filename,
+                    'the saved namelists',
                 )
                 continue
             except KeyError:
@@ -293,7 +313,7 @@ def job_namelist_value(
         try:
             values[job_id] = (
                 fortran_float(namelist_option(case_namelist, option)),
-                case_namelist,
+                f"the case's namelist {case_namelist}",
             )
         except KeyError as error:
             raise ValueError(
@@ -312,7 +332,39 @@ def job_namelist_value(
         )
     if not distinct:
         raise ValueError(f'No job is analyzed, so {option} is unknown.')
-    return distinct.pop()
+    by_source: dict = dict()
+    for job_id, (_, source) in values.items():
+        by_source.setdefault(source, []).append(job_id)
+    return NamelistValue(distinct.pop(), by_source)
+
+
+def describe_namelist_value(option, found):
+    """
+    A line for a log saying a namelist option's value and where it came
+    from: with one source, the job count; with more, the jobs of each
+
+    Parameters
+    ----------
+    option : str
+        The namelist option
+
+    found : polaris.e3sm.analysis.builds.NamelistValue
+        Its value and sources
+
+    Returns
+    -------
+    line : str
+        The line
+    """
+    if len(found.sources) == 1:
+        source, jobs = next(iter(found.sources.items()))
+        count = f'{len(jobs)} job' + ('' if len(jobs) == 1 else 's')
+        return f'{option} = {found.value:g}, from {source} ({count}).'
+    parts = '; '.join(
+        f'from {source} (jobs {", ".join(jobs)})'
+        for source, jobs in found.sources.items()
+    )
+    return f'{option} = {found.value:g}: {parts}.'
 
 
 def fortran_float(value):

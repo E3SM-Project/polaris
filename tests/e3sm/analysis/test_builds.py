@@ -4,6 +4,7 @@ import subprocess
 import pytest
 
 from polaris.e3sm.analysis.builds import (
+    describe_namelist_value,
     job_build_commits,
     job_namelist_value,
     read_case_status,
@@ -147,7 +148,7 @@ def test_a_saved_namelist_s_option_is_the_job_s_value(tmp_path):
     case, _ = _setup(tmp_path)
     saved = {'1002': _namelist(tmp_path, 'mpaso_in.1002', '1025.0d0')}
 
-    value = job_namelist_value(
+    found = job_namelist_value(
         'config_density0',
         'seawater_density_reference',
         case,
@@ -156,14 +157,14 @@ def test_a_saved_namelist_s_option_is_the_job_s_value(tmp_path):
         _namelist(tmp_path, 'mpaso_in'),
     )
 
-    assert value == pytest.approx(1025.0)
+    assert found.value == pytest.approx(1025.0)
 
 
 def test_without_the_option_the_constant_at_the_build_s_commit(tmp_path):
     case, _ = _setup(tmp_path)
     saved = {'1002': _namelist(tmp_path, 'mpaso_in.1002')}
 
-    value = job_namelist_value(
+    found = job_namelist_value(
         'config_land_ice_rho_ocean',
         'ice_shelf_seawater_density_reference',
         case,
@@ -172,13 +173,13 @@ def test_without_the_option_the_constant_at_the_build_s_commit(tmp_path):
         _namelist(tmp_path, 'mpaso_in'),
     )
 
-    assert value == pytest.approx(1028.0)
+    assert found.value == pytest.approx(1028.0)
 
 
 def test_a_job_without_a_saved_namelist_uses_the_case_s(tmp_path):
     case, _ = _setup(tmp_path)
 
-    value = job_namelist_value(
+    found = job_namelist_value(
         'config_density0',
         'seawater_density_reference',
         case,
@@ -187,7 +188,7 @@ def test_a_job_without_a_saved_namelist_uses_the_case_s(tmp_path):
         _namelist(tmp_path, 'mpaso_in', '1026.0'),
     )
 
-    assert value == pytest.approx(1026.0)
+    assert found.value == pytest.approx(1026.0)
 
 
 def test_a_missing_constant_is_an_error(tmp_path):
@@ -273,3 +274,47 @@ def test_a_standalone_run_without_the_option_is_an_error(tmp_path):
 
     with pytest.raises(ValueError, match="aren't supported yet"):
         _standalone_option(_Run(), 'config_density0')
+
+
+def test_one_source_is_logged_with_the_job_count(tmp_path):
+    case, commit = _setup(tmp_path)
+    saved = {'1002': _namelist(tmp_path, 'mpaso_in.1002')}
+
+    found = job_namelist_value(
+        'config_density0',
+        'seawater_density_reference',
+        case,
+        ['1002'],
+        saved,
+        _namelist(tmp_path, 'mpaso_in'),
+    )
+
+    assert describe_namelist_value('config_density0', found) == (
+        f'config_density0 = 1026, from seawater_density_reference in '
+        f'share/pcd.yaml at {commit} in {tmp_path / "src"} (1 job).'
+    )
+
+
+def test_several_sources_are_logged_with_their_jobs(tmp_path):
+    case, commit = _setup(tmp_path)
+    saved = {'1002': _namelist(tmp_path, 'mpaso_in.1002')}
+    case_namelist = _namelist(tmp_path, 'mpaso_in', '1026.0')
+
+    found = job_namelist_value(
+        'config_density0',
+        'seawater_density_reference',
+        case,
+        ['1001', '1002'],
+        saved,
+        case_namelist,
+    )
+
+    assert found.sources == {
+        f"the case's namelist {case_namelist}": ['1001'],
+        f'seawater_density_reference in share/pcd.yaml at {commit} in '
+        f'{tmp_path / "src"}': ['1002'],
+    }
+    line = describe_namelist_value('config_density0', found)
+    assert line.startswith("config_density0 = 1026: from the case's")
+    assert '(jobs 1001); from seawater_density_reference' in line
+    assert line.endswith('(jobs 1002).')
