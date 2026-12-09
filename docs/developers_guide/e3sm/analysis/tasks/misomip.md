@@ -85,7 +85,12 @@ only some months, which
 hatches in the maps and sections of the state.
 
 {py:class}`polaris.tasks.e3sm.analysis.misomip.comparison.RunComparison`
-compares the two runs' diagnostics, and
+compares the two runs' diagnostics.  It compares the daily melt from each
+run's daily means of `landIceFreshwaterFlux`, with
+{py:func}`polaris.tasks.e3sm.analysis.misomip.comparison.daily_melt`, and
+only where both runs write them, logging why not otherwise
+({py:func}`polaris.tasks.e3sm.analysis.misomip.comparison.daily_melt_missing`).
+It never takes the melt from the ocean's global statistics.
 {py:class}`polaris.tasks.e3sm.analysis.misomip.conservation.CouplerConservation`
 reads the coupler's budgets.  A run with daily global statistics and
 daily means, or with tidal forcing and monthly snapshots of layer thickness,

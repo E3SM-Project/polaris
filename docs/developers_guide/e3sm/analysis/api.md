@@ -56,6 +56,8 @@
    plots.plot_section
    comparison.RunComparison
    comparison.RunComparison.run
+   comparison.daily_melt
+   comparison.daily_melt_missing
    conservation.CouplerConservation
    conservation.CouplerConservation.run
    conservation.OceanVolumeBudget

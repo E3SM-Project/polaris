@@ -9,6 +9,7 @@ from polaris.e3sm.analysis.calendar import (
 )
 from polaris.tasks.e3sm.analysis.misomip.colors import get_signed_colors
 from polaris.tasks.e3sm.analysis.misomip.diagnostics import (
+    DAILY_EXCHANGE_FILENAME,
     DAILY_FILENAME,
     MONTHLY_MAPS_FILENAME,
     SECONDS_PER_YEAR,
@@ -41,17 +42,19 @@ KINDS = ['standalone', 'e3sm']
 #: Labels of the runs
 LABELS = {'standalone': 'standalone', 'e3sm': 'E3SM'}
 
+#: The daily melt compared, from each run's daily means of
+#: landIceFreshwaterFlux: the file's stem, the title, the y label and the
+#: scale
+DAILY_MELT = (
+    'daily_melt_flux',
+    'Total melt flux, daily',
+    'melt flux (Gt yr$^{-1}$)',
+    SECONDS_PER_YEAR * 1e-12,
+)
+
 #: The daily global statistics compared: the variable, the file's stem,
 #: the title, the y label and the scale
 DAILY = [
-    # melt alone: landIceFreshwaterFluxTotal adds frazil under floating ice
-    (
-        'landIceFreshwaterFluxSum',
-        'daily_melt_flux',
-        'Total melt flux, daily',
-        'melt flux (Gt yr$^{-1}$)',
-        SECONDS_PER_YEAR * 1e-12,
-    ),
     (
         'temperatureAvg',
         'daily_mean_temperature',
@@ -115,7 +118,16 @@ class RunComparison(ProductStep):
                     filename=f'{kind}_{filename}',
                     work_dir_target=f'{step.path}/{filename}',
                 )
+            if step.daily_mean_filenames:
+                self.add_input_file(
+                    filename=f'{kind}_{DAILY_EXCHANGE_FILENAME}',
+                    work_dir_target=f'{step.path}/{DAILY_EXCHANGE_FILENAME}',
+                )
             self.add_dependency(step, name=f'{kind}_diagnostics')
+        self.daily_means = {
+            kind: bool(diagnostics[kind].daily_mean_filenames)
+            for kind in KINDS
+        }
         add_geometry_inputs(self, diagnostics['e3sm'])
         self.frazil_overstated = {
             kind: diagnostics[kind].frazil_overstated for kind in KINDS
@@ -138,6 +150,8 @@ class RunComparison(ProductStep):
         for name, stem, title, ylabel, scale in DAILY:
             if all(name in daily[kind] for kind in KINDS):
                 self._compare_daily(daily, name, stem, title, ylabel, scale)
+
+        self._compare_daily_melt()
 
         self._compare_maps()
 
@@ -204,6 +218,49 @@ class RunComparison(ProductStep):
                 Series(
                     # both runs start at 0001-01-01
                     time=days_to_model_year(ds.daysSinceStartOfSim.values),
+                    values=values.values,
+                    label=LABELS[kind],
+                    linestyle='-' if kind == 'e3sm' else '--',
+                )
+            )
+        plot = f'{stem}.png'
+        data = f'{stem}.nc'
+        plot_time_series(
+            lines, plot, ylabel=ylabel, xlabel=MODEL_YEAR_LABEL, title=title
+        )
+        write_netcdf(ds_data, data)
+        self.add_product(
+            plot=plot,
+            data=data,
+            group='comparison',
+            gallery='daily',
+            title=title,
+        )
+
+    def _compare_daily_melt(self):
+        """Overlay the daily melt of both runs from their daily means"""
+        exchange = dict()
+        for kind in KINDS:
+            if self.daily_means[kind]:
+                exchange[kind] = xr.open_dataset(
+                    f'{kind}_{DAILY_EXCHANGE_FILENAME}', decode_times=False
+                )
+        reason = daily_melt_missing(exchange)
+        if reason is not None:
+            self.logger.info(reason)
+            return
+        stem, title, ylabel, scale = DAILY_MELT
+        lines = []
+        ds_data = xr.Dataset()
+        for kind in KINDS:
+            times, values = daily_melt(exchange[kind])
+            values = scale_with_units(values, scale, ylabel)
+            ds_data[f'{kind}_totalMeltFlux'] = values.rename(
+                {'Time': f'{kind}_Time'}
+            )
+            lines.append(
+                Series(
+                    time=times,
                     values=values.values,
                     label=LABELS[kind],
                     linestyle='-' if kind == 'e3sm' else '--',
@@ -328,3 +385,57 @@ class RunComparison(ProductStep):
                 f'{name}: RMS difference {rms:.3g}, largest {largest:.3g} '
                 f'({units})'
             )
+
+
+def daily_melt_missing(exchange):
+    """
+    Why the daily melt of the runs can't be compared, if it can't: a run
+    without daily means of the ocean's landIceFreshwaterFlux has none
+
+    Parameters
+    ----------
+    exchange : dict of str to xarray.Dataset
+        The daily exchange of each run that wrote daily means, by its kind
+
+    Returns
+    -------
+    reason : str or None
+        Why not, or None if both runs have it
+    """
+    missing = [
+        LABELS[kind]
+        for kind in KINDS
+        if kind not in exchange or 'totalMeltFlux' not in exchange[kind]
+    ]
+    if not missing:
+        return None
+    runs = ' and '.join(missing)
+    return (
+        f'The daily melt is not compared: the {runs} '
+        f'run{"s" if len(missing) > 1 else ""} wrote no daily means of '
+        f"the ocean's landIceFreshwaterFlux."
+    )
+
+
+def daily_melt(ds_exchange):
+    """
+    A run's daily melt from its daily means, each day once
+
+    Parameters
+    ----------
+    ds_exchange : xarray.Dataset
+        The run's daily exchange, with ``totalMeltFlux`` and the start and
+        end of each day
+
+    Returns
+    -------
+    times : numpy.ndarray
+        The middle of each day, in model years
+
+    values : xarray.DataArray
+        The area-integrated melt flux of each day (kg s-1)
+    """
+    _, unique = np.unique(ds_exchange.dayEnd.values, return_index=True)
+    ds = ds_exchange.isel(Time=unique)
+    middle = 0.5 * (ds.dayStart.values + ds.dayEnd.values)
+    return days_to_model_year(middle), ds.totalMeltFlux

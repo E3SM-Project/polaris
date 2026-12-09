@@ -180,7 +180,9 @@ error if it can't tell which that is.
 With both runs, a `comparison` step overlays their monthly and daily time
 series and maps the E3SM run's difference from the standalone run in each
 field, averaged over the months both have.  It writes the RMS and largest
-difference of each field to `map_differences.csv`.
+difference of each field to `map_differences.csv`.  The daily melt comes
+from each run's daily means of the melt flux, and is compared only where
+both runs write them.
 
 With `BUDGETS=TRUE` in the E3SM case, a `conservation` step reads the
 coupler's daily (with `budget_daily = 1` in `user_nl_cpl`), monthly and

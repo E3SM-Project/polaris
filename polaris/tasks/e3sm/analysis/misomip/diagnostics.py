@@ -185,7 +185,6 @@ WET_MEAN_WEIGHTS = {
 
 #: The fields of the daily global statistics kept for comparisons
 DAILY_FIELDS = [
-    'landIceFreshwaterFluxSum',
     'volumeCellGlobal',
     'temperatureAvg',
     'salinityAvg',
