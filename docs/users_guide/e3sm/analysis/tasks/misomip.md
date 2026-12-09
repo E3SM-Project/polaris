@@ -184,80 +184,62 @@ difference of each field to `map_differences.csv`.
 
 With `BUDGETS=TRUE` in the E3SM case, a `conservation` step reads the
 coupler's daily (with `budget_daily = 1` in `user_nl_cpl`), monthly and
-annual budgets from its log and plots the ocean's and
-glc's columns of the ice-shelf water (`wpolar`) and heat (`hpolar`) rows
-and their sum, as totals.  `exchange_residuals.csv` lists the sum relative
-to the ocean's column for each budget.  The coupler prints global means to
-8 decimals, which limits how small a residual it can show.  The monthly
-water plot also shows the ocean's own melt and the frazil it forms under
-the ice shelf, from its monthly means: the ocean's column is their sum, so
-frazil the coupler doesn't pass to glc shows as a residual.
+annual budgets from its log and plots the ocean's and glc's columns of the
+ice-shelf water (`wpolar`) and heat (`hpolar`) rows, with their sum, the
+residual, in a panel below on its own scale.  The caption gives the largest
+residual beside the larger column.  `exchange_residuals.csv` lists the sum
+relative to the ocean's column for each budget.  The coupler prints global
+means to 8 decimals, which limits how small a residual it can show.  The
+monthly water plot also shows the ocean's own melt and the frazil it forms
+under the ice shelf, from its monthly means: the ocean's column is their
+sum, so frazil the coupler doesn't pass to glc shows as a gap between them.
 
 At an initial start, the driver skips the ocean's first coupling interval.
 The coupler still books the ocean's initial export for that interval in
 the ocean's column, and glc never receives it, so the first daily, monthly
 and annual budgets of a run don't close by that amount.  `exchange_residuals.csv` marks them
-in its `initial_start` column, and the step's log gives the largest
-residual of the others.  Daily budgets show whether the rest of the first
-month closes.
+in its `initial_start` column, and the captions and the step's log give
+the largest residual of the others.  Daily budgets show whether the rest of
+the first month closes.
 
-A run with daily global statistics and daily means also gets a
-`volume_budget` step, which plots the ocean's volume budget.  The
-volume changes by the melt under the ice
-shelf, by frazil and by the volume the tidal forcing adds in the cells of
-the restoring region whose sea-surface height it holds.
-As the ice shelf grows heavier, the water it displaces leaves through
-those cells; when it grows lighter, as when MALI calves, water comes back
-in.  A second plot compares the volume change, less melt and frazil, with
-the change in the land ice's load on the ocean, as a volume of seawater.
-Where the tidal forcing is a thickness source
-(`config_tidal_forcing_type = 'thickness_source'`) and the ocean writes
-daily means of `tidalLayerThicknessTendency`, the volume the tidal forcing
-adds comes from them and is exact.  Forcing that sets the thickness
-directly (`'direct'`) leaves that tendency at zero, and no daily mean gives
-it.  The volume change less melt and frazil is then the tidal forcing's
-term, labelled as inferred, so the daily budget checks nothing, and it is
-summed from the start only for a run without the monthly budget below.  On
-a few days, as when MALI calves, the volume changes far more than on the
-others; the daily plot then adds a lower panel zoomed in on most of the
-days, with triangles at its edges for the days off its scale.  That nothing else adds
-volume is shown by the cells outside the forced ones: where the run writes monthly snapshots of layer
-thickness (`layerThicknessSnapshot`) and the monthly mean of
-`normalLayerThicknessFlux`, the step also plots their budget each month,
-summed from the start.  Their volume changes by their melt, their frazil
-in the rest of the restoring strip, under land ice and in the fully wet
-interior, and the transport in across the
-edges they share with the forced cells, from the monthly mean of the
-thickness flux the ocean applies, and the rest is round-off.  The exception
-is the first month of a run from its initial condition, which in the 2 km
-Ocean1 and IceOcean1r runs misses by about a fifth of that month's melt;
-the log gives the largest rest.  A third plot, the ocean's volume budget
-summed from the start, sums the whole ocean's budget each month: melt and
-frazil, all from the monthly means, the tidal forcing and the rest.  The
-tidal forcing is measured, from the monthly mean of
-`tidalDirectLayerThicknessTendency`, in the months that have it, and the
-rest then also checks the forced cells' budget.  In the other months, it is
-inferred as what is left of the forced cells' budget after their frazil
-and the transport in, and the rest is the interior's round-off.  Frazil is split into four regions, each cell in
-one: the tidally forced cells, the rest of the restoring strip (where the
-interior restoring of temperature or salinity acts at any level), under
-land ice and the fully wet interior.  Where the restoring target is at
-or below the surface freezing point, as in Ocean4 and IceOcean1ra, most
-frazil forms in the restoring strip.  A run that continues another from
-its restart has no snapshot at its start, so its first month's volume
-there comes from that restart.
-Each day's frazil is the mean over the day of the global statistic
-`frazilLayerThicknessTendencySum`, the whole ocean's frazil volume rate,
-sampled each time the statistics are written (hourly in the MISOMIP runs),
-since the daily means have `frazilLayerThicknessTendency` only in some
-years.  Where they have it, the log gives how far the samples are from it,
-and each month how far their sum is from the monthly mean.  Frazil's
-freshwater flux is not used: it is only the frazil that forms under the
-ice.  The load
-needs the daily means of `landIcePressure`.  The
-statistics are instantaneous and a segment writes none at its start, so
-the volume there comes from the snapshot of layer thickness at the start of
-the month, which gives the same volume.
+A run that writes monthly snapshots of layer thickness
+(`layerThicknessSnapshot`) and the monthly means of
+`normalLayerThicknessFlux` and `frazilLayerThicknessTendency` also gets a
+`volume_budget` step, which plots the ocean's monthly volume budgets,
+summed over the months.  Every term of a budget is measured; none is
+inferred from the others.  Below each budget, on its own scale, is its
+residual: the volume change less the sum of the other terms, summed in the
+same way.  A residual far from zero means the budget doesn't close, and
+the caption gives the largest monthly residual beside the largest term in
+that month.  A budget that lacks a term isn't plotted.
+
+The first plot is the budget of the cells outside the tidally forced ones.
+Their volume changes by their melt under the ice shelf, by their frazil in
+the rest of the restoring strip, under land ice and in the fully wet
+interior, and by the transport in across the edges they share with the
+forced cells, from the monthly mean of the thickness flux the ocean
+applies.  In the first month of a run from its initial condition, the
+residual of the 2 km Ocean1 and IceOcean1r runs is about a fifth of that
+month's melt.
+
+The second plot is the budget of the whole ocean.  It needs the volume the
+tidal forcing adds in the forced cells, the monthly mean of
+`tidalDirectLayerThicknessTendency`, which only the later months of some
+runs have.  It starts with the first month that has it, so its title gives
+that month, and a run without it gets no such plot.  The volume changes by
+the melt, by the tidal forcing and by frazil.  Frazil is split into four
+regions, each cell in one: the tidally forced cells, the rest of the
+restoring strip (where the interior restoring of temperature or salinity
+acts at any level), under land ice (where `landIceMask`, fixed during a
+run, is 1, as in the ocean's frazil) and the fully wet interior.  Where the
+restoring target is at or below the surface freezing point, as in Ocean4
+and IceOcean1ra, most frazil forms in the restoring strip.  Before a run
+kept `landIceMask` fixed, the mask moved, so the split of frazil between
+land ice and the fully wet interior in those years is approximate; the
+total and the residual are not affected.
+
+A run that continues another from its restart has no snapshot at its
+start, so its first month's volume there comes from that restart.
 
 ## Performance
 

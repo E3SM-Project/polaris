@@ -134,6 +134,7 @@ STATE_FIELDS = [
     'layerThickness',
     'landIcePressure',
     'landIceFloatingFraction',
+    'landIceMask',
 ]
 
 #: MALI's history stream
@@ -1275,6 +1276,7 @@ def reduce_year(inputs):
             options['ref_density'],
             messages,
             restoring,
+            _land_ice_mask(states),
         )
 
     if inputs.landice:
@@ -1559,8 +1561,30 @@ def _snapshot_volumes(ds_init, snapshot_filenames, mask_filename, states=()):
     return interior, np.array(days), np.array(volumes)
 
 
+def _land_ice_mask(states):
+    """
+    The land-ice mask of the year's first state, from the restart at its
+    start or the initial condition, or None if it has none: the mask is
+    fixed during a run, and frazil counts a column as under land ice where
+    it is 1
+    """
+    for state in sorted(states, key=_file_days):
+        if 'landIceMask' in state:
+            mask = state.landIceMask
+            if 'Time' in mask.dims:
+                mask = mask.isel(Time=0)
+            return mask.values
+    return None
+
+
 def _monthly_volume(
-    ds, ds_init, snapshot_volumes, ref_density, messages, restoring=None
+    ds,
+    ds_init,
+    snapshot_volumes,
+    ref_density,
+    messages,
+    restoring=None,
+    land_ice_mask=None,
 ):
     """
     Compute the volume budgets of the tidally forced cells and of the cells
@@ -1568,6 +1592,11 @@ def _monthly_volume(
     monthly means
     """
     interior, days, volumes = snapshot_volumes
+    if land_ice_mask is None and 'frazilLayerThicknessTendency' in ds:
+        messages.append(
+            'No restart at the start of the year or initial condition has '
+            'landIceMask, so frazil is not split by region.'
+        )
     missing = [
         name
         for name in [
@@ -1592,6 +1621,7 @@ def _monthly_volume(
         interior,
         ref_density,
         restoring,
+        land_ice_mask,
     )
 
 
@@ -2399,11 +2429,7 @@ def _snapshots(inputs, ds_init, states, cells, paths):
     if names:
         ds_melt = read_time_series(
             paths(names),
-            [
-                'landIceFreshwaterFlux',
-                'frazilIceFreshwaterFlux',
-                'landIceFraction',
-            ],
+            ['landIceFreshwaterFlux', 'frazilIceFreshwaterFlux'],
             prefix=DAILY_MEANS_PREFIX,
         )
     snapshots = []
@@ -2428,9 +2454,10 @@ def _snapshots(inputs, ds_init, states, cells, paths):
             ds_out['meltDayFlux'] = _on_day(
                 ds_melt, 'landIceFreshwaterFlux', day
             )
-            if 'frazilIceFreshwaterFlux' in ds_melt:
+            mask = _land_ice_mask([state])
+            if 'frazilIceFreshwaterFlux' in ds_melt and mask is not None:
                 ds_out['meltFrazilDayFlux'] = _melt_and_frazil_on_day(
-                    ds_melt, ds_init, day
+                    ds_melt, mask, day
                 )
         snapshots.append(ds_out)
     if not snapshots:
@@ -2504,14 +2531,11 @@ def _on_day(ds_melt, name, day):
     )
 
 
-def _melt_and_frazil_on_day(ds_melt, ds_init, day):
-    """The melt flux plus the frazil flux under the land ice, the net
-    flux out of the ice's base the ocean computes, over the day that ends
-    at a time"""
-    if 'landIceFraction' in ds_melt:
-        under_ice = _on_day(ds_melt, 'landIceFraction', day) > 0.0
-    else:
-        under_ice = ds_init.landIceFraction > 0.0
+def _melt_and_frazil_on_day(ds_melt, land_ice_mask, day):
+    """The melt flux plus the frazil flux under the land ice, where the
+    land-ice mask is 1 as in the ocean's frazil, the net flux out of the
+    ice's base the ocean computes, over the day that ends at a time"""
+    under_ice = xr.DataArray(land_ice_mask == 1, dims='nCells')
     frazil = _on_day(ds_melt, 'frazilIceFreshwaterFlux', day)
     flux = _on_day(ds_melt, 'landIceFreshwaterFlux', day) + frazil.where(
         under_ice, 0.0
@@ -3020,36 +3044,32 @@ def compute_monthly_volume_budget(
     interior,
     ref_density,
     restoring=None,
+    land_ice_mask=None,
 ):
     """
     Compute each month's volume budget of the tidally forced cells and of
     the cells outside them, the interior
 
-    Where the tidal forcing sets the forced cells' thickness directly, no
-    output gives the volume it adds, but the interior has a closed budget:
-    its volume changes by the melt and frazil in it and by the transport out
-    across the edges it shares with the forced cells.  The transport is the
+    The interior's volume changes by the melt and frazil in it and by the
+    transport out across the edges it shares with the forced cells, the
     monthly mean of ``normalLayerThicknessFlux``, the thickness flux the
-    ocean's continuity equation applies, sampled every time step, so the
-    budget closes to round-off.  The forced cells' volume changes by their
-    melt and frazil, the transport in from the interior and the tidal
-    forcing.  Where the monthly means have
-    ``tidalDirectLayerThicknessTendency``, the volume the forcing adds is
-    kept, measured; in the months without it, it is only what is left of
-    the forced cells' budget.  Frazil is its
-    thickness tendency, which includes frazil formed in fully wet columns;
-    the interior's is split into the frazil in the restoring strip, the
-    cells whose tracers the interior restoring acts on, under land ice, in
-    cells whose monthly mean ``landIceFraction`` is above zero, and in the
-    rest, the fully wet interior.
+    ocean's continuity equation applies, sampled every time step.  The
+    forced cells' volume changes by their melt and frazil, the transport in
+    from the interior and the tidal forcing, the monthly mean of
+    ``tidalDirectLayerThicknessTendency`` where the means have it.  Frazil
+    is its thickness tendency, which includes frazil formed in fully wet
+    columns.  Given the land-ice mask, frazil is split into the forced
+    cells and, outside them, the restoring strip, the cells whose tracers
+    the interior restoring acts on, under land ice, where the mask is 1 as
+    in the ocean's frazil, and the rest, the fully wet interior.
 
     Parameters
     ----------
     ds_means : xarray.Dataset
         The ocean's monthly means, renamed without their prefix, with
         ``xtime_startMonthly`` and any of ``normalLayerThicknessFlux``,
-        ``landIceFreshwaterFlux``, ``frazilLayerThicknessTendency``,
-        ``tidalDirectLayerThicknessTendency`` and ``landIceFraction``
+        ``landIceFreshwaterFlux``, ``frazilLayerThicknessTendency`` and
+        ``tidalDirectLayerThicknessTendency``
 
     snapshot_days : numpy.ndarray
         The times (days since 0001-01-01) of the volumes
@@ -3061,8 +3081,7 @@ def compute_monthly_volume_budget(
         The forced cells' volume (m3) at those times
 
     ds_mesh : xarray.Dataset
-        The mesh, with ``areaCell``, ``cellsOnEdge`` and ``dvEdge`` and, for
-        means without it, the initial ``landIceFraction``
+        The mesh, with ``areaCell``, ``cellsOnEdge`` and ``dvEdge``
 
     interior : numpy.ndarray
         Whether each cell is outside the tidally forced cells
@@ -3074,6 +3093,10 @@ def compute_monthly_volume_budget(
     restoring : numpy.ndarray, optional
         Whether each cell's tracers are restored in the interior, for a run
         that restores them
+
+    land_ice_mask : numpy.ndarray, optional
+        The ocean's ``landIceMask``, fixed during a run, without which
+        frazil is not split by region
 
     Returns
     -------
@@ -3141,13 +3164,11 @@ def compute_monthly_volume_budget(
                 long_name=f'volume added by melt {where}', units='m3'
             )
 
-    if 'frazilLayerThicknessTendency' in ds_means:
-        if 'landIceFraction' in ds_means:
-            under_ice = ds_means.landIceFraction > 0.0
-        elif 'landIceFraction' in ds_mesh:
-            under_ice = ds_mesh.landIceFraction > 0.0
-        else:
-            under_ice = xr.zeros_like(in_interior)
+    if (
+        'frazilLayerThicknessTendency' in ds_means
+        and land_ice_mask is not None
+    ):
+        under_ice = xr.DataArray(land_ice_mask == 1, dims='nCells')
         # each cell is in one region: the forced cells, the rest of the
         # restoring strip, under land ice or the fully wet interior
         in_strip = xr.zeros_like(in_interior)

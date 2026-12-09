@@ -289,15 +289,15 @@ def _interior_mesh():
 
 def _monthly_means():
     """January of year 2, with melt and frazil in every cell, a fill value
-    in an invalid layer, land ice over the first cell and a thickness flux
-    on every edge"""
+    in an invalid layer, a land-ice fraction over the second cell, which is
+    not in the land-ice mask, and a thickness flux on every edge"""
     ds = xr.Dataset()
     ds['xtime_startMonthly'] = ('Time', np.array(['0002-01-01_00:30:00']))
     ds['landIceFreshwaterFlux'] = (
         ('Time', 'nCells'),
         np.array([[1.0e-5, 2.0e-5, 4.0e-5, 8.0e-5]]),
     )
-    ds['landIceFraction'] = (('Time', 'nCells'), np.array([[1.0, 0, 0, 0]]))
+    ds['landIceFraction'] = (('Time', 'nCells'), np.array([[0.0, 1, 0, 0]]))
     frazil = np.full((1, 4, 2), -1.0e-9)
     frazil[0, 1, 1] = -1.0e34
     ds['frazilLayerThicknessTendency'] = (
@@ -316,8 +316,17 @@ def _monthly_means():
 JANUARY = 31.0 * 86400.0
 
 
+#: The land-ice mask: only the first cell is under land ice
+LAND_ICE_MASK = np.array([1, 0, 0, 0])
+
+
 def _monthly_budget(
-    days, interior_volumes, forced_volumes, ds_means=None, restoring=None
+    days,
+    interior_volumes,
+    forced_volumes,
+    ds_means=None,
+    restoring=None,
+    land_ice_mask=LAND_ICE_MASK,
 ):
     ds_mesh, interior = _interior_mesh()
     if ds_means is None:
@@ -331,6 +340,7 @@ def _monthly_budget(
         interior,
         REF_DENSITY,
         restoring,
+        land_ice_mask,
     )
 
 
@@ -346,7 +356,8 @@ def test_the_outflow_counts_only_edges_shared_with_the_forced_cells():
 
 def test_melt_and_frazil_are_split_by_region():
     """Frazil is its thickness tendency, split into the forced cells, the
-    interior under land ice and the fully wet interior"""
+    interior under land ice, by the land-ice mask as in the ocean's frazil
+    and not by the fraction, and the fully wet interior"""
     ds_volume = _monthly_budget([365.0, 396.0], [10.0, 13.0], [5.0, 9.0])
     assert ds_volume.interiorMeltVolume.values[0] == pytest.approx(
         JANUARY * (1.0e-5 + 2.0e-5) * AREA / REF_DENSITY
@@ -438,6 +449,15 @@ def test_a_restart_gives_the_volume_where_no_snapshot_does(tmp_path):
     )
 
 
+def test_without_the_land_ice_mask_frazil_is_not_split():
+    ds_volume = _monthly_budget(
+        [365.0, 396.0], [10.0, 13.0], [5.0, 9.0], land_ice_mask=None
+    )
+    assert 'interiorIceFrazilVolume' not in ds_volume
+    assert 'interiorWetFrazilVolume' not in ds_volume
+    assert 'forcedFrazilVolume' not in ds_volume
+
+
 def test_a_month_without_the_frazil_tendency_has_no_frazil():
     ds_means = _monthly_means().drop_vars('frazilLayerThicknessTendency')
     ds_volume = _monthly_budget(
@@ -517,29 +537,31 @@ def test_a_month_without_the_tidal_tendency_has_no_measured_term():
     assert 'tidalForcingVolume' not in ds_volume
 
 
-def test_the_measured_tidal_line_continues_the_inferred_one():
-    from polaris.tasks.e3sm.analysis.misomip.conservation import (
-        Term,
-        _summed_series,
+def test_frazil_under_the_ice_follows_the_land_ice_mask():
+    """The melt plus the frazil under the land ice counts frazil where the
+    mask is 1, as the ocean's frazil does, whatever the fraction"""
+    from polaris.tasks.e3sm.analysis.misomip.diagnostics import (
+        _melt_and_frazil_on_day,
     )
 
-    measured = np.array([False, False, True, True])
-    inferred_part = np.array([1.0, 1.0, 0.0, 0.0])
-    measured_part = np.array([0.0, 0.0, 2.0, 2.0])
-    time = np.arange(4.0)
-    valid = np.ones(4, dtype=bool)
-    inferred = _summed_series(
-        time,
-        valid,
-        Term('i', inferred_part, shown=~measured, summed_with=measured_part),
+    ds_melt = xr.Dataset()
+    ds_melt['xtime_endDaily'] = (
+        'Time',
+        np.array(['0002-01-01_00:00:00'], dtype='S64'),
     )
-    joined = _summed_series(
-        time,
-        valid,
-        Term('m', measured_part, shown=measured, summed_with=inferred_part),
+    ds_melt['landIceFreshwaterFlux'] = (
+        ('Time', 'nCells'),
+        np.array([[1.0, 2.0, 0.0]]),
     )
-    scale = 1.0e-9
-    np.testing.assert_allclose(
-        inferred.values / scale, [1.0, 2.0, np.nan, np.nan]
+    ds_melt['frazilIceFreshwaterFlux'] = (
+        ('Time', 'nCells'),
+        np.array([[10.0, 20.0, 30.0]]),
     )
-    np.testing.assert_allclose(joined.values / scale, [np.nan, 2.0, 4.0, 6.0])
+    ds_melt['landIceFraction'] = (
+        ('Time', 'nCells'),
+        np.array([[0.0, 1.0, 1.0]]),
+    )
+
+    flux = _melt_and_frazil_on_day(ds_melt, np.array([1, 0, 1]), 365.0)
+
+    np.testing.assert_allclose(flux.values, [11.0, 2.0, 30.0])

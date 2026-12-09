@@ -57,9 +57,14 @@ def plot_time_series(
     ylim=None,
     legend_outside=False,
     zoom=False,
+    residual=None,
+    residual_ylabel='residual',
 ):
     """
     Plot time series as lines, optionally over an ensemble's range
+
+    With ``residual``, a budget's residual is drawn in a panel below, on its
+    own scale, with a line at zero, so that any departure from zero shows.
 
     With ``zoom``, if a few values are far outside the range where the
     lines spend most of their time, the lines are drawn twice: above, at
@@ -111,6 +116,13 @@ def plot_time_series(
         either direction, if any value is off it.  Not with ``ensemble`` or
         ``ylim``.
 
+    residual : list of polaris.viz.time_series.Series, optional
+        Lines drawn in a panel below, on their own scale, such as the
+        residual of a budget whose terms are the lines above
+
+    residual_ylabel : str, optional
+        The label of the residual panel's y axis, with units
+
     Returns
     -------
     zoomed : bool
@@ -122,46 +134,29 @@ def plot_time_series(
             raise ValueError('A zoomed plot has no ensemble or ylim.')
         zoom_range = _zoom_range(series)
     with mplstyle_context():
-        if zoom_range is None:
-            fig = Figure(figsize=figsize)
-            ax = fig.add_subplot(111)
-            axes = [ax]
-        else:
-            width, height = figsize
-            fig = Figure(figsize=(width, 1.75 * height))
-            top, ax = fig.subplots(
-                2, 1, sharex=True, gridspec_kw=dict(height_ratios=[1, 2])
-            )
-            axes = [top, ax]
+        fig, axes, residual_ax = _make_axes(
+            figsize, zoom_range is not None, bool(residual)
+        )
+        ax = axes[-1]
         if ensemble:
-            time, lower, upper = _ensemble_range(ensemble)
-            ax.fill_between(
-                time, lower, upper, color='0.85', label=ensemble_label
-            )
-            for member in ensemble:
-                ax.plot(
-                    member.time,
-                    member.values,
-                    color=member.color or '0.6',
-                    linestyle=member.linestyle,
-                    linewidth=member.linewidth or 0.5,
-                )
+            _plot_ensemble(ax, ensemble, ensemble_label)
         for panel in axes:
             _plot_lines(panel, series)
+            panel.set_ylabel(ylabel)
         if zoom_range is not None:
             _zoom(ax, series, zoom_range)
-        ax.set_xlabel(xlabel)
-        if zoom_range is None:
-            ax.set_ylabel(ylabel)
-        else:
-            fig.supylabel(ylabel)
+        bottom = ax
+        if residual_ax is not None:
+            residual_ax.axhline(0.0, color='0.5', linewidth=0.8)
+            _plot_lines(residual_ax, residual)
+            residual_ax.set_ylabel(residual_ylabel)
+            bottom = residual_ax
+        bottom.set_xlabel(xlabel)
         if title is not None:
             axes[0].set_title(title)
-        if len(series) > 1 or ensemble:
-            if legend_outside:
-                ax.legend(loc='center left', bbox_to_anchor=(1.02, 0.5))
-            else:
-                ax.legend(loc='best')
+        _add_legend(ax, residual_ax, legend_outside, bool(ensemble))
+        if residual_ax is not None:
+            axes.append(residual_ax)
         for panel in axes:
             panel.grid(True, alpha=0.3)
             # values such as a volume of 36625 km3 read in full, not as an
@@ -173,6 +168,60 @@ def plot_time_series(
             ax.set_ylim(ylim)
         fig.savefig(out_filename, bbox_inches='tight')
     return zoom_range is not None
+
+
+def _make_axes(figsize, zoomed, has_residual):
+    """
+    The figure, its panels of lines, the full-scale one first if zoomed,
+    and the residual's panel or None, taller for each extra panel
+    """
+    ratios = [1, 2] if zoomed else [2]
+    if has_residual:
+        ratios.append(1)
+    width, height = figsize
+    fig = Figure(figsize=(width, height * sum(ratios) / 2))
+    if len(ratios) == 1:
+        return fig, [fig.add_subplot(111)], None
+    axes = list(
+        fig.subplots(
+            len(ratios),
+            1,
+            sharex=True,
+            gridspec_kw=dict(height_ratios=ratios),
+        )
+    )
+    residual_ax = axes.pop() if has_residual else None
+    return fig, axes, residual_ax
+
+
+def _plot_ensemble(ax, ensemble, ensemble_label):
+    """Draw an ensemble's range and its members"""
+    time, lower, upper = _ensemble_range(ensemble)
+    ax.fill_between(time, lower, upper, color='0.85', label=ensemble_label)
+    for member in ensemble:
+        ax.plot(
+            member.time,
+            member.values,
+            color=member.color or '0.6',
+            linestyle=member.linestyle,
+            linewidth=member.linewidth or 0.5,
+        )
+
+
+def _add_legend(ax, residual_ax, legend_outside, has_ensemble):
+    """A legend for the lines of every panel, beside the main one"""
+    handles, labels = ax.get_legend_handles_labels()
+    if residual_ax is not None:
+        more_handles, more_labels = residual_ax.get_legend_handles_labels()
+        handles, labels = handles + more_handles, labels + more_labels
+    if len(handles) < 2 and not has_ensemble:
+        return
+    if legend_outside:
+        ax.legend(
+            handles, labels, loc='center left', bbox_to_anchor=(1.02, 0.5)
+        )
+    else:
+        ax.legend(handles, labels, loc='best')
 
 
 #: The percent of the values furthest out in each direction that a zoomed
