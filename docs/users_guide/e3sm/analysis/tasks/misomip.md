@@ -302,7 +302,9 @@ checks as tables:
 - Dry columns: at the start of each year and the end of the last, the
   columns with every layer at the minimum thickness of wetting and drying,
   and each one's deficit: the column its land-ice pressure calls for, at
-  the namelist's `config_land_ice_rho_ocean`, less its actual column.
+  the namelist's `config_land_ice_rho_ocean` (or, in an ocean without
+  that option, the constant `ice_shelf_seawater_density_reference`), less
+  its actual column.
 
 ## Coupled experiments
 

@@ -138,6 +138,20 @@ wetting and drying from the run's namelist, and the restoring salinity
 from the run's `interior_restoring` stream where the namelist turns
 interior restoring on.
 
+An ocean built from code without `config_density0` and
+`config_land_ice_rho_ocean` takes them from the Physical Constants
+Dictionary as `seawater_density_reference` and
+`ice_shelf_seawater_density_reference`.  For an E3SM run, the diagnostics
+find each from the jobs in the months analyzed with
+{py:func}`polaris.e3sm.analysis.builds.job_namelist_value`: the option in
+the namelist saved for a job, or, where that has no such option, the
+constant in `share/pcd.yaml` at the commit of the job's build, which the
+case's `CaseStatus` and the build directory's `GIT_LOG.<start time>`
+give.  A job without a saved namelist is taken to have run with the
+case's current namelist.  Every job must agree, and a value that can't
+be found is an error.  A standalone run's namelist must have both
+options.
+
 With `write_protocol_fields = True`, each run also gets a
 {py:class}`polaris.tasks.e3sm.analysis.misomip.protocol.ProtocolMapStep`,
 which writes SCRIP files of the run's mesh and the protocol's grid in

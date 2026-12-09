@@ -358,8 +358,9 @@ def compute_open_ocean_ssh_diagnostics(
         The x coordinate (m) from which the restoring region extends
 
     ref_density : float
-        The reference density (kg m-3) of the hydrostatic balance, the
-        namelist option ``config_density0``
+        The reference density (kg m-3) of the hydrostatic balance: the
+        namelist option ``config_density0`` or, in an ocean without it, the
+        constant ``seawater_density_reference``
 
     Returns
     -------

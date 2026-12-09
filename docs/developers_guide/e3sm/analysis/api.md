@@ -182,6 +182,22 @@
    wall_time_at
 ```
 
+### builds
+
+```{eval-rst}
+.. currentmodule:: polaris.e3sm.analysis.builds
+
+.. autosummary::
+   :toctree: generated/
+
+   Build
+   read_case_status
+   job_build_commits
+   pcd_constant_at
+   job_namelist_value
+   fortran_float
+```
+
 ### provenance
 
 ```{eval-rst}
@@ -261,4 +277,5 @@
    StandaloneRun.input_filename
    select_months
    month_range_key
+   namelist_option
 ```

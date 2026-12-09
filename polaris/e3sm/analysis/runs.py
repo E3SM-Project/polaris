@@ -105,7 +105,7 @@ class E3smRun:
             The option's value as written in the namelist
         """
         filename = os.path.join(self.case.run_dir, _E3SM_NAMELISTS[self.model])
-        return _namelist_option(filename, option)
+        return namelist_option(filename, option)
 
 
 class StandaloneRun:
@@ -206,7 +206,7 @@ class StandaloneRun:
         value : str
             The option's value as written in the namelist
         """
-        return _namelist_option(
+        return namelist_option(
             os.path.join(self.work_dir, 'namelist.ocean'), option
         )
 
@@ -274,8 +274,28 @@ def month_range_key(stream_files):
     )
 
 
-def _namelist_option(filename, option):
-    """Find an option in any record of a namelist"""
+def namelist_option(filename, option):
+    """
+    Find an option in any record of a namelist
+
+    Parameters
+    ----------
+    filename : str
+        The namelist
+
+    option : str
+        The option
+
+    Returns
+    -------
+    value : str
+        The option's value as written in the namelist
+
+    Raises
+    ------
+    KeyError
+        If no record has the option
+    """
     for record in ingest(filename).values():
         if option in record:
             return record[option]

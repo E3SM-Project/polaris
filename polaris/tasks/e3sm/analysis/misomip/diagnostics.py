@@ -14,12 +14,13 @@ from mpas_tools.ocean.viz.transect import compute_transect
 
 from polaris import Step
 from polaris.constants import get_constant
+from polaris.e3sm.analysis.builds import fortran_float, job_namelist_value
 from polaris.e3sm.analysis.calendar import (
     days_to_date,
     month_start_days,
     xtime_to_days,
 )
-from polaris.e3sm.analysis.case import resolve_logs
+from polaris.e3sm.analysis.case import E3smCase, resolve_logs
 from polaris.e3sm.analysis.jobs import (
     check_jobs_cover,
     job_reaching,
@@ -125,6 +126,15 @@ STATS_STARTUP_OPTION = 'config_am_globalstats_write_on_startup'
 #: The ocean's namelist in an E3SM run directory, a copy of which, named
 #: with a Slurm job ID as its suffix, is the namelist of that job
 OCEAN_NAMELIST = 'mpaso_in'
+
+#: The ocean's namelist options for its reference density and the density
+#: of seawater for land ice's flotation, each with the constant of the
+#: Physical Constants Dictionary that the ocean uses instead where it has
+#: no such option
+DENSITY_OPTIONS = [
+    ('config_density0', 'seawater_density_reference'),
+    ('config_land_ice_rho_ocean', 'ice_shelf_seawater_density_reference'),
+]
 
 #: The fields of the ocean's state at an instant the snapshots read
 STATE_FIELDS = [
@@ -298,14 +308,21 @@ class RunDiagnostics(Step):
         The floating fraction from the land-ice model above which the ocean
         and land-ice model exchange melt, from the run's namelist
 
-    ref_density : float
+    ref_density : float or None
         The reference density (kg m-3) of the run's hydrostatic balance,
-        from its namelist
+        ``config_density0`` or, where the ocean has no such option, the
+        constant ``seawater_density_reference``; found from the jobs when
+        the step runs, for an E3SM run
 
-    land_ice_ocean_density : float
-        The density (kg m-3) of the seawater the land ice displaces, from
-        the run's namelist, which converts the land-ice pressure to the
-        column it calls for
+    land_ice_ocean_density : float or None
+        The density (kg m-3) of the seawater the land ice displaces, which
+        converts the land-ice pressure to the column it calls for:
+        ``config_land_ice_rho_ocean`` or, where the ocean has no such
+        option, the constant ``ice_shelf_seawater_density_reference``;
+        found from the jobs when the step runs, for an E3SM run
+
+    case_dir : str or None
+        The case directory of an E3SM run
 
     frazil_overstated : str or None
         When the run stopped overstating the ocean's frazil under the ice
@@ -449,7 +466,7 @@ class RunDiagnostics(Step):
         self.freezing_coefficients = None
         try:
             self.freezing_coefficients = [
-                _fortran_float(
+                fortran_float(
                     run.namelist_option(
                         f'config_land_ice_cavity_freezing_temperature_coeff_'
                         f'{key}'
@@ -467,20 +484,22 @@ class RunDiagnostics(Step):
                 target=run.input_filename('tidal_forcing_mask'),
             )
             self.add_output_file(filename=MONTHLY_VOLUME_FILENAME)
-        self.min_thickness = _fortran_float(
+        self.min_thickness = fortran_float(
             run.namelist_option('config_drying_min_cell_height')
         )
-        self.min_floating_fraction = _fortran_float(
+        self.min_floating_fraction = fortran_float(
             run.namelist_option(
                 'config_glc_ice_shelf_coupling_min_floating_fraction'
             )
         )
-        self.ref_density = _fortran_float(
-            run.namelist_option('config_density0')
-        )
-        self.land_ice_ocean_density = _fortran_float(
-            run.namelist_option('config_land_ice_rho_ocean')
-        )
+        # an E3SM run's densities are found from its jobs when the step runs
+        self.ref_density = None
+        self.land_ice_ocean_density = None
+        if configured_run.kind != 'e3sm':
+            self.ref_density, self.land_ice_ocean_density = [
+                _standalone_option(run, option)
+                for option, _ in DENSITY_OPTIONS
+            ]
         self.frazil_overstated = configured_run.frazil_overstated
         self.has_restoring = False
         if _restores_tracers(run):
@@ -506,6 +525,7 @@ class RunDiagnostics(Step):
         self.job_files = None
         self.log_dirs: list = []
         self.case_start = 0.0
+        self.case_dir = None
         if configured_run.kind == 'e3sm':
             self._add_landice_inputs(configured_run, first.year, last.year)
             self._add_job_inputs(run)
@@ -518,6 +538,7 @@ class RunDiagnostics(Step):
         are compressed when it ends."""
         case = run.case
         self.case_start = case.start_days
+        self.case_dir = case.case_dir
         self.log_dirs = case.log_dirs
         self.job_files = dict(
             cpl=case.find_log_names('cpl'),
@@ -658,8 +679,8 @@ class RunDiagnostics(Step):
                 self.add_input_file(filename=filename, target=stream_file.path)
                 self.landice_restart_filenames.append(filename)
         self.densities = (
-            _fortran_float(landice.namelist_option('config_ice_density')),
-            _fortran_float(landice.namelist_option('config_ocean_density')),
+            fortran_float(landice.namelist_option('config_ice_density')),
+            fortran_float(landice.namelist_option('config_ocean_density')),
         )
         self.add_output_file(filename=LANDICE_FILENAME)
 
@@ -696,6 +717,10 @@ class RunDiagnostics(Step):
         source_max_salinity = get_source_max_salinity(
             read_initial_condition(), ds_restoring
         )
+        jobs = []
+        if self.job_files is not None:
+            jobs = read_jobs(self._job_logs('cpl'), self.case_start)
+            self._find_densities(jobs)
         options = dict(
             deep_draft=section.getfloat('deep_draft'),
             restoring_x=section.getfloat('restoring_x'),
@@ -717,9 +742,6 @@ class RunDiagnostics(Step):
             has_monthly_volume=self.has_monthly_volume,
             has_restoring=self.has_restoring,
         )
-        jobs = []
-        if self.job_files is not None:
-            jobs = read_jobs(self._job_logs('cpl'), self.case_start)
         years = self._year_inputs(
             options,
             self._startup_record_days(),
@@ -793,11 +815,9 @@ class RunDiagnostics(Step):
             raise ValueError('Only an E3SM run has logs.')
         return resolve_logs(self.log_dirs, self.job_files[component])
 
-    def _startup_record_days(self):
-        """The times of the records of the daily global statistics that a
-        job wrote wrong or erased at its start, from the jobs' logs"""
-        if self.job_files is None:
-            return []
+    def _analyzed_period(self):
+        """The start and end of the months analyzed, in days since
+        0001-01-01"""
         first = _file_year_month(self.monthly_filenames[0])
         last = _file_year_month(self.monthly_filenames[-1])
         start = month_start_days(*first)
@@ -806,6 +826,47 @@ class RunDiagnostics(Step):
             if last[1] < 12
             else month_start_days(last[0] + 1, 1)
         )
+        return start, end
+
+    def _find_densities(self, jobs):
+        """
+        Find the reference density and the density of seawater for land
+        ice's flotation that the jobs in the months analyzed ran with: each
+        from the namelist saved for a job, or, where it has no such option,
+        from the Physical Constants Dictionary at the commit of the job's
+        build.  A job without a saved namelist is taken to have run with
+        the case's current namelist.
+        """
+        start, end = self._analyzed_period()
+        job_ids = [
+            job.job_id for job in jobs if job.start < end and job.end > start
+        ]
+        assert self.job_files is not None
+        saved = {
+            os.path.basename(filename)[len(OCEAN_NAMELIST) + 1 :]: filename
+            for filename in self.job_files['namelist']
+        }
+        case = E3smCase(self.case_dir)
+        case_namelist = os.path.join(case.run_dir, OCEAN_NAMELIST)
+        self.ref_density, self.land_ice_ocean_density = [
+            job_namelist_value(
+                option, pcd_name, case, job_ids, saved, case_namelist
+            )
+            for option, pcd_name in DENSITY_OPTIONS
+        ]
+        self.logger.info(
+            f'The {len(job_ids)} jobs analyzed ran with a reference density '
+            f'of {self.ref_density:g} kg m-3 and a density of '
+            f"{self.land_ice_ocean_density:g} kg m-3 for land ice's "
+            f'flotation.'
+        )
+
+    def _startup_record_days(self):
+        """The times of the records of the daily global statistics that a
+        job wrote wrong or erased at its start, from the jobs' logs"""
+        if self.job_files is None:
+            return []
+        start, end = self._analyzed_period()
         jobs = read_jobs(self._job_logs('cpl'), self.case_start)
         check_jobs_cover(jobs, start, end)
         modes = read_clobber_modes(self._job_logs('ocn'), DAILY_STREAM)
@@ -3342,6 +3403,18 @@ def _restores_tracers(run):
     return False
 
 
+def _standalone_option(run, option):
+    """A density from a standalone run's namelist, which must have it"""
+    try:
+        return fortran_float(run.namelist_option(option))
+    except KeyError as error:
+        raise ValueError(
+            f'The standalone run in {run.work_dir} has no {option} in its '
+            f'namelist.  Standalone runs on code that takes it from the '
+            f"Physical Constants Dictionary instead aren't supported yet."
+        ) from error
+
+
 def _has_tidal_forcing(run):
     """Whether a run's namelist turns on tidal forcing"""
     try:
@@ -3476,11 +3549,6 @@ def _open_without_time(filename):
     if 'Time' in ds.dims:
         ds = ds.isel(Time=0)
     return ds
-
-
-def _fortran_float(value):
-    """Parse a Fortran real, which may use d for its exponent"""
-    return float(value.lower().replace('d', 'e'))
 
 
 def _geometry(ds, ds_init):
