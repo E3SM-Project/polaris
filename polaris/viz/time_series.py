@@ -56,9 +56,15 @@ def plot_time_series(
     xlim=None,
     ylim=None,
     legend_outside=False,
+    zoom=False,
 ):
     """
     Plot time series as lines, optionally over an ensemble's range
+
+    With ``zoom``, if a few values are far outside the range where the
+    lines spend most of their time, the lines are drawn twice: above, at
+    full scale, and below, zoomed to that range, with a triangle at the
+    edge for each value off its scale.
 
     Parameters
     ----------
@@ -98,10 +104,35 @@ def plot_time_series(
     legend_outside : bool, optional
         Whether to place the legend to the right of the axes, so it hides no
         lines
+
+    zoom : bool, optional
+        Whether to add a panel zoomed to the range of all but the
+        :py:data:`ZOOM_PERCENTILE` percent of the values furthest out in
+        either direction, if any value is off it.  Not with ``ensemble`` or
+        ``ylim``.
+
+    Returns
+    -------
+    zoomed : bool
+        Whether the plot has the zoomed panel
     """
+    zoom_range = None
+    if zoom:
+        if ensemble or ylim is not None:
+            raise ValueError('A zoomed plot has no ensemble or ylim.')
+        zoom_range = _zoom_range(series)
     with mplstyle_context():
-        fig = Figure(figsize=figsize)
-        ax = fig.add_subplot(111)
+        if zoom_range is None:
+            fig = Figure(figsize=figsize)
+            ax = fig.add_subplot(111)
+            axes = [ax]
+        else:
+            width, height = figsize
+            fig = Figure(figsize=(width, 1.75 * height))
+            top, ax = fig.subplots(
+                2, 1, sharex=True, gridspec_kw=dict(height_ratios=[1, 2])
+            )
+            axes = [top, ax]
         if ensemble:
             time, lower, upper = _ensemble_range(ensemble)
             ax.fill_between(
@@ -115,36 +146,100 @@ def plot_time_series(
                     linestyle=member.linestyle,
                     linewidth=member.linewidth or 0.5,
                 )
-        for line in series:
-            kwargs = dict(
-                label=line.label,
-                linestyle=line.linestyle,
-            )
-            if line.color is not None:
-                kwargs['color'] = line.color
-            if line.linewidth is not None:
-                kwargs['linewidth'] = line.linewidth
-            if line.marker is not None:
-                kwargs['marker'] = line.marker
-            ax.plot(line.time, line.values, **kwargs)
+        for panel in axes:
+            _plot_lines(panel, series)
+        if zoom_range is not None:
+            _zoom(ax, series, zoom_range)
         ax.set_xlabel(xlabel)
-        ax.set_ylabel(ylabel)
+        if zoom_range is None:
+            ax.set_ylabel(ylabel)
+        else:
+            fig.supylabel(ylabel)
         if title is not None:
-            ax.set_title(title)
+            axes[0].set_title(title)
         if len(series) > 1 or ensemble:
             if legend_outside:
                 ax.legend(loc='center left', bbox_to_anchor=(1.02, 0.5))
             else:
                 ax.legend(loc='best')
-        ax.grid(True, alpha=0.3)
+        for panel in axes:
+            panel.grid(True, alpha=0.3)
+            # values such as a volume of 36625 km3 read in full, not as an
+            # offset from it
+            panel.ticklabel_format(axis='y', useOffset=False)
         if xlim is not None:
             ax.set_xlim(xlim)
         if ylim is not None:
             ax.set_ylim(ylim)
-        # values such as a volume of 36625 km3 read in full, not as an
-        # offset from it
-        ax.ticklabel_format(axis='y', useOffset=False)
         fig.savefig(out_filename, bbox_inches='tight')
+    return zoom_range is not None
+
+
+#: The percent of the values furthest out in each direction that a zoomed
+#: panel leaves off its scale
+ZOOM_PERCENTILE = 0.5
+
+#: The margin of a zoomed panel, as a fraction of its range
+ZOOM_MARGIN = 0.15
+
+
+def _plot_lines(ax, series):
+    """Draw the lines on one set of axes"""
+    for line in series:
+        kwargs = dict(
+            label=line.label,
+            linestyle=line.linestyle,
+        )
+        if line.color is not None:
+            kwargs['color'] = line.color
+        if line.linewidth is not None:
+            kwargs['linewidth'] = line.linewidth
+        if line.marker is not None:
+            kwargs['marker'] = line.marker
+        ax.plot(line.time, line.values, **kwargs)
+
+
+def _zoom_range(series):
+    """
+    The range of a zoomed panel, from the values of all the lines, or None
+    if every value is within it
+    """
+    values = np.concatenate(
+        [np.asarray(line.values, dtype=float).ravel() for line in series]
+    )
+    values = values[np.isfinite(values)]
+    if len(values) == 0:
+        return None
+    low, high = np.percentile(
+        values, [ZOOM_PERCENTILE, 100.0 - ZOOM_PERCENTILE]
+    )
+    margin = ZOOM_MARGIN * (high - low)
+    low, high = low - margin, high + margin
+    if high <= low or np.all((values >= low) & (values <= high)):
+        return None
+    return low, high
+
+
+def _zoom(ax, series, zoom_range):
+    """
+    Zoom the axes to the range, with a triangle at its edge for each value
+    off it, in its line's color
+    """
+    low, high = zoom_range
+    ax.set_ylim(low, high)
+    for line in series:
+        time = np.asarray(line.time)
+        values = np.asarray(line.values, dtype=float)
+        for off, edge, marker in [
+            (values > high, high, '^'),
+            (values < low, low, 'v'),
+        ]:
+            if not np.any(off):
+                continue
+            kwargs = dict(linestyle='none', marker=marker, clip_on=False)
+            if line.color is not None:
+                kwargs['color'] = line.color
+            ax.plot(time[off], np.full(np.count_nonzero(off), edge), **kwargs)
 
 
 def _ensemble_range(ensemble):

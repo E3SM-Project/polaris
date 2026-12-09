@@ -192,6 +192,7 @@ MONTHLY_MEAN_FIELDS = [
     'normalVelocity',
     'normalLayerThicknessFlux',
     'frazilLayerThicknessTendency',
+    'tidalDirectLayerThicknessTendency',
     'frazilIceFreshwaterFlux',
     'landIceFreshwaterFlux',
     'landIceFreshwaterFluxNotSentToGlc',
@@ -3032,7 +3033,10 @@ def compute_monthly_volume_budget(
     ocean's continuity equation applies, sampled every time step, so the
     budget closes to round-off.  The forced cells' volume changes by their
     melt and frazil, the transport in from the interior and the tidal
-    forcing, which is what is left of their budget.  Frazil is its
+    forcing.  Where the monthly means have
+    ``tidalDirectLayerThicknessTendency``, the volume the forcing adds is
+    kept, measured; in the months without it, it is only what is left of
+    the forced cells' budget.  Frazil is its
     thickness tendency, which includes frazil formed in fully wet columns;
     the interior's is split into the frazil in the restoring strip, the
     cells whose tracers the interior restoring acts on, under land ice, in
@@ -3044,8 +3048,8 @@ def compute_monthly_volume_budget(
     ds_means : xarray.Dataset
         The ocean's monthly means, renamed without their prefix, with
         ``xtime_startMonthly`` and any of ``normalLayerThicknessFlux``,
-        ``landIceFreshwaterFlux``, ``frazilLayerThicknessTendency`` and
-        ``landIceFraction``
+        ``landIceFreshwaterFlux``, ``frazilLayerThicknessTendency``,
+        ``tidalDirectLayerThicknessTendency`` and ``landIceFraction``
 
     snapshot_days : numpy.ndarray
         The times (days since 0001-01-01) of the volumes
@@ -3076,8 +3080,8 @@ def compute_monthly_volume_budget(
     ds_volume : xarray.Dataset
         The terms of each region's budget (m3) over each month: the volume
         change, which needs the volume at both ends of the month, the volume
-        melt and frazil add and the transport out of the interior to the
-        forced cells
+        melt and frazil add, the transport out of the interior to the forced
+        cells and, where the means have it, the volume the tidal forcing adds
     """
     months = [
         tuple(int(part) for part in _start_date(ds_means, t_index).split('-'))
@@ -3211,6 +3215,17 @@ def compute_monthly_volume_budget(
             'cells',
             units='m3',
         )
+
+    if 'tidalDirectLayerThicknessTendency' in ds_means:
+        # NaN in a month without it, as before the run wrote it
+        ds_volume['tidalForcingVolume'] = (
+            'Time',
+            seconds
+            * _tendency_rate(ds_means.tidalDirectLayerThicknessTendency, area),
+        )
+        ds_volume.tidalForcingVolume.attrs = dict(
+            long_name='volume added by the tidal forcing', units='m3'
+        )
     return ds_volume
 
 
@@ -3239,7 +3254,14 @@ def _frazil_rate(ds_means, area):
     open ocean; NaN in a record without the tendency, as before a run wrote
     it
     """
-    tendency = ds_means.frazilLayerThicknessTendency
+    return _tendency_rate(ds_means.frazilLayerThicknessTendency, area)
+
+
+def _tendency_rate(tendency, area):
+    """
+    The volume (m3 s-1) a thickness tendency adds over the cells with area,
+    in each record; NaN in a record without the tendency
+    """
     present = tendency.notnull().any(dim=['nCells', 'nVertLevels']).values
     rate = (
         (_without_fill(tendency) * area)

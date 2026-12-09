@@ -486,3 +486,60 @@ def test_a_job_start_keeps_only_the_state_in_its_record():
     np.testing.assert_array_equal(ds.netFreshwaterInput, [np.nan, 1.0, 1.0])
     assert len(messages) == 1
     assert _leave_out_startup_records(ds_stats, [], []) is ds_stats
+
+
+def test_the_measured_tidal_forcing_is_kept_in_the_months_with_it():
+    ds_means = xr.concat(
+        [_monthly_means(), _monthly_means()], dim='Time', data_vars='all'
+    )
+    ds_means['xtime_startMonthly'] = (
+        'Time',
+        np.array(['0002-01-01_00:30:00', '0002-02-01_00:30:00']),
+    )
+    tendency = np.zeros((2, 4, 2))
+    tendency[1, 2:, :] = TENDENCY
+    tendency[0] = np.nan
+    ds_means['tidalDirectLayerThicknessTendency'] = (
+        ('Time', 'nCells', 'nVertLevels'),
+        tendency,
+    )
+    ds_volume = _monthly_budget(
+        [365.0, 396.0, 424.0], [10.0, 13.0, 14.0], [5.0, 9.0, 8.0], ds_means
+    )
+    expected = 28.0 * 86400.0 * TENDENCY * AREA * 4
+    np.testing.assert_allclose(
+        ds_volume.tidalForcingVolume, [np.nan, expected]
+    )
+
+
+def test_a_month_without_the_tidal_tendency_has_no_measured_term():
+    ds_volume = _monthly_budget([365.0, 396.0], [10.0, 13.0], [5.0, 9.0])
+    assert 'tidalForcingVolume' not in ds_volume
+
+
+def test_the_measured_tidal_line_continues_the_inferred_one():
+    from polaris.tasks.e3sm.analysis.misomip.conservation import (
+        Term,
+        _summed_series,
+    )
+
+    measured = np.array([False, False, True, True])
+    inferred_part = np.array([1.0, 1.0, 0.0, 0.0])
+    measured_part = np.array([0.0, 0.0, 2.0, 2.0])
+    time = np.arange(4.0)
+    valid = np.ones(4, dtype=bool)
+    inferred = _summed_series(
+        time,
+        valid,
+        Term('i', inferred_part, shown=~measured, summed_with=measured_part),
+    )
+    joined = _summed_series(
+        time,
+        valid,
+        Term('m', measured_part, shown=measured, summed_with=inferred_part),
+    )
+    scale = 1.0e-9
+    np.testing.assert_allclose(
+        inferred.values / scale, [1.0, 2.0, np.nan, np.nan]
+    )
+    np.testing.assert_allclose(joined.values / scale, [np.nan, 2.0, 4.0, 6.0])

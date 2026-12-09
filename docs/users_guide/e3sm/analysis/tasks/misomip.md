@@ -51,12 +51,13 @@ polaris setup -t e3sm/analysis/misomip-o4km-li1km/misomip/ocean0 \
 Some runs' ocean overstated its frazil under the ice: it kept reporting
 frazil in columns that had stopped forming it.  For such a run, give
 `never` if it always did, or the date it stopped, and the gallery's captions
-of the products showing that frazil say so:
+of the products showing that frazil say so.  A run that never overstated
+it needs no option.
 
 ```cfg
 [misomip_analysis_misomip-o2km-li1km]
-ocean3_e3sm_frazil_fix = 0090-01-01
-iceocean1r_e3sm_frazil_fix = never
+ocean4_e3sm_frazil_fix = 0090-01-01
+iceocean1ra_e3sm_frazil_fix = 0106-01-01
 ```
 
 With a date, a product is captioned only if the years analyzed start
@@ -216,7 +217,10 @@ adds comes from them and is exact.  Forcing that sets the thickness
 directly (`'direct'`) leaves that tendency at zero, and no daily mean gives
 it.  The volume change less melt and frazil is then the tidal forcing's
 term, labelled as inferred, so the daily budget checks nothing, and it is
-summed from the start only for a run without the monthly budget below.  That nothing else adds
+summed from the start only for a run without the monthly budget below.  On
+a few days, as when MALI calves, the volume changes far more than on the
+others; the daily plot then adds a lower panel zoomed in on most of the
+days, with triangles at its edges for the days off its scale.  That nothing else adds
 volume is shown by the cells outside the forced ones: where the run writes monthly snapshots of layer
 thickness (`layerThicknessSnapshot`) and the monthly mean of
 `normalLayerThicknessFlux`, the step also plots their budget each month,
@@ -229,9 +233,12 @@ is the first month of a run from its initial condition, which in the 2 km
 Ocean1 and IceOcean1r runs misses by about a fifth of that month's melt;
 the log gives the largest rest.  A third plot, the ocean's volume budget
 summed from the start, sums the whole ocean's budget each month: melt and
-frazil, all from the monthly means, the tidal forcing, inferred as what is left of the forced cells'
-budget after their frazil and the transport in, and the rest, which is
-the interior's round-off.  Frazil is split into four regions, each cell in
+frazil, all from the monthly means, the tidal forcing and the rest.  The
+tidal forcing is measured, from the monthly mean of
+`tidalDirectLayerThicknessTendency`, in the months that have it, and the
+rest then also checks the forced cells' budget.  In the other months, it is
+inferred as what is left of the forced cells' budget after their frazil
+and the transport in, and the rest is the interior's round-off.  Frazil is split into four regions, each cell in
 one: the tidally forced cells, the rest of the restoring strip (where the
 interior restoring of temperature or salinity acts at any level), under
 land ice and the fully wet interior.  Where the restoring target is at

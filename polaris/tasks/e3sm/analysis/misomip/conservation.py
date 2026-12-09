@@ -113,12 +113,23 @@ class Term(NamedTuple):
 
     color : str, optional
         The line's color, from the style's cycle by default
+
+    shown : numpy.ndarray, optional
+        Where the term applies and its line is drawn, everywhere by default;
+        elsewhere its values are zero, so that it adds nothing
+
+    summed_with : numpy.ndarray, optional
+        The values of another term, measured or inferred, that this one
+        continues where it does not apply, so that summed from the start
+        the two are one line, joined where one gives way to the other
     """
 
     label: str
     values: np.ndarray
     linestyle: str = '-'
     color: Optional[str] = None
+    shown: Optional[np.ndarray] = None
+    summed_with: Optional[np.ndarray] = None
 
 
 #: The days in each month of the 365-day calendar
@@ -404,8 +415,9 @@ class OceanVolumeBudget(ProductStep):
     follows the change in the land-ice load.  The cells outside the forced
     ones change by their melt and frazil and by the transport out to the
     forced cells, a budget that closes to round-off, and the forced cells by
-    their frazil, that transport and the tidal forcing, which is inferred as
-    what is left of their budget.
+    their frazil, that transport and the tidal forcing.  Each month, the
+    tidal forcing is measured where the monthly means have it, and otherwise
+    inferred as what is left of the forced cells' budget.
     """
 
     def __init__(self, component, subdir, diagnostics, kind):
@@ -519,21 +531,18 @@ class OceanVolumeBudget(ProductStep):
             'frazilVolume',
             'tidalForcingInflow',
         ]
-        # each day, the tidal forcing is only the rest of the budget, so it
-        # checks nothing, and a step in the land-ice load, as where the
-        # geometry is prescribed each month, drains in a day and hides the
-        # small terms: the budget is not plotted each day, and the monthly
-        # budget, which closes, is the one summed from the start
-        if not monthly_total:
-            self._plot_terms(
-                time,
-                terms,
-                'volume_budget',
-                'Ocean volume budget',
-                ds,
-                names,
-                daily=False,
-            )
+        # a few days, as when the ice shelf calves, add far more volume
+        # than the others, so the daily plot zooms in on the rest; the
+        # monthly budget, which closes, is the one summed from the start
+        self._plot_terms(
+            time,
+            terms,
+            'volume_budget',
+            'Ocean volume budget',
+            ds,
+            names,
+            total=not monthly_total,
+        )
 
         if 'landIceLoadChange' in ds:
             label = (
@@ -629,9 +638,9 @@ class OceanVolumeBudget(ProductStep):
     def _plot_by_region(self, ds):
         """
         Plot the monthly budget of the whole ocean, with frazil by region,
-        the tidal forcing inferred as what is left of the forced cells'
-        budget and the rest, summed from the start, and return whether it
-        is plotted
+        the tidal forcing, measured in the months whose means have it and
+        otherwise inferred as what is left of the forced cells' budget, and
+        the rest, summed from the start, and return whether it is plotted
         """
         needed = [
             'interiorVolumeChange',
@@ -677,14 +686,36 @@ class OceanVolumeBudget(ProductStep):
                 terms.append(Term(label, ds[name].values, color=color))
                 if name not in names:
                     names.append(name)
-        terms.append(
-            Term(
-                "tidal forcing, inferred (the forced cells' residual)",
-                tidal,
-                '--',
-                TERM_COLORS['tidal'],
+        measured = np.zeros(len(tidal), dtype=bool)
+        measured_part = np.zeros(len(tidal))
+        if 'tidalForcingVolume' in ds:
+            measured_volume = ds.tidalForcingVolume.values
+            measured = np.isfinite(measured_volume)
+            measured_part = np.where(measured, measured_volume, 0.0)
+        inferred_part = np.where(measured, 0.0, tidal)
+        if np.any(measured):
+            # the rest then checks the forced cells' budget too
+            terms.append(
+                Term(
+                    'tidal forcing, measured',
+                    measured_part,
+                    color=TERM_COLORS['tidal'],
+                    shown=measured,
+                    summed_with=inferred_part,
+                )
             )
-        )
+            names.append('tidalForcingVolume')
+        if not np.all(measured):
+            terms.append(
+                Term(
+                    "tidal forcing, inferred (the forced cells' residual)",
+                    inferred_part,
+                    '--',
+                    TERM_COLORS['tidal'],
+                    shown=~measured,
+                    summed_with=measured_part,
+                )
+            )
         rest = change - sum(term.values for term in terms[1:])
         terms.append(_rest_term('the rest', rest))
         valid = _all_finite(terms)
@@ -716,10 +747,7 @@ class OceanVolumeBudget(ProductStep):
         """Plot monthly terms summed from the start over the valid months"""
         time = days_to_model_year(ds.monthEnd.values)
         title = _with_left_out(title, valid, 'months')
-        total = [
-            _series(time[valid], np.cumsum(term.values[valid]), term)
-            for term in terms
-        ]
+        total = [_summed_series(time, valid, term) for term in terms]
         self._plot(
             total,
             stem,
@@ -896,19 +924,17 @@ class OceanVolumeBudget(ProductStep):
         valid = _all_finite(terms)
         if daily:
             self._plot(
-                [_series(time, term.values, term) for term in terms],
+                [_rate_series(time, term) for term in terms],
                 f'{stem}_daily',
                 f'{title}, daily',
                 'volume (km$^3$ day$^{-1}$)',
                 ds,
                 names,
+                zoom=True,
             )
         if not total:
             return
-        summed = [
-            _series(time[valid], np.cumsum(term.values[valid]), term)
-            for term in terms
-        ]
+        summed = [_summed_series(time, valid, term) for term in terms]
         self._plot(
             summed,
             f'{stem}_total',
@@ -928,26 +954,37 @@ class OceanVolumeBudget(ProductStep):
         names,
         bounds=('dayStart', 'dayEnd'),
         xlabel=MODEL_YEAR_LABEL,
+        zoom=False,
     ):
-        """Plot series and write the terms they come from"""
+        """
+        Plot series and write the terms they come from, with a panel
+        zoomed in on most of the values if asked and a few are far out
+        """
         plot = f'{stem}.png'
         data = f'{stem}.nc'
-        plot_time_series(
+        zoomed = plot_time_series(
             lines,
             plot,
             ylabel=ylabel,
             xlabel=xlabel,
             title=title,
             legend_outside=True,
+            zoom=zoom,
         )
         names = list(bounds) + [name for name in names if name in ds]
         write_netcdf(ds[names], data)
+        caption = title
+        if zoomed:
+            caption = (
+                f'{title}. The lower panel zooms in on most of the days; '
+                f'triangles at its edges mark the days off its scale.'
+            )
         self.add_product(
             plot=plot,
             data=data,
             group='conservation',
             gallery='ocean_volume',
-            title=title,
+            title=caption,
         )
 
 
@@ -960,6 +997,33 @@ def _rest_term(label, values):
     """The rest of a budget, dotted and in black, drawn last so that it is
     on top of the terms near zero"""
     return Term(label, values, ':', 'black')
+
+
+def _rate_series(time, term):
+    """A term's line each day or month, drawn only where it applies"""
+    values = term.values
+    if term.shown is not None:
+        values = np.where(term.shown, values, np.nan)
+    return _series(time, values, term)
+
+
+def _summed_series(time, valid, term):
+    """
+    A term's line summed from the start over the valid days or months,
+    with the term it continues, drawn only where it applies and joined to
+    the line before it
+    """
+    values = term.values[valid]
+    if term.summed_with is not None:
+        values = values + term.summed_with[valid]
+    total = np.cumsum(values)
+    if term.shown is not None:
+        shown = term.shown[valid].copy()
+        if term.summed_with is not None:
+            # from the last point of the other term's line
+            shown[:-1] |= shown[1:] & ~shown[:-1]
+        total = np.where(shown, total, np.nan)
+    return _series(time[valid], total, term)
 
 
 def _series(time, values, term):
