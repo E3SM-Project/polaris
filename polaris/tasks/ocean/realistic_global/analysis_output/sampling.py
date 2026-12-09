@@ -6,6 +6,7 @@ from polaris.config import PolarisConfigParser
 from polaris.mpas.time import get_time_interval_string
 from polaris.tasks.ocean.realistic_global.analysis_output.sampling_analysis import (  # noqa: E501
     SamplingAnalysis,
+    get_history_fields,
 )
 from polaris.tasks.ocean.realistic_global.analysis_output.start_time import (
     check_start_time,
@@ -259,11 +260,13 @@ class SampledForward(Forward):
             sampling_interval = 'dt'
         else:
             sampling_interval = f'{self.sampling_steps}steps'
+        fields = config.getlist('analysis_output_sampling', 'fields')
         self.add_yaml_file(
             PACKAGE,
             'sampling_analysis.yaml',
             template_replacements=dict(
-                fields=config.getlist('analysis_output_sampling', 'fields'),
+                fields=fields,
+                history_fields=get_history_fields(fields),
                 period=REDUCTION_PERIOD,
                 sampling_interval=sampling_interval,
                 file_freq_days=PERIOD_DAYS,

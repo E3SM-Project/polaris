@@ -9,10 +9,12 @@ from polaris.tasks.ocean.realistic_global.analysis_output.sampling import (
 )
 from polaris.tasks.ocean.realistic_global.analysis_output.sampling_analysis import (  # noqa: E501
     fit_order,
+    get_history_fields,
     get_sample_times,
     relative_l2_error,
     relative_max_difference,
     select_period,
+    weighted_mean,
 )
 from polaris.tasks.ocean.realistic_global.forward import ForwardStage
 from polaris.yaml import PolarisYaml
@@ -103,11 +105,12 @@ def test_sampled_runs_use_rk4_and_their_sampling_interval(
         model='Omega',
         streams_section='IOStreams',
     )
-    fields = ['Temperature', 'Salinity', 'NormalVelocity', 'PseudoThickness']
+    fields = step.config.getlist('analysis_output_sampling', 'fields')
     means = yaml.configs['Analysis']['MonthlyAverages']
     assert means['Fields'] == fields
     assert means['SamplingInterval'] == sampling_interval
-    assert yaml.streams['History']['Contents'] == fields
+    # the snapshot check reads each averaged field and the weight of its mean
+    assert yaml.streams['History']['Contents'] == get_history_fields(fields)
 
 
 def test_every_sampling_interval_divides_the_period():
@@ -179,3 +182,25 @@ def test_relative_max_difference_skips_inactive_layers():
     reference = np.array([2.0, -4.0, np.nan])
     values = np.array([2.0, -4.0 + 4.0e-12, 7.0])
     assert relative_max_difference(values, reference) == pytest.approx(1e-12)
+
+
+def test_get_history_fields_adds_each_weight_once():
+    fields = ['Temperature', 'Salinity', 'NormalVelocity', 'Pressure']
+    assert get_history_fields(fields) == fields + [
+        'PseudoThickness',
+        'FluxPseudoThickEdge',
+    ]
+    assert get_history_fields(['PseudoThickness', 'Temperature']) == [
+        'PseudoThickness',
+        'Temperature',
+    ]
+
+
+def test_weighted_mean_weights_each_sample():
+    values = np.array([[1.0, 2.0], [3.0, 4.0]])
+    weights = np.array([[1.0, 0.0], [3.0, 0.0]])
+    mean = weighted_mean(values, weights)
+    assert mean[0] == pytest.approx(2.5)
+    # a layer with no weight, inactive in Omega, has no mean
+    assert np.isnan(mean[1])
+    assert list(weighted_mean(values, None)) == [2.0, 3.0]

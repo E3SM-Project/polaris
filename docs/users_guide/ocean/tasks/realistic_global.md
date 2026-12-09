@@ -1513,7 +1513,10 @@ The task contains six steps:
    interval reaches about half an hour, so it is plotted but not checked.
    Then the history snapshots of `sampled_16_steps` are checked to be at the
    times it samples at, every 16 time steps, and its means are compared with
-   the means of the snapshots in each period.
+   the means of the snapshots in each period.  Omega weights the means of
+   temperature and salinity by pseudo-thickness and those of normal velocity
+   by `FluxPseudoThickEdge`, so the snapshot means are weighted the same way,
+   and `FluxPseudoThickEdge` is written to the history too.
 
 ### mesh, vertical grid, initial conditions and forcing
 
@@ -1537,8 +1540,9 @@ own options are:
 [analysis_output_sampling]
 
 # The fields to average, by their Omega names.  The run with the coarsest
-# sampling also writes each of them to its history at every sample, so each
-# must be a field that the History stream can write.
+# sampling also writes each of them, and any field that weights its mean, to
+# its history at every sample, so each must be a field that the History
+# stream can write.
 fields = Temperature, Salinity, NormalVelocity, PseudoThickness
 
 # The fields whose order of convergence is checked.  The error of the mean
@@ -1555,7 +1559,8 @@ order_max = 1.2
 
 # The largest relative difference allowed between the time means of the run
 # with the coarsest sampling and the means of the history snapshots it wrote
-# at its samples.  The two sum the same values in a different order.
+# at its samples, weighted as Omega weights them.  The two sum the same
+# values in a different order.
 exact_rtol = 1.0e-12
 ```
 

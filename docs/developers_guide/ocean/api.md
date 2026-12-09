@@ -799,10 +799,12 @@
 
    sampling.get_sampling_mean_filenames
    sampling_analysis.fit_order
+   sampling_analysis.get_history_fields
    sampling_analysis.get_sample_times
    sampling_analysis.relative_l2_error
    sampling_analysis.relative_max_difference
    sampling_analysis.select_period
+   sampling_analysis.weighted_mean
    start_time.check_start_time
 ```
 

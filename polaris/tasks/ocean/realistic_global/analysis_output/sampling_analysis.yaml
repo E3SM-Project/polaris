@@ -1,8 +1,8 @@
 # Analysis output for the forward steps of the analysis_output
 # sampling_convergence task, added over the forward step's yaml.  Only
 # MonthlyAverages averages, at the step's sampling interval, and the history
-# holds only the averaged fields, so that the run that writes a snapshot at
-# every sample stays small.
+# holds only the averaged fields and the fields that weight their means, so
+# that the run that writes a snapshot at every sample stays small.
 Omega:
   Analysis:
     MonthlyAverages:
@@ -18,6 +18,6 @@ Omega:
   IOStreams:
     History:
       Contents:
-{%- for field in fields %}
+{%- for field in history_fields %}
       - {{ field }}
 {%- endfor %}

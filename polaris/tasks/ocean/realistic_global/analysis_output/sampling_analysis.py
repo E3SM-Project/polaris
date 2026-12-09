@@ -1,4 +1,4 @@
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 import numpy as np
 import pandas as pd
@@ -19,6 +19,18 @@ _FIELD_STYLES = [
     ('#eda100', 'D'),
 ]
 
+#: The field that weights the time mean of each field Omega weights by mass:
+#: layer fields at cells by their pseudo-thickness, and normal velocities by
+#: the pseudo-thickness that carries their flux, so that, for example, the
+#: mean temperature times the mean pseudo-thickness is the mean heat content.
+#: Omega takes plain means of the fields not listed here.
+TIME_MEAN_WEIGHTS = {
+    'Temperature': 'PseudoThickness',
+    'Salinity': 'PseudoThickness',
+    'NormalVelocity': 'FluxPseudoThickEdge',
+    'NormalTransportVelocity': 'FluxPseudoThickEdge',
+}
+
 
 class SamplingAnalysis(OceanIOStep):
     """
@@ -31,8 +43,8 @@ class SamplingAnalysis(OceanIOStep):
     from the every-step reference at first order in ``(n - 1) dt``.  The
     order of convergence is fit against that.  The time means of the run
     with the coarsest sampling are then checked against the means of the
-    history snapshots that run wrote at its samples, which pins down the
-    sample times and their number.
+    history snapshots that run wrote at its samples, weighted as Omega
+    weights them, which pins down the sample times and their number.
 
     Attributes
     ----------
@@ -250,8 +262,12 @@ class SamplingAnalysis(OceanIOStep):
                 ) as ds_means:
                     for field in fields:
                         means = ds_means[f'{field}{variable_suffix}'].values
-                        snapshot_mean = np.mean(
-                            ds[field].values[in_period], axis=0
+                        weight = TIME_MEAN_WEIGHTS.get(field)
+                        snapshot_mean = weighted_mean(
+                            ds[field].values[in_period],
+                            None
+                            if weight is None
+                            else ds[weight].values[in_period],
                         )
                         # Omega's means mark the inactive layers
                         difference = relative_max_difference(
@@ -319,6 +335,55 @@ class SamplingAnalysis(OceanIOStep):
                 bbox_inches='tight',
                 pad_inches=0.1,
             )
+
+
+def get_history_fields(fields: List[str]) -> List[str]:
+    """
+    The fields the run with the coarsest sampling writes to its history: the
+    averaged fields and the fields that weight their time means
+
+    Parameters
+    ----------
+    fields : list of str
+        The averaged fields
+
+    Returns
+    -------
+    history_fields : list of str
+        The averaged fields, then each weight that is not one of them
+    """
+    history_fields = list(fields)
+    for field in fields:
+        weight = TIME_MEAN_WEIGHTS.get(field)
+        if weight is not None and weight not in history_fields:
+            history_fields.append(weight)
+    return history_fields
+
+
+def weighted_mean(
+    values: np.ndarray, weights: Optional[np.ndarray]
+) -> np.ndarray:
+    """
+    The mean over the first axis, weighted by ``weights`` if given
+
+    Parameters
+    ----------
+    values : numpy.ndarray
+        The values, with time first
+
+    weights : numpy.ndarray, optional
+        The weight of each value, or ``None`` for a plain mean
+
+    Returns
+    -------
+    mean : numpy.ndarray
+        The mean over time, NaN where the weights sum to zero
+    """
+    if weights is None:
+        return np.mean(values, axis=0)
+    # inactive layers have no weight, so their means are NaN, as Omega's are
+    with np.errstate(invalid='ignore', divide='ignore'):
+        return np.sum(weights * values, axis=0) / np.sum(weights, axis=0)
 
 
 def relative_l2_error(values: np.ndarray, reference: np.ndarray) -> float:

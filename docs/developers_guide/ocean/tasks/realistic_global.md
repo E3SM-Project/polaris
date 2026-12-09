@@ -356,7 +356,8 @@ task layers the forward package's `rk4.cfg` and its own
 {py:class}`~polaris.tasks.ocean.realistic_global.analysis_output.SampledForward`
 step adds `sampling_analysis.yaml`, which turns on `MonthlyAverages` for the
 configured fields with a `SamplingInterval` of `<n>steps` (`dt`, every step,
-for the reference) and limits the `History` stream to the same fields.  The
+for the reference) and limits the `History` stream to the same fields and
+the fields that weight their means, from `get_history_fields()`.  The
 step with the coarsest sampling sets its history interval to its sampling
 interval,
 using {py:meth}`~polaris.tasks.ocean.realistic_global.forward.stage.ForwardStage.time_step_seconds`;
@@ -367,7 +368,9 @@ fits the order of convergence with `fit_order()` against `(n - 1) dt`, the
 difference between each sampling interval and the reference's, and plots the
 errors.  It then selects the snapshots in each period with `select_period()`,
 which includes the end of the period and excludes its start as Omega's
-reductions do, and compares their mean with the time mean.
+reductions do, and compares their mean with the time mean.  The snapshot
+mean of each field in `TIME_MEAN_WEIGHTS` is weighted by the field Omega
+weights its time mean by, with `weighted_mean()`.
 
 (dev-ocean-realistic-global-restart)=
 
