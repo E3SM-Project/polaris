@@ -211,7 +211,11 @@ inferred from the others.  Below each budget, on its own scale, is its
 residual: the volume change less the sum of the other terms, summed in the
 same way.  A residual far from zero means the budget doesn't close, and
 the caption gives the largest monthly residual beside the largest term in
-that month.  A budget that lacks a term isn't plotted.
+that month.  A budget that lacks a term isn't plotted.  The ocean's time
+means leave out the first time step of each job, as their counters show,
+so each term covers the time from its record's start to its end.  The
+terms of a job's first month therefore don't include that step's change,
+and the residual isn't expected to be zero there.
 
 The first plot is the budget of the cells outside the tidally forced ones.
 Their volume changes by their melt under the ice shelf, by their frazil in

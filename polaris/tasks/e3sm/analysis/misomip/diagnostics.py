@@ -1490,6 +1490,7 @@ def _daily_volume(
     statistics and daily means, with the volumes of the snapshots where the
     statistics have none
     """
+    _check_record_seconds(ds_means, 'Daily', messages)
     missing = [
         name
         for name in ['landIceFreshwaterFlux', 'landIcePressure']
@@ -1592,6 +1593,7 @@ def _monthly_volume(
     monthly means
     """
     interior, days, volumes = snapshot_volumes
+    _check_record_seconds(ds, 'Monthly', messages)
     if land_ice_mask is None and 'frazilLayerThicknessTendency' in ds:
         messages.append(
             'No restart at the start of the year or initial condition has '
@@ -1623,6 +1625,50 @@ def _monthly_volume(
         restoring,
         land_ice_mask,
     )
+
+
+def _record_seconds(ds_means, period):
+    """
+    The seconds each record of time means covers, from its start to its
+    end: at the start of a job, the means leave out its first time step
+    """
+    start = xtime_to_days(ds_means[f'xtime_start{period}'].values)
+    end = xtime_to_days(ds_means[f'xtime_end{period}'].values)
+    return np.round(86400.0 * (end - start))
+
+
+def _check_record_seconds(ds_means, period, messages):
+    """
+    Note the records of time means that start after their day or month
+    does, as at the start of a job, and any whose time does not match its
+    count of time steps
+    """
+    seconds = _record_seconds(ds_means, period)
+    starts = [
+        value.decode() if isinstance(value, bytes) else str(value)
+        for value in np.atleast_1d(ds_means[f'xtime_start{period}'].values)
+    ]
+    late = [
+        start.strip()[:10]
+        for start in starts
+        if not start.strip().endswith('00:00:00')
+    ]
+    if late:
+        messages.append(
+            f'The {period.lower()} means of {", ".join(late)} start after '
+            f'midnight, leaving out the first time step of a job, so those '
+            f'records cover less time.'
+        )
+    counter = f'time{period}_counter'
+    if counter not in ds_means:
+        return
+    steps = seconds / ds_means[counter].values
+    if not np.allclose(steps, steps[0]):
+        values = ', '.join(f'{step:g}' for step in np.unique(steps))
+        messages.append(
+            f"The {period.lower()} means' time over their count of time "
+            f'steps varies: {values} s.'
+        )
 
 
 def _restoring_cells(filename):
@@ -2889,10 +2935,10 @@ def compute_daily_volume_budget(
     _, unique = np.unique(day_end, return_index=True)
     ds_means = ds_means.isel(Time=unique)
     day_end = day_end[unique]
-    # the start is the first sample, which the compute interval puts after
-    # the start of the day
+    # the day starts at midnight, though on the first day of a job the
+    # means start a time step later
     day_start = np.floor(xtime_to_days(ds_means.xtime_startDaily.values))
-    seconds = 86400.0 * (day_end - day_start)
+    seconds = _record_seconds(ds_means, 'Daily')
 
     # the statistics are instantaneous, so a day's change needs them at
     # both of its ends; a segment writes none at its start, where the
@@ -3116,7 +3162,9 @@ def compute_monthly_volume_budget(
     month_end = np.array(
         [month_start_days(year, month + 1) for year, month in months]
     )
-    seconds = 86400.0 * (month_end - month_start)
+    # the time each record's means cover, a time step short of the month
+    # in the first month of a job
+    seconds = _record_seconds(ds_means, 'Monthly')
 
     snapshot_seconds = np.round(86400.0 * snapshot_days)
 

@@ -59,7 +59,7 @@ def _stats(times, volumes):
     return ds
 
 
-STARTS = ['0001-01-01_00:30:00', '0001-01-02_00:30:00']
+STARTS = ['0001-01-01_00:00:00', '0001-01-02_00:00:00']
 ENDS = ['0001-01-02_00:00:00', '0001-01-03_00:00:00']
 
 
@@ -170,7 +170,7 @@ def test_without_tidal_forcing_there_is_no_tidal_term():
 
 
 def test_the_load_changes_only_between_days_that_follow_each_other():
-    starts = STARTS + ['0001-01-05_00:30:00']
+    starts = STARTS + ['0001-01-05_00:00:00']
     ends = ENDS + ['0001-01-06_00:00:00']
     pressure = [1.0e5, 3.0e5, 4.0e5]
     ds = compute_daily_volume_budget(
@@ -292,7 +292,8 @@ def _monthly_means():
     in an invalid layer, a land-ice fraction over the second cell, which is
     not in the land-ice mask, and a thickness flux on every edge"""
     ds = xr.Dataset()
-    ds['xtime_startMonthly'] = ('Time', np.array(['0002-01-01_00:30:00']))
+    ds['xtime_startMonthly'] = ('Time', np.array(['0002-01-01_00:00:00']))
+    ds['xtime_endMonthly'] = ('Time', np.array(['0002-02-01_00:00:00']))
     ds['landIceFreshwaterFlux'] = (
         ('Time', 'nCells'),
         np.array([[1.0e-5, 2.0e-5, 4.0e-5, 8.0e-5]]),
@@ -514,7 +515,11 @@ def test_the_measured_tidal_forcing_is_kept_in_the_months_with_it():
     )
     ds_means['xtime_startMonthly'] = (
         'Time',
-        np.array(['0002-01-01_00:30:00', '0002-02-01_00:30:00']),
+        np.array(['0002-01-01_00:00:00', '0002-02-01_00:00:00']),
+    )
+    ds_means['xtime_endMonthly'] = (
+        'Time',
+        np.array(['0002-02-01_00:00:00', '0002-03-01_00:00:00']),
     )
     tendency = np.zeros((2, 4, 2))
     tendency[1, 2:, :] = TENDENCY
@@ -565,3 +570,58 @@ def test_frazil_under_the_ice_follows_the_land_ice_mask():
     flux = _melt_and_frazil_on_day(ds_melt, np.array([1, 0, 1]), 365.0)
 
     np.testing.assert_allclose(flux.values, [11.0, 2.0, 30.0])
+
+
+def test_a_day_that_starts_a_job_leaves_out_its_first_step():
+    """The daily means of a job's first day start a time step late, so its
+    melt covers the rest of the day"""
+    starts = ['0001-01-01_00:01:00', '0001-01-02_00:00:00']
+    ds = compute_daily_volume_budget(
+        _means(starts, ENDS),
+        _stats(ENDS, [0.0, 0.0]),
+        _mesh(),
+        REF_DENSITY,
+    )
+    rate = AREA * 1.0e-5 / REF_DENSITY
+    np.testing.assert_allclose(ds.meltVolume, [86340.0 * rate, 86400.0 * rate])
+    np.testing.assert_allclose(ds.dayStart, [0.0, 1.0])
+
+
+def test_a_month_that_starts_a_job_leaves_out_its_first_step():
+    """The monthly means of a job's first month start a time step late,
+    so its terms cover the rest of the month"""
+    ds_means = _monthly_means()
+    ds_means['xtime_startMonthly'] = (
+        'Time',
+        np.array(['0002-01-01_00:01:00']),
+    )
+    ds_volume = _monthly_budget(
+        [365.0, 396.0], [10.0, 13.0], [5.0, 9.0], ds_means
+    )
+    assert ds_volume.interiorMeltVolume.values[0] == pytest.approx(
+        (JANUARY - 60.0) * (1.0e-5 + 2.0e-5) * AREA / REF_DENSITY
+    )
+    assert ds_volume.monthStart.values[0] == pytest.approx(365.0)
+
+
+def test_records_that_start_late_are_noted():
+    from polaris.tasks.e3sm.analysis.misomip.diagnostics import (
+        _check_record_seconds,
+    )
+
+    ds_means = xr.Dataset()
+    ds_means['xtime_startMonthly'] = (
+        'Time',
+        np.array(['0002-01-01_00:01:00', '0002-02-01_00:00:00'], dtype='S64'),
+    )
+    ds_means['xtime_endMonthly'] = (
+        'Time',
+        np.array(['0002-02-01_00:00:00', '0002-03-01_00:00:00'], dtype='S64'),
+    )
+    ds_means['timeMonthly_counter'] = ('Time', np.array([44639, 40320]))
+    messages: list[str] = []
+
+    _check_record_seconds(ds_means, 'Monthly', messages)
+
+    assert len(messages) == 1
+    assert '0002-01-01 start after midnight' in messages[0]
