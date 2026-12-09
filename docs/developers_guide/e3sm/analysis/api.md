@@ -194,6 +194,8 @@
    NamelistValue
    read_case_status
    job_build_commits
+   keepexe_clone_source
+   option_in_registry
    pcd_constant_at
    job_namelist_value
    describe_namelist_value

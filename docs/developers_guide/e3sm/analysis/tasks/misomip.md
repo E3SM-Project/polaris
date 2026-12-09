@@ -144,13 +144,17 @@ Dictionary as `seawater_density_reference` and
 `ice_shelf_seawater_density_reference`.  For an E3SM run, the diagnostics
 find each from the jobs in the months analyzed with
 {py:func}`polaris.e3sm.analysis.builds.job_namelist_value`: the option in
-the namelist saved for a job, or, where that has no such option, the
-constant in `share/pcd.yaml` at the commit of the job's build, which the
-case's `CaseStatus` and the build directory's `GIT_LOG.<start time>`
-give.  A job without a saved namelist is taken to have run with the
-case's current namelist.  Every job must agree, and a value that can't
-be found is an error.  The step's log gives each value and where it came
-from, with the jobs of each source where there is more than one.  A standalone run's namelist must have both
+the namelist saved for a job, or in the case's current namelist for a job
+without one.  Where that namelist has no such option, the value is the
+constant in `share/pcd.yaml` at the commit of the job's build, provided
+MPAS-Ocean's Registry at that commit doesn't define the option.  The
+case's `CaseStatus` gives the build, and the build directory's `GIT_LOG`,
+stamped during the build, gives its commit.  A case made with
+`create_clone --keepexe` runs the build of the case its `README.case`
+says it was cloned from, in the same build directory.  Every job must
+agree, and a value that can't be found is an error.  The step's log gives
+each value and where it came from, with the jobs of each source where
+there is more than one.  A standalone run's namelist must have both
 options.
 
 With `write_protocol_fields = True`, each run also gets a

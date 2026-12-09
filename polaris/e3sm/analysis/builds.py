@@ -1,11 +1,15 @@
+import argparse
+import glob
 import os
 import re
+import shlex
 import subprocess
 from dataclasses import dataclass
 from datetime import datetime
 
 from ruamel.yaml import YAML
 
+from polaris.e3sm.analysis.case import E3smCase
 from polaris.e3sm.analysis.runs import namelist_option
 
 #: A line of a case's ``CaseStatus``: its time stamp and the rest
@@ -20,8 +24,15 @@ _EXEROOT_CHANGE = re.compile(
 #: The format of a ``CaseStatus`` time stamp
 _STATUS_FORMAT = '%Y-%m-%d %H:%M:%S'
 
+#: The line in a clone's ``README.case`` after which CIME copies the
+#: README of the case it was cloned from
+_CLONE_README_MARKER = '*** original clone README follows'
+
+#: The MPAS-Ocean source, whose Registry files define the namelist options
+_OCEAN_SOURCE = 'components/mpas-ocean/src'
+
 #: The format of the time stamp CIME appends to the copy of a build's
-#: ``GIT_LOG``, the time the build started
+#: ``GIT_LOG``, taken after it logs the build's start
 _GIT_LOG_FORMAT = '%y%m%d-%H%M%S'
 
 
@@ -115,8 +126,13 @@ def read_case_status(case_dir):
 def job_build_commits(case, job_ids):
     """
     The commit of the build each job ran, from the case's ``CaseStatus``
-    and the copy of each build's ``GIT_LOG`` that CIME names with the time
-    the build started
+    and the copy of each build's ``GIT_LOG`` that CIME stamps with a time
+    between the build's start and its success
+
+    A case made with ``create_clone --keepexe`` runs the build of the case
+    it was cloned from, which its ``README.case`` records.  Where the case's
+    own ``CaseStatus`` has no build before a job, the build is the one in
+    the ``CaseStatus`` of that case, followed through a chain of clones.
 
     Parameters
     ----------
@@ -134,17 +150,231 @@ def job_build_commits(case, job_ids):
     Raises
     ------
     ValueError
-        If ``CaseStatus`` has no start of a job or no build before it, or
-        no build directory has the build's ``GIT_LOG``
+        If ``CaseStatus`` has no start of a job or no build before it, a
+        clone's record of its build can't be used, or the build directories
+        don't have exactly one ``GIT_LOG`` stamped during the build
     """
     builds, job_starts = read_case_status(case.case_dir)
-    # a build directory before the case's first recorded change is CIME's
-    # default, and the case's own is the latest
-    candidates = [case.get_value('EXEROOT')] + [
+    commits = dict()
+    for job_id in job_ids:
+        if job_id not in job_starts:
+            raise ValueError(
+                f'{case.case_dir}/CaseStatus records no start of job '
+                f'{job_id}, so the build it ran is unknown.'
+            )
+        build, build_case = _last_build(
+            case, builds, job_starts[job_id], job_id
+        )
+        dirs = (
+            [build.exeroot]
+            if build.exeroot
+            else _build_dirs(
+                build_case, read_case_status(build_case.case_dir)[0]
+            )
+        )
+        paths = _git_logs(dirs, build)
+        if len(paths) != 1:
+            found = f': {", ".join(paths)}' if paths else ''
+            raise ValueError(
+                f'Found {len(paths)} copies of GIT_LOG, not 1, in the build '
+                f'directories of {build_case.case_dir} stamped between the '
+                f'start of the build that job {job_id} ran, at '
+                f'{build.started}, and its success, at {build.finished} '
+                f'(searched {", ".join(dirs)}){found}.'
+            )
+        with open(paths[0], encoding='utf-8') as git_log:
+            commits[job_id] = git_log.readline().split()[0]
+    return commits
+
+
+def keepexe_clone_source(case_dir):
+    """
+    The case a case was cloned from with ``create_clone --keepexe``, from
+    the command its ``README.case`` records
+
+    Parameters
+    ----------
+    case_dir : str
+        The case directory
+
+    Returns
+    -------
+    source_dir : str or None
+        The case directory it was cloned from, or None if ``README.case``
+        records no ``create_clone``
+
+    Raises
+    ------
+    ValueError
+        If the ``create_clone`` command can't be read, wasn't given
+        ``--keepexe`` or names the case it cloned by a relative path
+    """
+    filename = os.path.join(case_dir, 'README.case')
+    if not os.path.isfile(filename):
+        return None
+    parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+    parser.add_argument('--clone', '-clone', dest='clone')
+    parser.add_argument('--keepexe', '-keepexe', action='store_true')
+    with open(filename, encoding='utf-8') as readme:
+        for line in readme:
+            if _CLONE_README_MARKER in line:
+                break
+            match = _STATUS_LINE.match(line.strip())
+            if match is None or 'create_clone' not in match.group(2):
+                continue
+            text = match.group(2)
+            try:
+                words = shlex.split(text)
+            except ValueError as error:
+                raise ValueError(
+                    f'Could not read the create_clone command in '
+                    f'{filename}: {line.strip()!r} ({error}).'
+                ) from error
+            commands = [
+                index
+                for index, word in enumerate(words)
+                if os.path.basename(word) == 'create_clone'
+            ]
+            if not commands:
+                continue
+            args, _ = parser.parse_known_args(words[commands[0] + 1 :])
+            if args.clone is None or not os.path.isabs(args.clone):
+                raise ValueError(
+                    f'The create_clone command in {filename} names no case '
+                    f'it cloned by an absolute path: {line.strip()!r}.'
+                )
+            if not args.keepexe:
+                raise ValueError(
+                    f'The create_clone command in {filename} has no '
+                    f'--keepexe, so the case has builds of its own: '
+                    f'{line.strip()!r}.'
+                )
+            return os.path.normpath(args.clone)
+    return None
+
+
+def option_in_registry(srcroot, commit, option):
+    """
+    Whether MPAS-Ocean's Registry files in E3SM's source at a commit define
+    a namelist option
+
+    Parameters
+    ----------
+    srcroot : str
+        E3SM's source, a git repository
+
+    commit : str
+        The commit
+
+    option : str
+        The namelist option, such as ``config_density0``
+
+    Returns
+    -------
+    defined : bool
+        Whether an ``nml_option`` of that name is defined
+
+    Raises
+    ------
+    ValueError
+        If the source can't be searched at the commit
+    """
+    result = subprocess.run(
+        [
+            'git',
+            '-C',
+            srcroot,
+            'grep',
+            '-q',
+            '-E',
+            f'nml_option[[:space:]]+name="{option}"',
+            commit,
+            '--',
+            _OCEAN_SOURCE,
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode not in (0, 1):
+        raise ValueError(
+            f'Could not search the Registry files in {_OCEAN_SOURCE} at '
+            f'commit {commit} in {srcroot}: {result.stderr.strip()}'
+        )
+    return result.returncode == 0
+
+
+def _last_build(case, builds, start, job_id):
+    """
+    The last build that finished before a job started, and the case whose
+    ``CaseStatus`` records it: the case's own, or that of the case it was
+    cloned from with ``--keepexe``
+    """
+    before = [build for build in builds if build.finished <= start]
+    if before:
+        return before[-1], case
+    source_dir = keepexe_clone_source(case.case_dir)
+    if source_dir is None:
+        raise ValueError(
+            f'{case.case_dir}/CaseStatus records no successful build before '
+            f'job {job_id}, and its README.case records no case it was '
+            f'cloned from with --keepexe.'
+        )
+    if case.get_value('BUILD_COMPLETE').upper() != 'TRUE':
+        raise ValueError(
+            f'{case.case_dir} was cloned from {source_dir} with --keepexe, '
+            f'but its BUILD_COMPLETE is not TRUE.'
+        )
+    try:
+        source = E3smCase(source_dir)
+    except FileNotFoundError as error:
+        raise ValueError(
+            f'{case.case_dir} was cloned from {source_dir} with --keepexe, '
+            f'which is not a case directory, so the build job {job_id} ran '
+            f'is unknown.'
+        ) from error
+    exeroot = case.get_value('EXEROOT')
+    source_exeroot = source.get_value('EXEROOT')
+    if os.path.normpath(exeroot) != os.path.normpath(source_exeroot):
+        raise ValueError(
+            f'{case.case_dir} was cloned from {source_dir} with --keepexe, '
+            f'but their build directories differ: {exeroot} and '
+            f'{source_exeroot}.'
+        )
+    source_builds, _ = read_case_status(source.case_dir)
+    return _last_build(source, source_builds, start, job_id)
+
+
+def _git_logs(dirs, build):
+    """
+    The copies of ``GIT_LOG`` in the build directories that CIME stamped
+    between the start of a build and its success: it logs the start before
+    it takes the stamp
+    """
+    paths = set()
+    for directory in dirs:
+        for path in glob.glob(os.path.join(directory, 'GIT_LOG.*')):
+            stamp = os.path.basename(path)[len('GIT_LOG.') :]
+            try:
+                time = datetime.strptime(stamp, _GIT_LOG_FORMAT)
+            except ValueError:
+                continue
+            if build.started <= time <= build.finished:
+                paths.add(os.path.realpath(path))
+    return sorted(paths)
+
+
+def _build_dirs(case, builds):
+    """
+    The directories a case's builds may have been in: a build directory
+    before the case's first recorded change is CIME's default, and the
+    case's own is the latest
+    """
+    dirs = [case.get_value('EXEROOT')] + [
         build.exeroot for build in builds if build.exeroot is not None
     ]
     try:
-        candidates.append(
+        dirs.append(
             os.path.join(
                 case.get_value('CIME_OUTPUT_ROOT'),
                 case.get_value('CASE'),
@@ -153,38 +383,7 @@ def job_build_commits(case, job_ids):
         )
     except KeyError:
         pass
-    commits = dict()
-    for job_id in job_ids:
-        if job_id not in job_starts:
-            raise ValueError(
-                f'{case.case_dir}/CaseStatus records no start of job '
-                f'{job_id}, so the build it ran is unknown.'
-            )
-        before = [
-            build for build in builds if build.finished <= job_starts[job_id]
-        ]
-        if not before:
-            raise ValueError(
-                f'{case.case_dir}/CaseStatus records no successful build '
-                f'before job {job_id}.'
-            )
-        build = before[-1]
-        name = f'GIT_LOG.{build.started.strftime(_GIT_LOG_FORMAT)}'
-        dirs = [build.exeroot] if build.exeroot else candidates
-        paths = [
-            os.path.join(directory, name)
-            for directory in dirs
-            if os.path.isfile(os.path.join(directory, name))
-        ]
-        if not paths:
-            raise ValueError(
-                f'No build directory of {case.case_dir} has {name}, the '
-                f'record of the build that job {job_id} ran (searched '
-                f'{", ".join(dirs)}).'
-            )
-        with open(paths[0], encoding='utf-8') as git_log:
-            commits[job_id] = git_log.readline().split()[0]
-    return commits
+    return dirs
 
 
 def pcd_constant_at(srcroot, commit, name):
@@ -248,11 +447,12 @@ def job_namelist_value(
     The value of a namelist option every job of an E3SM run ran with, or of
     the constant of the Physical Constants Dictionary that replaced it
 
-    For each job: the option in the namelist saved for the job; where that
-    namelist has no such option, the constant in E3SM's source at the
-    commit of the build the job ran; and for a job without a saved namelist,
-    the option in the case's current namelist, which the job is taken to
-    have run with.  Every job must have the same value.
+    For each job: the option in the namelist saved for the job or, for a
+    job without one, in the case's current namelist, which the job is taken
+    to have run with.  Where that namelist has no such option, the constant
+    in E3SM's source at the commit of the build the job ran, if MPAS-Ocean's
+    Registry there defines no such option.  Every job must have the same
+    value.
 
     Parameters
     ----------
@@ -286,41 +486,39 @@ def job_namelist_value(
         If a job's value can't be found, or the jobs' values differ
     """
     values = dict()
-    commits = None
+    namelists = dict()
+    missing = []
     for job_id in job_ids:
         if job_id in saved_namelists:
-            filename = saved_namelists[job_id]
-            try:
-                values[job_id] = (
-                    fortran_float(namelist_option(filename, option)),
-                    'the saved namelists',
-                )
-                continue
-            except KeyError:
-                pass
-            if commits is None:
-                commits = job_build_commits(
-                    case,
-                    [job for job in job_ids if job in saved_namelists],
-                )
-            srcroot = case.get_value('SRCROOT')
-            commit = commits[job_id]
-            values[job_id] = (
-                pcd_constant_at(srcroot, commit, pcd_name),
-                f'{pcd_name} in share/pcd.yaml at {commit} in {srcroot}',
-            )
-            continue
+            namelists[job_id] = saved_namelists[job_id]
+            source = 'the saved namelists'
+        else:
+            namelists[job_id] = case_namelist
+            source = f"the case's namelist {case_namelist}"
         try:
             values[job_id] = (
-                fortran_float(namelist_option(case_namelist, option)),
-                f"the case's namelist {case_namelist}",
+                fortran_float(namelist_option(namelists[job_id], option)),
+                source,
             )
-        except KeyError as error:
-            raise ValueError(
-                f"Job {job_id} has no saved namelist, and the case's "
-                f'namelist {case_namelist} has no {option}, so the value '
-                f'the job ran with is unknown.'
-            ) from error
+        except KeyError:
+            missing.append(job_id)
+    if missing:
+        commits = job_build_commits(case, missing)
+        # CIME's SRCROOT may be relative to CIME, such as <source>/cime/..
+        srcroot = os.path.realpath(case.get_value('SRCROOT'))
+        for job_id in missing:
+            commit = commits[job_id]
+            if option_in_registry(srcroot, commit, option):
+                raise ValueError(
+                    f'The namelist {namelists[job_id]} of job {job_id} has no '
+                    f"{option}, but MPAS-Ocean's Registry at {commit} in "
+                    f'{srcroot}, the build the job ran, defines it, so the '
+                    f'value the job ran with is unknown.'
+                )
+            values[job_id] = (
+                pcd_constant_at(srcroot, commit, pcd_name),
+                f'{pcd_name} in share/pcd.yaml at {commit[:10]} in {srcroot}',
+            )
     distinct = {value for value, _ in values.values()}
     if len(distinct) > 1:
         sources = '; '.join(
