@@ -15,6 +15,12 @@ tools, which use MPI parallelism.  To better support task parallelism, it is
 best to have each MPI task be a separate polaris step.  For this reason, we
 provide {py:class}`polaris.remap.MappingFileStep` to perform remapping.
 
+The weights `mbtempest` makes depend on how many MPI tasks it runs on, so
+`MappingFileStep` sets `fixed_task_count`.  Under `polaris parallel`, it runs
+on its `ntasks` cut to fit the allocation, never on fewer tasks because other
+steps are running.  A step that runs a mapping tool without descending from
+`MappingFileStep` should set `self.fixed_task_count = True` as well.
+
 A remapping step can be added to a task either by creating a
 {py:class}`polaris.remap.MappingFileStep` object directly or by creating a
 step that descends from the class.  Here is an example of using

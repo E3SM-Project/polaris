@@ -66,6 +66,9 @@ class MappingFileStep(Step):
             ntasks=ntasks,
             min_tasks=min_tasks,
         )
+        # mbtempest's weights depend on its task count, so the count must
+        # not vary with what else is running
+        self.fixed_task_count = True
         # use_tmp=False because pyremap would otherwise put the SCRIP and
         # MOAB .h5m files in a temporary directory under /tmp, which is
         # node-local on many HPC machines.  The MPI tasks running the mapping

@@ -13,6 +13,12 @@ starts.  That is safe for model steps, whose results are tested to be
 bit-for-bit identical across task counts, and it is what lets a step use
 cores that would otherwise sit idle.
 
+It is not safe for a step whose results depend on its task count, such as
+one that makes a mapping file with ``mbtempest``.  Such a step sets
+``fixed_task_count``, and its width is its target: it waits until that is
+free, so it runs on the same tasks it would on its own in the same
+allocation, which is also what a serial run gives it.
+
 A step's resources are decided again in its own process, against the part
 of the allocation it was placed on, so what is decided here is the size of
 that part.
@@ -63,7 +69,8 @@ class StepWidths:
     def record_targets(self, steps, available) -> None:
         """
         Record each step's resources once sized against the whole
-        allocation, which is the most it may be given.
+        allocation, which is the most it may be given and, for a step with
+        ``fixed_task_count``, also the least.
 
         Parameters
         ----------
@@ -77,6 +84,9 @@ class StepWidths:
         for step in steps:
             if step.path in self._floors:
                 self._ceilings[step.path] = _snapshot(step)
+                if step.fixed_task_count:
+                    # the target, not the width, is what it may start on
+                    self._floors[step.path] = step.cores
 
     def reserve(self, pool: ResourcePool, step) -> Optional[Reservation]:
         """

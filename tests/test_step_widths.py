@@ -4,6 +4,7 @@ width, the geometric mean of its target and minimum, up to its target.
 """
 
 from polaris import Component, Step
+from polaris.remap import MappingFileStep
 from polaris.run.allocation import NodeResources
 from polaris.run.pool import ResourcePool
 from polaris.run.width import StepWidths
@@ -37,14 +38,16 @@ def _available():
     )
 
 
-def _step(name, ntasks, min_tasks):
-    return Step(
+def _step(name, ntasks, min_tasks, fixed_task_count=False):
+    step = Step(
         component=Component(name='ocean'),
         name=name,
         subdir=name,
         ntasks=ntasks,
         min_tasks=min_tasks,
     )
+    step.fixed_task_count = fixed_task_count
+    return step
 
 
 def _widths(*steps):
@@ -108,6 +111,37 @@ def test_a_step_that_cannot_shrink_waits_for_all_it_needs():
     _occupy(pool, 40)
 
     assert widths.reserve(pool, fixed) is None
+
+
+def test_a_fixed_task_count_step_waits_for_its_target():
+    """30 cores free is more than its width of 16, but not its target."""
+    mapping = _step('mapping', ntasks=64, min_tasks=4, fixed_task_count=True)
+    widths = _widths(mapping)
+    pool = _pool()
+    _occupy(pool, 34)
+
+    assert widths.reserve(pool, mapping) is None
+    assert mapping.ntasks == 64
+
+
+def test_a_fixed_task_count_step_runs_on_its_target_against_the_job():
+    """Its target is what it asked for, cut to what the job has."""
+    mapping = _step('mapping', ntasks=128, min_tasks=1, fixed_task_count=True)
+    widths = _widths(mapping)
+
+    reservation = widths.reserve(_pool(), mapping)
+
+    assert reservation is not None
+    assert reservation.placement.total_cores == _CORES
+    assert mapping.ntasks == _CORES
+
+
+def test_a_mapping_file_step_has_a_fixed_task_count():
+    step = MappingFileStep(
+        component=Component(name='ocean'), name='map', ntasks=128
+    )
+
+    assert step.fixed_task_count
 
 
 def test_a_step_with_no_recorded_width_is_reserved_as_it_is():

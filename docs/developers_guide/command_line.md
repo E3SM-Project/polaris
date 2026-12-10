@@ -457,6 +457,12 @@ width rather than waiting for its target.  How many tasks a step runs on
 therefore depends on what else is running, which model steps are tested to
 tolerate: their results are bit-for-bit identical across task counts.
 
+A step whose results depend on its task count, such as one that makes a
+mapping file, sets `fixed_task_count`.  Its width is then its target, sized
+against the whole allocation before anything starts, so it waits until that
+many cores are free.  It runs on the same task count as `polaris serial`
+gives it in the same allocation.
+
 ### Choosing a serial or concurrent job script
 
 `polaris setup` and `polaris suite` write a `polaris parallel` job script by
