@@ -822,7 +822,8 @@ outside cavities.  For MPAS-Ocean, the coefficients are read from the
 namelist of the MPAS-Ocean build.  Omega uses TEOS-10 for its freezing
 temperature, which is not yet supported.
 The conversions between draft and pressure use the PCD's
-`ice_shelf_seawater_density_reference` unless a density is passed in.
+`ice_shelf_seawater_density_reference` unless a density is passed in, and the
+pressure from ice thickness uses its `sea_ice_density_reference` by default.
 
 (dev-ocean-framework-vertical)=
 

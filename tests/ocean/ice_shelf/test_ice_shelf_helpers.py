@@ -63,6 +63,14 @@ def test_pressure_from_thickness():
     assert_allclose(pressure.values, [918.0 * gravity * 500.0, 0.0, 0.0])
 
 
+def test_pressure_from_thickness_defaults_to_sea_ice_density():
+    gravity = get_constant('standard_acceleration_of_gravity')
+    rho_ice = get_constant('sea_ice_density_reference')
+    thickness = xr.DataArray(np.array([500.0, 0.0]))
+    pressure = compute_land_ice_pressure_from_thickness(thickness, 1)
+    assert_allclose(pressure.values, [rho_ice * gravity * 500.0, 0.0])
+
+
 def test_floating_ice_pressure_is_consistent():
     """Floating ice in hydrostatic balance gives the same pressure from its
     thickness and from its draft"""

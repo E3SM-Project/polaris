@@ -72,7 +72,6 @@ class TopoRemap(Step):
 
     def _preprocess(self):
         config = self.config
-        ice_density = config.getfloat('isomip_plus_topo', 'ice_density')
         min_ice_thickness = config.getfloat(
             'isomip_plus_topo', 'min_ice_thickness'
         )
@@ -89,7 +88,6 @@ class TopoRemap(Step):
                 compute_land_ice_pressure_from_thickness(
                     land_ice_thickness=ds_in.iceThickness,
                     modify_mask=ds_in.iceThickness > 0.0,
-                    land_ice_density=ice_density,
                 )
             )
             ds_in.landIcePressure.attrs['description'] = (

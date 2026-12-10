@@ -315,7 +315,7 @@ function that calves one snapshot can also serve the Ocean3–4 geometry
 
 The calved geometry is remapped conservatively onto the shared culled
 mesh by the existing steps ([D1](#decisions)). The ice-shelf pressure
-is $p = \rho_i g H$ with $\rho_i = 918$ kg m⁻³. The initial SSH is the
+is $p = \rho_i g H$ with $\rho_i = 917$ kg m⁻³. The initial SSH is the
 draft of floating ice at that pressure, with
 $\rho_{sw} = 1028$ kg m⁻³, limited to be no deeper than the bed
 ([D13](#decisions)).
@@ -1093,15 +1093,17 @@ so only the geometry differences of D1 and D2 remain.
 
 ### D4: Pressure comes from ice thickness
 
-Date last modified: 2026/10/07
+Date last modified: 2026/12/10
 
 Contributors: Xylar Asay-Davis, Claude
 
-Polaris computes $p = \rho_i g H$ with $\rho_i = 918$ kg m⁻³. Compass
-computes $p = -\rho_{sw} g z_d$ with $\rho_{sw} = 1026$ kg m⁻³, except
-in its thin-film tasks. The protocol allows either.
+Polaris computes $p = \rho_i g H$ with $\rho_i = 917$ kg m⁻³, the
+reference ice density of E3SM's shared physical constants, which differs
+from the protocol's 918 kg m⁻³ by about 0.1 %. Compass computes
+$p = -\rho_{sw} g z_d$ with $\rho_{sw} = 1026$ kg m⁻³, except in its
+thin-film tasks. The protocol allows either.
 
-*Effect:* about 0.2 % more pressure under floating ice in Polaris than
+*Effect:* about 0.1 % more pressure under floating ice in Polaris than
 in Compass's initial condition. SSH adjustment does not remove it
 ([D13](#decisions)).
 

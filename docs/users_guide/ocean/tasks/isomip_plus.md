@@ -78,9 +78,6 @@ buffer = 80
 # config options for ISOMIP+ topography
 [isomip_plus_topo]
 
-# the density of ice prescribed in ISOMIP+
-ice_density = 918
-
 # minimum ocean fraction (i.e. fraction of bathymetry below sea level) of an
 # MPAS cell below which it will be culled from the mesh
 min_ocean_fraction = 0.5
@@ -149,6 +146,9 @@ contrast:
 
 The land-ice pressure comes from the weight of the ice, and the sea-surface
 height starts where ice with that pressure would float, limited to the bed.
+The ice density is the reference ice density of E3SM's shared physical
+constants, 917 kg/m³, which differs from the protocol's 918 kg/m³ by about
+0.1 %.
 Once partial cells have moved the bed, the sea-surface height is raised where
 needed to keep a minimum water-column thickness. The Coriolis parameter is
 constant.
