@@ -55,3 +55,21 @@ def test_a_series_of_monthly_means_reads_only_the_fields_named(tmp_path):
         [1.0, 1.0, np.nan, np.nan],
     )
     assert ds.xtime_startMonthly.values[3].decode().startswith('0001-04')
+
+
+def test_a_check_sees_each_file_renamed_before_they_are_combined(tmp_path):
+    """The check is called once for each file, in order, with that file's
+    fields under their own names"""
+    filenames = [str(tmp_path / f'means.0001-{m:02d}.nc') for m in range(1, 3)]
+    for month, filename in enumerate(filenames, start=1):
+        _write_month(filename, month)
+    seen = []
+
+    def check(ds, filename):
+        seen.append((filename, float(ds.ssh.isel(Time=0, nCells=0))))
+
+    read_time_series(
+        filenames, ['ssh'], prefix='timeMonthly_avg_', check=check
+    )
+
+    assert seen == [(filenames[0], 1.0), (filenames[1], 2.0)]

@@ -32,7 +32,11 @@ The diagnostics read each of the run's files once, keeping only the fields
 they use (`MONTHLY_MEAN_FIELDS`, `DAILY_MEAN_FIELDS`, `DAILY_FIELDS` and
 `LANDICE_FIELDS`), with {py:func}`polaris.mpas.read_time_series()`.  A field
 used only where a run writes it belongs in these lists too, since the
-diagnostics test for it by name.
+diagnostics test for it by name.  As each file of monthly means is read,
+{py:func}`polaris.tasks.e3sm.analysis.misomip.diagnostics.below_seafloor_check()`
+raises an error if a field in `ZERO_BELOW_SEAFLOOR_FIELDS` is not zero below
+the seafloor.  MPAS-Ocean writes these fields without a fill value there,
+and the diagnostics sum them over layers.
 
 In an E3SM run, the diagnostics also link each job's coupler and ocean logs
 and any ocean namelist saved for a job, and find the job starts at which the

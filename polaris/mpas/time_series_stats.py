@@ -44,7 +44,9 @@ def rename_time_series_stats(ds, prefix=MONTHLY_PREFIX):
     return ds.rename(renames)
 
 
-def read_time_series(filenames, names=None, prefix=None, chunk=False):
+def read_time_series(
+    filenames, names=None, prefix=None, chunk=False, check=None
+):
     """
     Read fields from a series of MPAS output files, one file at a time
 
@@ -75,6 +77,11 @@ def read_time_series(filenames, names=None, prefix=None, chunk=False):
         so that a field that only some files have, and computations on the
         series, are not held in memory for all the files at once
 
+    check : callable, optional
+        A function called with each file's fields, renamed if ``prefix`` is
+        given, and the file's name, before the files are combined, such as
+        one that raises an error on a field the file holds wrongly
+
     Returns
     -------
     ds : xarray.Dataset
@@ -90,6 +97,13 @@ def read_time_series(filenames, names=None, prefix=None, chunk=False):
                 if _keep_variable(ds[name], names, prefix)
             ]
             ds_file = ds[keep].load()
+        if check is not None:
+            check(
+                ds_file
+                if prefix is None
+                else rename_time_series_stats(ds_file, prefix=prefix),
+                filename,
+            )
         if chunk:
             ds_file = ds_file.chunk()
         datasets.append(ds_file)

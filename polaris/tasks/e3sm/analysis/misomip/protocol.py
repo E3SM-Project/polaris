@@ -30,6 +30,7 @@ from polaris.remap import MappingFileStep
 from polaris.tasks.e3sm.analysis.misomip.diagnostics import (
     TIME_SERIES_FILENAME,
     add_geometry_inputs,
+    below_seafloor_check,
     isomip_mesh,
     read_initial_condition,
 )
@@ -176,7 +177,11 @@ class ProtocolFields(Step):
         """
         ds_init = read_initial_condition()
         ds_mesh = isomip_mesh(ds_init)
-        ds = read_time_series(self.monthly_filenames, prefix=MONTHLY_PREFIX)
+        ds = read_time_series(
+            self.monthly_filenames,
+            prefix=MONTHLY_PREFIX,
+            check=below_seafloor_check(ds_init),
+        )
         ds_series = xr.open_dataset(TIME_SERIES_FILENAME)
         mapping = _read_map(MAP_FILENAME)
         count = ds.sizes['Time']

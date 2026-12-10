@@ -31,6 +31,7 @@
    diagnostics.RunDiagnostics
    diagnostics.RunDiagnostics.run
    diagnostics.read_initial_condition
+   diagnostics.below_seafloor_check
    diagnostics.compute_daily_volume_budget
    diagnostics.compute_monthly_volume_budget
    diagnostics.isomip_mesh

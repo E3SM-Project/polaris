@@ -222,6 +222,15 @@ MONTHLY_MEAN_FIELDS = [
     'landIceInterfaceSalinity',
 ]
 
+#: The fields of the ocean's monthly means, on layers, that MPAS-Ocean
+#: writes without a fill value below the seafloor and that the diagnostics
+#: sum over layers, so each must be zero there
+ZERO_BELOW_SEAFLOOR_FIELDS = [
+    'frazilLayerThicknessTendency',
+    'tidalDirectLayerThicknessTendency',
+    'normalLayerThicknessFlux',
+]
+
 #: The prefix of the fields in the ocean's daily means
 DAILY_MEANS_PREFIX = 'timeDaily_avg_'
 
@@ -1094,6 +1103,7 @@ class RunDiagnostics(Step):
             self.monthly_filenames[-count:],
             MONTHLY_MEAN_FIELDS,
             prefix=MONTHLY_PREFIX,
+            check=below_seafloor_check(ds_init),
         )
         ds_end = _add_bottom_values(ds_end, ds_init)
         geometry = _geometry(ds_end, ds_init)
@@ -1224,7 +1234,10 @@ def reduce_year(inputs):
     messages: list = []
 
     ds = read_time_series(
-        paths(inputs.monthly), MONTHLY_MEAN_FIELDS, prefix=MONTHLY_PREFIX
+        paths(inputs.monthly),
+        MONTHLY_MEAN_FIELDS,
+        prefix=MONTHLY_PREFIX,
+        check=below_seafloor_check(ds_init),
     )
     ds = _add_bottom_values(ds, ds_init)
     geometry = _geometry(ds, ds_init)
@@ -3476,6 +3489,67 @@ def read_initial_condition(prefix=''):
         if name not in ds_init:
             ds_init[name] = variable
     return ds_init
+
+
+def below_seafloor_check(ds_init):
+    """
+    A check, for :py:func:`polaris.mpas.read_time_series`, that each field
+    in :py:data:`ZERO_BELOW_SEAFLOOR_FIELDS` is zero below the seafloor
+
+    Below the seafloor are the layers below ``maxLevelCell`` in a cell and
+    below the shallower of its two cells on an edge, and every layer on an
+    edge of the mesh's boundary, as in MPAS-Ocean's ``maxLevelEdgeTop``.
+    These fields have no fill value there, so a value that is not zero
+    would be summed over layers as if it were in the ocean.
+
+    Parameters
+    ----------
+    ds_init : xarray.Dataset
+        The initial condition and mesh, with ``maxLevelCell`` and
+        ``cellsOnEdge``
+
+    Returns
+    -------
+    check : callable
+        A function of a file's fields and the file's name that raises a
+        ``ValueError`` naming the field, the file and the number of values
+        below the seafloor that are not zero
+    """
+    max_level_cell = ds_init.maxLevelCell.values
+    cells_on_edge = ds_init.cellsOnEdge.values - 1
+    on_both = np.all(cells_on_edge >= 0, axis=1)
+    cell_levels = max_level_cell[
+        np.where(on_both[:, np.newaxis], cells_on_edge, 0)
+    ]
+    max_level = dict(
+        nCells=max_level_cell,
+        nEdges=np.where(on_both, cell_levels.min(axis=1), 0),
+    )
+
+    def check(ds, filename):
+        for name in ZERO_BELOW_SEAFLOOR_FIELDS:
+            if name not in ds:
+                continue
+            field = ds[name]
+            location = 'nCells' if 'nCells' in field.dims else 'nEdges'
+            levels = np.arange(field.sizes['nVertLevels'])
+            below = xr.DataArray(
+                levels[np.newaxis, :] >= max_level[location][:, np.newaxis],
+                dims=(location, 'nVertLevels'),
+            )
+            values = field.where(below, 0.0)
+            count = int((values != 0.0).sum())
+            if count > 0:
+                largest = float(np.abs(values).max())
+                raise ValueError(
+                    f'{name} in {os.path.realpath(filename)} holds {count} '
+                    f'value(s) below the seafloor that are not zero, the '
+                    f'largest {largest:.3g} in magnitude.  MPAS-Ocean '
+                    f'writes no fill value there, so they would be summed '
+                    f'as if they were in the ocean.'
+                )
+
+    return check
 
 
 def add_geometry_inputs(step, diagnostics, prefix=''):
