@@ -1262,6 +1262,7 @@ def reduce_year(inputs):
 
     if inputs.custom:
         ds_custom = read_time_series(paths(inputs.custom), CUSTOM_FIELDS)
+        _check_daily_maxima(ds_custom)
         datasets['cell_speed'] = _cell_speed(ds_custom)
         datasets['spikes'] = compute_spike_cells(
             ds_custom.timeCustom_max_kineticEnergyCell,
@@ -1370,9 +1371,13 @@ DAILY_STATS_FIELDS = DAILY_FIELDS + [
     'normalVelocityMin',
 ]
 
-#: The daily maxima of kinetic energy at cell centers, and the start of
-#: each day
-CUSTOM_FIELDS = ['xtime_startCustom', 'timeCustom_max_kineticEnergyCell']
+#: The daily maxima of kinetic energy at cell centers, and the start and
+#: end of each day
+CUSTOM_FIELDS = [
+    'xtime_startCustom',
+    'xtime_endCustom',
+    'timeCustom_max_kineticEnergyCell',
+]
 
 
 def _monthly_series(ds, ds_init, geometry, options):
@@ -2279,6 +2284,33 @@ def _cell_speed(ds_custom):
         units='m s-1',
     )
     return ds
+
+
+def _check_daily_maxima(ds_custom):
+    """
+    Make sure each record of the daily maxima covers at most a day, since
+    each is labeled with the day it starts on
+    """
+    starts = xtime_to_days(ds_custom.xtime_startCustom.values)
+    ends = xtime_to_days(ds_custom.xtime_endCustom.values)
+    spans = np.asarray(ends) - np.asarray(starts)
+    # a second's leeway
+    long = np.nonzero(spans > 1.0 + 1.0 / 86400.0)[0]
+    if len(long) > 0:
+        index = long[0]
+        raise ValueError(
+            f'{len(long)} record(s) of the daily maxima '
+            f'(timeSeriesStatsCustom) cover more than a day, so they '
+            f"can't be labeled with the day they start on.  The first runs "
+            f'from {days_to_date(starts[index])} '
+            f'{_hours(starts[index]):.2f} h to {days_to_date(ends[index])} '
+            f'{_hours(ends[index]):.2f} h.'
+        )
+
+
+def _hours(days):
+    """The hours past midnight of a time in days"""
+    return 24.0 * (days - np.floor(days))
 
 
 def _day_starts(ds_custom):

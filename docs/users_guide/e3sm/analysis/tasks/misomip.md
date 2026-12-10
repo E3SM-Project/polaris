@@ -294,7 +294,9 @@ checks as tables:
 - Fast cells: the days on which a cell's daily largest kinetic energy at
   its center, as the speed $\sqrt{2 \, \mathrm{KE}}$, is above
   `spike_speed`, 3 m/s by default, with the fastest cells.  It needs the
-  daily maxima of kinetic energy.
+  daily maxima of kinetic energy.  Each record of these is labeled with
+  the day it starts on, so a record that covers more than a day is an
+  error.
 - Salt above the source: the largest monthly salinity of each year above
   the largest the run starts with or restores to, the cells more than
   0.1 PSU above it, and the salt above it in PSU km³ near the grounding
