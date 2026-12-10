@@ -151,6 +151,11 @@ or <a class="reference external" href="https://sigma.mcs.anl.gov/moab/offline-re
 tools, which use MPI parallelism.  To better support task parallelism, it is
 best to have each MPI task be a separate polaris step.  For this reason, we
 provide <a class="reference internal" href="../generated/polaris.remap.MappingFileStep.html#polaris.remap.MappingFileStep" title="polaris.remap.MappingFileStep"><code class="xref py py-class docutils literal notranslate"><span class="pre">polaris.remap.MappingFileStep</span></code></a> to perform remapping.</p>
+<p>The weights <code class="docutils literal notranslate"><span class="pre">mbtempest</span></code> makes depend on how many MPI tasks it runs on, so
+<code class="docutils literal notranslate"><span class="pre">MappingFileStep</span></code> sets <code class="docutils literal notranslate"><span class="pre">fixed_task_count</span></code>.  Under <code class="docutils literal notranslate"><span class="pre">polaris</span> <span class="pre">parallel</span></code>, it runs
+on its <code class="docutils literal notranslate"><span class="pre">ntasks</span></code> cut to fit the allocation, never on fewer tasks because other
+steps are running.  A step that runs a mapping tool without descending from
+<code class="docutils literal notranslate"><span class="pre">MappingFileStep</span></code> should set <code class="docutils literal notranslate"><span class="pre">self.fixed_task_count</span> <span class="pre">=</span> <span class="pre">True</span></code> as well.</p>
 <p>A remapping step can be added to a task either by creating a
 <a class="reference internal" href="../generated/polaris.remap.MappingFileStep.html#polaris.remap.MappingFileStep" title="polaris.remap.MappingFileStep"><code class="xref py py-class docutils literal notranslate"><span class="pre">polaris.remap.MappingFileStep</span></code></a> object directly or by creating a
 step that descends from the class.  Here is an example of using

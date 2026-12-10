@@ -525,6 +525,11 @@ idle allocation a step grows to its target; on a busy one it starts at its
 width rather than waiting for its target.  How many tasks a step runs on
 therefore depends on what else is running, which model steps are tested to
 tolerate: their results are bit-for-bit identical across task counts.</p>
+<p>A step whose results depend on its task count, such as one that makes a
+mapping file, sets <code class="docutils literal notranslate"><span class="pre">fixed_task_count</span></code>.  Its width is then its target, sized
+against the whole allocation before anything starts, so it waits until that
+many cores are free.  It runs on the same task count as <code class="docutils literal notranslate"><span class="pre">polaris</span> <span class="pre">serial</span></code>
+gives it in the same allocation.</p>
 </section>
 <section id="choosing-a-serial-or-concurrent-job-script">
 <h3>Choosing a serial or concurrent job script<a class="headerlink" href="#choosing-a-serial-or-concurrent-job-script" title="Link to this heading"></a></h3>

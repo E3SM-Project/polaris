@@ -521,6 +521,8 @@ window.runMermaid = runMermaid;</script>
             <span class="n">ntasks</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
             <span class="n">min_tasks</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
         <span class="p">)</span>
+        <span class="c1"># ESMF's weights may depend on its task count</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">fixed_task_count</span> <span class="o">=</span> <span class="kc">True</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">prepare_step</span> <span class="o">=</span> <span class="n">prepare_step</span></div>
 
 

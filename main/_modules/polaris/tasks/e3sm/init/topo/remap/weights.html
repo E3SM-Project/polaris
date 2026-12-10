@@ -529,6 +529,8 @@ window.runMermaid = runMermaid;</script>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
             <span class="n">component</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">subdir</span><span class="o">=</span><span class="n">subdir</span><span class="p">,</span> <span class="n">ntasks</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">min_tasks</span><span class="o">=</span><span class="mi">1</span>
         <span class="p">)</span>
+        <span class="c1"># mbtempest's weights depend on its task count</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">fixed_task_count</span> <span class="o">=</span> <span class="kc">True</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">prepare_step</span> <span class="o">=</span> <span class="n">prepare_step</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">combine_topo_step</span> <span class="o">=</span> <span class="n">combine_topo_step</span>
         <span class="c1"># the prepare step makes the SCRIP file only if there is remapping</span>

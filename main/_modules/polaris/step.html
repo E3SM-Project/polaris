@@ -614,7 +614,15 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        cannot; both are "not MPI".  Nothing in Polaris sets this true today</span>
 <span class="sd">        beyond the MPI default.</span>
 
-<span class="sd">    placement : mache.parallel.ResourcePlacement or None</span>
+<span class="sd">    fixed_task_count : bool</span>
+<span class="sd">        whether the step's results depend on how many tasks it runs on, as</span>
+<span class="sd">        a mapping file made with ``mbtempest`` does.  When steps share an</span>
+<span class="sd">        allocation, a step normally starts on whatever is free between its</span>
+<span class="sd">        width and its target; one with this set waits until its target is</span>
+<span class="sd">        free, so it runs on the same tasks as it would alone in the same</span>
+<span class="sd">        allocation.  False by default.</span>
+
+<span class="sd">    placement :mache.parallel.ResourcePlacement or None</span>
 <span class="sd">        the part of the allocation this step is confined to -- which nodes,</span>
 <span class="sd">        which cores on each and how many GPUs -- or ``None`` to run on the</span>
 <span class="sd">        whole allocation, as steps have always done.</span>
@@ -891,6 +899,7 @@ window.runMermaid = runMermaid;</script>
         <span class="bp">self</span><span class="o">.</span><span class="n">memory</span> <span class="o">=</span> <span class="n">memory</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">min_memory</span> <span class="o">=</span> <span class="n">min_memory</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">memory_budget</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">fixed_task_count</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">placement</span> <span class="o">=</span> <span class="kc">None</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">component</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">subdir</span><span class="p">)</span>

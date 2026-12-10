@@ -278,6 +278,13 @@ declares nothing is given its proportional share of a node – its cores
 times the node’s memory per core.  See <a class="reference internal" href="../framework/parallel.html#dev-parallel"><span class="std std-ref">Parallel</span></a> for why the
 declared and defaulted figures are kept apart</p>
 </dd>
+<dt><code class="docutils literal notranslate"><span class="pre">self.fixed_task_count</span></code></dt><dd><p>whether the step’s results depend on its task count, as a mapping file
+made with <code class="docutils literal notranslate"><span class="pre">mbtempest</span></code> does.  Under <code class="docutils literal notranslate"><span class="pre">polaris</span> <span class="pre">parallel</span></code>, such a step waits
+until its full target is free instead of starting on fewer tasks, so it
+runs on the same task count as a serial run in the same allocation.
+<code class="docutils literal notranslate"><span class="pre">False</span></code> by default; <a class="reference internal" href="../generated/polaris.remap.MappingFileStep.html#polaris.remap.MappingFileStep" title="polaris.remap.MappingFileStep"><code class="xref py py-class docutils literal notranslate"><span class="pre">polaris.remap.MappingFileStep</span></code></a> sets it.
+See <a class="reference internal" href="../command_line.html#dev-polaris-parallel"><span class="std std-ref">polaris parallel</span></a></p>
+</dd>
 <dt><code class="docutils literal notranslate"><span class="pre">self.cached</span></code></dt><dd><p>Whether to get all of the outputs for the step from the database of
 cached outputs for the component that this step belongs to</p>
 </dd>

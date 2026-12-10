@@ -489,6 +489,12 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">bit-for-bit identical across task counts, and it is what lets a step use</span>
 <span class="sd">cores that would otherwise sit idle.</span>
 
+<span class="sd">It is not safe for a step whose results depend on its task count, such as</span>
+<span class="sd">one that makes a mapping file with ``mbtempest``.  Such a step sets</span>
+<span class="sd">``fixed_task_count``, and its width is its target: it waits until that is</span>
+<span class="sd">free, so it runs on the same tasks it would on its own in the same</span>
+<span class="sd">allocation, which is also what a serial run gives it.</span>
+
 <span class="sd">A step's resources are decided again in its own process, against the part</span>
 <span class="sd">of the allocation it was placed on, so what is decided here is the size of</span>
 <span class="sd">that part.</span>
@@ -544,7 +550,8 @@ window.runMermaid = runMermaid;</script>
     <span class="k">def</span><span class="w"> </span><span class="nf">record_targets</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">steps</span><span class="p">,</span> <span class="n">available</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Record each step's resources once sized against the whole</span>
-<span class="sd">        allocation, which is the most it may be given.</span>
+<span class="sd">        allocation, which is the most it may be given and, for a step with</span>
+<span class="sd">        ``fixed_task_count``, also the least.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -558,6 +565,9 @@ window.runMermaid = runMermaid;</script>
         <span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="n">steps</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">step</span><span class="o">.</span><span class="n">path</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_floors</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_ceilings</span><span class="p">[</span><span class="n">step</span><span class="o">.</span><span class="n">path</span><span class="p">]</span> <span class="o">=</span> <span class="n">_snapshot</span><span class="p">(</span><span class="n">step</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">step</span><span class="o">.</span><span class="n">fixed_task_count</span><span class="p">:</span>
+                    <span class="c1"># the target, not the width, is what it may start on</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_floors</span><span class="p">[</span><span class="n">step</span><span class="o">.</span><span class="n">path</span><span class="p">]</span> <span class="o">=</span> <span class="n">step</span><span class="o">.</span><span class="n">cores</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">reserve</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pool</span><span class="p">:</span> <span class="n">ResourcePool</span><span class="p">,</span> <span class="n">step</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Reservation</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""</span>

@@ -165,6 +165,15 @@ Some attributes are available after calling the base class' constructor
   times the node's memory per core.  See {ref}`dev-parallel` for why the
   declared and defaulted figures are kept apart
 
+`self.fixed_task_count`
+
+: whether the step's results depend on its task count, as a mapping file
+  made with `mbtempest` does.  Under `polaris parallel`, such a step waits
+  until its full target is free instead of starting on fewer tasks, so it
+  runs on the same task count as a serial run in the same allocation.
+  `False` by default; {py:class}`polaris.remap.MappingFileStep` sets it.
+  See {ref}`dev-polaris-parallel`
+
 `self.cached`
 
 : Whether to get all of the outputs for the step from the database of

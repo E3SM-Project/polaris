@@ -245,6 +245,12 @@ perfectly well, and one that does its work in its own threads
 cannot; both are “not MPI”.  Nothing in Polaris sets this true today
 beyond the MPI default.</p>
 </p></li>
+<li><p><strong>fixed_task_count</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a>) – whether the step’s results depend on how many tasks it runs on, as
+a mapping file made with <code class="docutils literal notranslate"><span class="pre">mbtempest</span></code> does.  When steps share an
+allocation, a step normally starts on whatever is free between its
+width and its target; one with this set waits until its target is
+free, so it runs on the same tasks as it would alone in the same
+allocation.  False by default.</p></li>
 <li><p><strong>placement</strong> (<em>mache.parallel.ResourcePlacement</em><em> or </em><em>None</em>) – <p>the part of the allocation this step is confined to – which nodes,
 which cores on each and how many GPUs – or <code class="docutils literal notranslate"><span class="pre">None</span></code> to run on the
 whole allocation, as steps have always done.</p>
