@@ -791,16 +791,6 @@ The {py:class}`polaris.ocean.ice_shelf.IceShelfTask` class can serve as a
 parent class for ice shelf tests, such as
 {py:class}`polaris.tasks.ocean.ice_shelf_2d.default.Default`.
 
-{py:meth}`polaris.ocean.ice_shelf.IceShelfTask.configure()` refuses to set up
-the task if MPAS-Ocean has no `config_use_land_ice_pressure` option, which
-comes from
-[E3SM-Project/E3SM#8047](https://github.com/E3SM-Project/E3SM/pull/8047) and
-is on the FAnSSIE branch but not yet in E3SM-Project (see
-{ref}`dev-ocean-fanssie`).  Without the option, MPAS-Ocean would ignore the
-land-ice pressure with only a printed warning and then abort on an unknown
-land-ice flux mode.  A task that overrides `configure()` must call
-`super().configure()` to keep this check.
-
 The {py:meth}`polaris.ocean.ice_shelf.IceShelfTask.setup_ssh_adjustment_steps()`
 sets up `ssh_forward` and `ssh_adjustment` steps from the classes
 {py:class}`polaris.ocean.ice_shelf.ssh_forward.SshForward`
@@ -809,6 +799,19 @@ The `ssh_adjustment` section of the config file sets the parameters for these
 steps, as described in {ref}`ocean-ssh-adjustment`. It returns the last
 `ssh_adjustment` step, which is typically used as the
 initial state for subsequent forward steps.
+
+The module also provides helpers for computing the land-ice pressure from ice
+thickness ({py:func}`polaris.ocean.ice_shelf.compute_land_ice_pressure_from_thickness()`)
+or ice draft ({py:func}`polaris.ocean.ice_shelf.compute_land_ice_pressure_from_draft()`),
+the draft of floating ice from its pressure
+({py:func}`polaris.ocean.ice_shelf.compute_land_ice_draft_from_pressure()`),
+and the freezing temperature in an ice-shelf cavity
+({py:func}`polaris.ocean.ice_shelf.compute_freezing_temperature()`), which
+uses the formulation of the ocean model.  For MPAS-Ocean, the coefficients are
+in the `ice_shelf_freeze` config section and match the MPAS-Ocean defaults.
+Omega uses TEOS-10 for its freezing temperature, which is not yet supported.
+The conversions between draft and pressure use the PCD's
+`ice_shelf_seawater_density_reference` unless a density is passed in.
 
 (dev-ocean-framework-vertical)=
 
