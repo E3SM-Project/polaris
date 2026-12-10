@@ -50,6 +50,8 @@ class RemapTopoWeightsStep(Step):
         super().__init__(
             component, name=name, subdir=subdir, ntasks=1, min_tasks=1
         )
+        # mbtempest's weights depend on its task count
+        self.fixed_task_count = True
         self.prepare_step = prepare_step
         self.combine_topo_step = combine_topo_step
         # the prepare step makes the SCRIP file only if there is remapping

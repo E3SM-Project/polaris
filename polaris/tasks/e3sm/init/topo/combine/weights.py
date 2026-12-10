@@ -42,6 +42,8 @@ class CombineWeightsStep(Step):
             ntasks=None,
             min_tasks=None,
         )
+        # ESMF's weights may depend on its task count
+        self.fixed_task_count = True
         self.prepare_step = prepare_step
 
     def setup(self):

@@ -137,7 +137,15 @@ class Step:
         cannot; both are "not MPI".  Nothing in Polaris sets this true today
         beyond the MPI default.
 
-    placement : mache.parallel.ResourcePlacement or None
+    fixed_task_count : bool
+        whether the step's results depend on how many tasks it runs on, as
+        a mapping file made with ``mbtempest`` does.  When steps share an
+        allocation, a step normally starts on whatever is free between its
+        width and its target; one with this set waits until its target is
+        free, so it runs on the same tasks as it would alone in the same
+        allocation.  False by default.
+
+    placement :mache.parallel.ResourcePlacement or None
         the part of the allocation this step is confined to -- which nodes,
         which cores on each and how many GPUs -- or ``None`` to run on the
         whole allocation, as steps have always done.
@@ -412,6 +420,7 @@ class Step:
         self.memory = memory
         self.min_memory = min_memory
         self.memory_budget = None
+        self.fixed_task_count = False
         self.placement = None
 
         self.path = os.path.join(self.component.name, self.subdir)
