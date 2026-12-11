@@ -68,7 +68,8 @@ def main():
         '-t',
         '--task_suite',
         dest='task_suite',
-        help='Path to file containing a suite to setup.',
+        help='The name of the suite to set up, as listed by '
+        '"polaris list --suites".',
         metavar='SUITE',
         required=True,
     )

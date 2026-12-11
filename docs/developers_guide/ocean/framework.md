@@ -417,6 +417,12 @@ based on `eos_type` in the `[ocean]` config section.
   {py:func}`polaris.ocean.eos.teos10.compute_specvol()`, with density computed
   as the inverse of specific volume.
 
+{py:func}`polaris.ocean.eos.compute_jm_density()` ports MPAS-Ocean's
+Jackett-McDougall (`jm`) equation of state, which MPAS-Ocean runs in place of
+TEOS-10, and {py:func}`polaris.ocean.eos.compute_jm_pressure_from_depth()`
+gives the pressure at which it evaluates a given depth.  The high-level
+functions do not dispatch to it.
+
 The constant EOS density is set by the config option `eos_constant_rhoref`.
 The linear EOS coefficients and reference values are set with ocean config
 options such as `eos_linear_alpha`, `eos_linear_beta`, `eos_linear_rhoref`,
@@ -791,16 +797,6 @@ The {py:class}`polaris.ocean.ice_shelf.IceShelfTask` class can serve as a
 parent class for ice shelf tests, such as
 {py:class}`polaris.tasks.ocean.ice_shelf_2d.default.Default`.
 
-{py:meth}`polaris.ocean.ice_shelf.IceShelfTask.configure()` refuses to set up
-the task if MPAS-Ocean has no `config_use_land_ice_pressure` option, which
-comes from
-[E3SM-Project/E3SM#8047](https://github.com/E3SM-Project/E3SM/pull/8047) and
-is on the FAnSSIE branch but not yet in E3SM-Project (see
-{ref}`dev-ocean-fanssie`).  Without the option, MPAS-Ocean would ignore the
-land-ice pressure with only a printed warning and then abort on an unknown
-land-ice flux mode.  A task that overrides `configure()` must call
-`super().configure()` to keep this check.
-
 The {py:meth}`polaris.ocean.ice_shelf.IceShelfTask.setup_ssh_adjustment_steps()`
 sets up `ssh_forward` and `ssh_adjustment` steps from the classes
 {py:class}`polaris.ocean.ice_shelf.ssh_forward.SshForward`
@@ -809,6 +805,25 @@ The `ssh_adjustment` section of the config file sets the parameters for these
 steps, as described in {ref}`ocean-ssh-adjustment`. It returns the last
 `ssh_adjustment` step, which is typically used as the
 initial state for subsequent forward steps.
+
+The module also provides helpers for computing the land-ice pressure from ice
+thickness ({py:func}`polaris.ocean.ice_shelf.compute_land_ice_pressure_from_thickness()`)
+or ice draft ({py:func}`polaris.ocean.ice_shelf.compute_land_ice_pressure_from_draft()`),
+the draft of floating ice from its pressure
+({py:func}`polaris.ocean.ice_shelf.compute_land_ice_draft_from_pressure()`),
+and the freezing temperature
+({py:func}`polaris.ocean.ice_shelf.compute_freezing_temperature()`), which
+uses the formulation of the ocean model.  With `location='cavity'` (the
+default), it gives the freezing temperature in an ice-shelf cavity; with
+`location='open_ocean'`, the one MPAS-Ocean's frazil parameterization uses
+outside cavities.  For MPAS-Ocean, the coefficients are read from the
+`config_land_ice_cavity_freezing_temperature_coeff_*` or
+`config_open_ocean_freezing_temperature_coeff_*` options in the default
+namelist of the MPAS-Ocean build.  Omega uses TEOS-10 for its freezing
+temperature, which is not yet supported.
+The conversions between draft and pressure use the PCD's
+`ice_shelf_seawater_density_reference` unless a density is passed in, and the
+pressure from ice thickness uses its `sea_ice_density_reference` by default.
 
 (dev-ocean-framework-vertical)=
 
