@@ -484,12 +484,14 @@ with its other component inputs.
 > come from, so moving into the end-to-end workflow changes only the
 > task. The machine's local inputdata holds meshes before they are public.
 
-The raw glacier dataset goes in the Polaris database. On a Voronoi land
-mesh, the nearest cell center to a point is the cell that holds it, so the
-step remaps glacier fraction by adding each 3-arcminute cell's glaciated
-area to the land cell nearest its center, found with a `cKDTree`. With
-source cells of about 5 km and land cells of 6 km or more, that is close
-enough to conservative for a reference, and it needs no remapping tool.
+The raw glacier dataset is read from the same inputdata directory, under
+`lnd/clm2/rawdata/`, where ELM's surface-data tools find it. On a Voronoi
+land mesh, the nearest cell center to a point is the cell that holds it, so
+the step remaps glacier fraction by adding each 3-arcminute cell's
+glaciated area to the land cell nearest its center, found with a
+`cKDTree`. With source cells of about 5 km and land cells of 6 km or more,
+that is close enough to conservative for a reference, and it needs no
+remapping tool.
 
 ### Implementation: Concentration is reported.
 
