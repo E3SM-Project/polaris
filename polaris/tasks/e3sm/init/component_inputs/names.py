@@ -314,6 +314,62 @@ def ocean_grid_name(short_name: str) -> str:
     return short_name.rsplit('-lr', 1)[0]
 
 
+def land_grid_name(short_name: str) -> str:
+    """
+    E3SM's name for the land and river grid of a mesh: ``u02-lr10`` for
+    ``u02-oi30-lr10``.
+
+    Parameters
+    ----------
+    short_name : str
+        The E3SM short name of the mesh.
+
+    Returns
+    -------
+    str
+        E3SM's name for the land and river grid.
+
+    Raises
+    ------
+    ValueError
+        If the short name has no land part.
+    """
+    if '-lr' not in short_name:
+        raise ValueError(
+            f'The mesh short name {short_name!r} has no land part '
+            f'("-lr..."), so it has no land grid.'
+        )
+    land = short_name.rsplit('-lr', 1)[1]
+    return f'{_mesh_id(short_name)}-lr{land}'
+
+
+def snow_capping_runoff_map_path(short_name: str, creation_date: str) -> str:
+    """
+    Where the map of snow-capping (ice) runoff from the land grid to the
+    ocean is staged, beside today's runoff maps, such as
+    ``map_u04-lr12p5_to_u04-oi6to18_r50e100.cstmnn.20261022.nc``.
+
+    Parameters
+    ----------
+    short_name : str
+        The E3SM short name of the mesh.
+
+    creation_date : str
+        The creation date, as ``YYYYMMDD``.
+
+    Returns
+    -------
+    str
+        The path, relative to
+        :py:data:`~polaris.e3sm.init.inputdata.ASSEMBLED_FILES`.
+    """
+    land = land_grid_name(short_name)
+    ocean = ocean_grid_name(short_name)
+    return (
+        f'inputdata/cpl/cpl6/map_{land}_to_{ocean}_snowcap.{creation_date}.nc'
+    )
+
+
 def _mesh_dir(short_name: str) -> str:
     """
     The shared mesh directory for one unified mesh.
