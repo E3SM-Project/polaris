@@ -3,7 +3,7 @@ import xarray as xr
 from mpas_tools.io import open_dataset, write_netcdf
 
 from polaris import Step
-from polaris.constants import get_constant
+from polaris.ocean.ice_shelf import compute_land_ice_pressure_from_thickness
 
 
 class TopoRemap(Step):
@@ -70,8 +70,6 @@ class TopoRemap(Step):
         self._renormalize()
 
     def _preprocess(self):
-        ice_density = self.config.getfloat('isomip_plus', 'ice_density')
-
         with xr.open_dataset('topography.nc') as ds_in:
             if 't' in ds_in.dims:
                 ds_in = ds_in.chunk({'t': 1})
@@ -79,16 +77,18 @@ class TopoRemap(Step):
             ds_in.iceThickness.attrs['description'] = 'ice thickness'
             ds_in.iceThickness.attrs['units'] = 'm'
 
-            gravity = get_constant('standard_acceleration_of_gravity')
             ds_in['landIcePressure'] = (
-                ice_density * gravity * ds_in.iceThickness
+                compute_land_ice_pressure_from_thickness(
+                    land_ice_thickness=ds_in.iceThickness,
+                    modify_mask=ds_in.iceThickness > 0.0,
+                )
             )
-            ds_in.iceThickness.attrs['description'] = (
+            ds_in.landIcePressure.attrs['description'] = (
                 'pressure at the ice base'
             )
-            ds_in.iceThickness.attrs['units'] = 'Pa'
+            ds_in.landIcePressure.attrs['units'] = 'Pa'
 
-            ds_in.drop_vars(['upperSurface'])
+            ds_in = ds_in.drop_vars(['upperSurface'])
             ds_in = ds_in.rename(
                 {
                     'floatingMask': 'landIceFloatingFraction',
