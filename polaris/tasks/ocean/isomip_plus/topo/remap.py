@@ -4,6 +4,7 @@ from mpas_tools.io import open_dataset, write_netcdf
 
 from polaris import Step
 from polaris.ocean.ice_shelf import compute_land_ice_pressure_from_thickness
+from polaris.tasks.ocean.isomip_plus.topo.calving import calve_thin_ice
 
 
 class TopoRemap(Step):
@@ -70,9 +71,15 @@ class TopoRemap(Step):
         self._renormalize()
 
     def _preprocess(self):
+        config = self.config
+        min_ice_thickness = config.getfloat(
+            'isomip_plus_topo', 'min_ice_thickness'
+        )
+
         with xr.open_dataset('topography.nc') as ds_in:
             if 't' in ds_in.dims:
                 ds_in = ds_in.chunk({'t': 1})
+            ds_in = calve_thin_ice(ds_in, min_ice_thickness)
             ds_in['iceThickness'] = ds_in.upperSurface - ds_in.lowerSurface
             ds_in.iceThickness.attrs['description'] = 'ice thickness'
             ds_in.iceThickness.attrs['units'] = 'm'
@@ -143,12 +150,15 @@ class TopoRemap(Step):
         with open_dataset('topography_rename.nc') as ds_out:
             if 'Time' in ds_out.dims:
                 ds_out = ds_out.chunk({'Time': 1})
-            # renormalize all variables by ocean_frac
+            # renormalize all variables but ocean_frac itself, which the
+            # mesh cull compares with min_ocean_fraction
             ocean_frac = ds_out.oceanFraction
+            mask = ocean_frac > 0.0
             for var in ds_out:
+                if var == 'oceanFraction':
+                    continue
                 if 'nCells' in ds_out[var].dims:
                     attrs = ds_out[var].attrs
-                    mask = ocean_frac > 0.0
                     ds_out[var] = (ds_out[var] / ocean_frac).where(mask)
                     ds_out[var].attrs = attrs
 
