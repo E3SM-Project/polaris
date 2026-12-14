@@ -38,9 +38,11 @@ def test_physics_of_each_task():
     for task in tasks.values():
         config = task.config
         if task.variant == 'com':
+            assert config.get('isomip_plus', 'physics') == 'com'
             assert config.get('ocean', 'eos_type') == 'linear'
             assert config.getfloat('ocean', 'eos_linear_alpha') == 0.03836
         else:
+            assert config.get('isomip_plus', 'physics') == 'e3sm'
             assert config.get('ocean', 'eos_type') == 'teos-10'
 
 

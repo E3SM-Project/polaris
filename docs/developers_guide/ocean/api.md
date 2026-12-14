@@ -14,6 +14,7 @@
    Ocean.map_from_native_model_vars
    Ocean.map_var_list_from_native_model
    Ocean.open_model_dataset
+   Ocean.get_land_ice_vars
 
    add_tasks.add_ocean_tasks
 ```
