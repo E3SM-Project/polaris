@@ -21,6 +21,11 @@ _NEXT_LINK = re.compile(r'<([^>]+)>;\s*rel="next"')
 
 _FORK_OWNER = re.compile(r'github\.com[:/]([^/]+)/')
 
+_MINIMIZE_COMMENT = (
+    'mutation($id: ID!) { minimizeComment(input: {subjectId: $id, '
+    'classifier: OUTDATED}) { minimizedComment { isMinimized } } }'
+)
+
 
 class GitHubError(Exception):
     """A query failed, or a comment cannot be posted without ``gh``"""
@@ -266,12 +271,13 @@ def get_comments(repo: str, number: int) -> List[Dict[str, Any]]:
     Returns
     -------
     comments : list of dict
-        Each comment's ``id``, ``body``, ``url`` and the ``user`` who
-        wrote it
+        Each comment's ``id``, ``node_id`` (its GraphQL ID), ``body``,
+        ``url`` and the ``user`` who wrote it
     """
     return [
         {
             'id': item['id'],
+            'node_id': item.get('node_id', ''),
             'body': item['body'] or '',
             'url': item.get('html_url', ''),
             'user': (item.get('user') or {}).get('login', ''),
@@ -320,6 +326,34 @@ def update_comment(repo: str, comment_id: int, body_file: str) -> str:
         ]
     )
     return output.strip()
+
+
+def minimize_comment(node_id: str) -> None:
+    """
+    Hide a comment as outdated, which needs ``gh``, logged in as the
+    comment's author or someone with write access.  GitHub collapses it
+    behind an "outdated" label, and anyone can still expand it.
+
+    Parameters
+    ----------
+    node_id : str
+        The comment's GraphQL ID, its ``node_id`` in the REST API
+    """
+    if not gh_usable():
+        raise GitHubError(
+            'Hiding a comment needs gh, logged in, which is not available '
+            'here, so nothing was hidden.'
+        )
+    gh(
+        [
+            'api',
+            'graphql',
+            '-f',
+            f'query={_MINIMIZE_COMMENT}',
+            '-f',
+            f'id={node_id}',
+        ]
+    )
 
 
 def get_check_runs(repo: str, sha: str) -> List[Dict[str, Any]]:

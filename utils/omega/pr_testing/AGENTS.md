@@ -55,17 +55,21 @@ changes](#when-the-pr-changes)).  The Rules always apply.
   whole sections (see the next rule).  Your own words go in a notes file passed with `--notes`, and
   the comment is signed when you pass `--agent "<your name>"` (for example
   `--agent "Claude Code"`).
-- **One comment per machine.**  A PR never has two Testing comments for
-  the same machine.  If you already have one, from an earlier run or an
-  earlier head, `post` posts nothing: it saves the earlier comment's body
-  beside the new one and stops.  Combine the two as makes sense, then
-  post the result with `post --update`, which replaces the earlier
-  comment's body.  Start from the new comment, whose marker must stay
-  first.  Keep whole sections of the earlier one that still matter, such
-  as results the new run did not repeat or a failure your notes
-  explained, in a `<details>` block that names the earlier PR head, and
-  leave out what the new run supersedes.  Say in the notes what changed,
-  and never promise a later comment.
+- **One comment per machine for each PR head.**  GitHub notifies no one
+  when a comment is edited, so results that only replace an earlier
+  comment go unnoticed.  For a new head of the PR, `post` posts a new
+  comment and hides your comments for the same machine from earlier
+  heads as outdated, so only the latest shows in full; an earlier
+  comment that also reports on other machines stays visible, and `post`
+  says so.  If you already have a comment for the machine for the same
+  head, from an earlier run, `post` posts nothing: it saves the earlier
+  comment's body beside the new one and stops.  Combine the two as makes
+  sense, then post the result with `post --update`, which replaces the
+  earlier comment's body.  Start from the new comment, whose marker must
+  stay first.  Keep whole sections of the earlier one that still matter,
+  such as results the new run did not repeat or a failure your notes
+  explained, and leave out what the new run supersedes.  Say in the
+  notes what changed, and never promise a later comment.
 - **Never tick checklist boxes or edit the PR description.**  That is the
   requester's job.
 - **Build only through the utility.**  It builds Omega on the login node
@@ -335,15 +339,17 @@ found, test the new head without starting over.
   Run `setup --submit` with the new branch, which reuses
   the baseline when it has not changed.  Cancel the old branch's jobs
   if they have not started.
-- Run `report` for the new branch, combine it with the machine's earlier
-  comment and post it with `post --update` (see the Rules).  Say in the
-  notes what changed, such as "Updated after `<commit>` fixed the new
-  CTest."
+- Run `report` for the new branch and post it with `post`, which posts
+  a new comment and hides the machine's comment for the earlier head as
+  outdated (see the Rules).  Rerun all of the machine's rows, since the
+  hidden comment's results are for the old head.  Say in the notes what
+  changed, such as "Retested after `<commit>` fixed the new CTest."
 - For a machine with an agent on it, give the requester a prompt for
   that agent's existing session, not the one `init` printed, which is
   for starting fresh.  Name the new branch, say what changed in the PR
   and whether the baseline and Polaris commit are the same, and say
-  which rows to rerun and that its comment is updated, not replaced.
+  which rows to rerun and that `post` makes a new comment and hides
+  the old one.
   If you can reach that session (see [Talking with the
   tester](#talking-with-the-tester)), send it the prompt yourself, and
   tell the requester you did.  Send every later change to it too,
@@ -451,8 +457,9 @@ apply, with these differences:
 - Show the requester `~/.config/polaris_pr_test.cfg` here, as in [Before
   you start](#before-you-start).
 - Post with `post` here, once you have read the comment, instead of copying
-  it.  On a rerun, combine it with your earlier comment and post it with
-  `--update`.  If `gh` is not logged in here, put the comment in your reply as a
+  it.  For a new head, `post` makes a new comment and hides your
+  earlier one; on a rerun of the same head, combine it with your earlier
+  comment and post it with `--update`.  If `gh` is not logged in here, put the comment in your reply as a
   code block, and
   give the requester the path to its file, which `report` prints.  They can copy it to their
   own computer for the agent there to `post`, or post it by hand.

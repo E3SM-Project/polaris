@@ -39,6 +39,52 @@ class EarlierCommentError(ValueError):
 
 
 @dataclass
+class PostResult:
+    """
+    What posting a Testing comment did
+
+    Attributes
+    ----------
+    url : str
+        The URL of the comment that was posted or updated
+
+    updated : bool
+        Whether an existing comment was updated, rather than a new one
+        posted
+
+    hidden : list of str
+        The URLs of earlier comments, for other heads of the PR, that were
+        hidden as outdated
+
+    kept : list of str
+        The URLs of earlier comments, for other heads, that stay visible
+        because they also report on machines the new comment does not
+
+    not_hidden : list of str
+        Earlier comments that could not be hidden, each with the reason
+    """
+
+    url: str
+    updated: bool
+    hidden: List[str] = field(default_factory=list)
+    kept: List[str] = field(default_factory=list)
+    not_hidden: List[str] = field(default_factory=list)
+
+    def describe(self) -> str:
+        """Lines saying what was posted and hidden, for the user"""
+        lines = [f'{"Updated" if self.updated else "Posted"} {self.url}']
+        lines.extend(f'Hid as outdated: {url}' for url in self.hidden)
+        lines.extend(
+            f'Left visible, since it also reports on other machines: {url}'
+            for url in self.kept
+        )
+        lines.extend(
+            f'Could not hide as outdated: {item}' for item in self.not_hidden
+        )
+        return '\n'.join(lines)
+
+
+@dataclass
 class RowResult:
     """
     A row's line in a Testing comment, and the files pasted below it
@@ -522,7 +568,7 @@ def post_file(
     path: str,
     prefix: str,
     update: bool = False,
-) -> Tuple[str, bool]:
+) -> PostResult:
     """
     Post a Testing comment that a utility wrote, perhaps on another
     machine, from its file, once someone has read it
@@ -530,13 +576,25 @@ def post_file(
     The comment must have a marker for the pull request, so that only a
     comment the utility wrote is posted, and only on the PR it is for.
 
-    A PR has one Testing comment for each machine.  If the user ``gh`` is
-    logged in as already has a utility comment on the PR for any of the
-    same machines, from an earlier run or an earlier head of the PR,
-    nothing is posted: the earlier comment's body is written beside the
-    new one, for whoever posts to combine the two as makes sense, and
-    the combined comment then replaces the earlier one's body with
-    ``update``.
+    Each head of a PR gets its own Testing comment for a machine, since
+    GitHub notifies no one when a comment is edited, so reviewers miss
+    results that only replace an earlier comment's body.  What happens
+    depends on the latest utility comment on the PR for any of the same
+    machines, written by the user ``gh`` is logged in as:
+
+    - If there is none, the comment is posted.
+    - If it is for an earlier head of the PR, the comment is posted, and
+      the earlier comments for the same machines are hidden as outdated,
+      so that only the latest one for each machine shows in full.  An
+      earlier comment that also reports on machines the new one does not
+      stays visible.
+    - If it is for the same head, nothing is posted: the earlier
+      comment's body is written beside the new one, for whoever posts to
+      combine the two as makes sense, and the combined comment then
+      replaces the earlier one's body with ``update``.
+
+    With ``update``, the latest comment's body is replaced, whatever head
+    it is for.
 
     Parameters
     ----------
@@ -553,17 +611,14 @@ def post_file(
         The utility's marker prefix
 
     update : bool, optional
-        Whether to replace the body of the earlier comment for the same
-        machine, once it has been combined into this one
+        Whether to replace the body of the latest comment for the same
+        machines instead of posting a new one
 
     Returns
     -------
-    url : str
-        The URL of the comment
-
-    updated : bool
-        Whether an existing comment was updated, rather than a new one
-        posted
+    result : PostResult
+        The comment that was posted or updated, and the earlier comments
+        that were hidden or left visible
     """
     with open(path, 'r', encoding='utf-8') as f:
         marker = parse_marker(f.read(), prefix)
@@ -581,20 +636,29 @@ def post_file(
     if github.gh_usable():
         existing = find_machine_comment(repo, pull_request, prefix, marker)
     if existing is None:
-        return github.post_comment(repo, pull_request, path), False
-    if not update:
+        url = github.post_comment(repo, pull_request, path)
+        return PostResult(url=url, updated=False)
+    if update:
+        url = github.update_comment(repo, existing['id'], path)
+        return PostResult(url=url, updated=True)
+    earlier_marker = parse_marker(existing['body'], prefix) or {}
+    if _same_head(marker, earlier_marker):
         earlier = f'{os.path.splitext(path)[0]}.earlier.md'
         with open(earlier, 'w', encoding='utf-8') as f:
             f.write(existing['body'])
         machines = ', '.join(sorted(get_marker_machines(marker)))
         raise EarlierCommentError(
             f'Nothing was posted.  You already have a Testing comment for '
-            f'{machines} on PR {pull_request}: {existing["url"]}\n'
+            f'{machines} on PR {pull_request} for the same PR head: '
+            f'{existing["url"]}\n'
             f'Its body is in {earlier}.  Combine what still matters from it '
             f"with {path}, keeping the new comment's marker first, then "
             f'post again with --update to replace its body.'
         )
-    return github.update_comment(repo, existing['id'], path), True
+    url = github.post_comment(repo, pull_request, path)
+    result = PostResult(url=url, updated=False)
+    _hide_earlier_comments(repo, pull_request, prefix, marker, result)
+    return result
 
 
 def find_machine_comment(
@@ -647,6 +711,48 @@ def get_marker_machines(marker: Dict[str, Any]) -> Set[str]:
         str(row.get('row', '')).split('/')[0]
         for row in get_marker_rows(marker)
     }
+
+
+def _same_head(marker: Dict[str, Any], other: Dict[str, Any]) -> bool:
+    """Whether two markers are for the same, known head of the PR"""
+    head = marker.get('pr_head')
+    return head is not None and head == other.get('pr_head')
+
+
+def _hide_earlier_comments(
+    repo: str,
+    pull_request: int,
+    prefix: str,
+    marker: Dict[str, Any],
+    result: PostResult,
+) -> None:
+    """
+    Hide as outdated the earlier utility comments on a PR, for other heads,
+    that report only on machines a newly posted comment does, and note in
+    ``result`` the ones that stay visible
+    """
+    machines = get_marker_machines(marker)
+    user = github.get_user()
+    for comment in github.get_comments(repo, pull_request):
+        if comment['user'] != user:
+            continue
+        other = parse_marker(comment['body'], prefix)
+        if other is None or other.get('pr') != pull_request:
+            continue
+        if _same_head(marker, other):
+            continue
+        other_machines = get_marker_machines(other)
+        if not other_machines & machines:
+            continue
+        if not other_machines <= machines:
+            result.kept.append(comment['url'])
+            continue
+        try:
+            github.minimize_comment(comment['node_id'])
+        except github.GitHubError as e:
+            result.not_hidden.append(f'{comment["url"]}: {e}')
+        else:
+            result.hidden.append(comment['url'])
 
 
 def read_notes(filename: Optional[str]) -> Optional[str]:

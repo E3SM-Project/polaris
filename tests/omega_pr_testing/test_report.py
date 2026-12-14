@@ -385,10 +385,8 @@ def test_post_file(finished, tmp_path, monkeypatch):
     )
     posted = _mock_post(monkeypatch)
 
-    assert pr_test_report.post_file(UPSTREAM, 5, path, MARKER_PREFIX) == (
-        URL,
-        False,
-    )
+    result = pr_test_report.post_file(UPSTREAM, 5, path, MARKER_PREFIX)
+    assert (result.url, result.updated) == (URL, False)
     assert posted == [(UPSTREAM, 5, path)]
 
     with pytest.raises(ValueError, match='for PR 5, not 6'):

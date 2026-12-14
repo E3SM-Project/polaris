@@ -156,10 +156,10 @@ def _report(args):
 
 
 def _post(args):
-    url, updated = post_file(
+    result = post_file(
         UPSTREAM, args.pr, args.comment, MARKER_PREFIX, update=args.update
     )
-    print(f'{"Updated" if updated else "Posted"} {url}')
+    print(result.describe())
 
 
 def _status(args):
@@ -414,18 +414,21 @@ def _parse_args():
     post = subparsers.add_parser(
         'post',
         help='Post a Testing comment that report or lint wrote, once someone '
-        'has read it.  If you already have a comment on the PR for the same '
-        'machine, it posts nothing and saves that comment for you to combine '
-        'with this one; then pass --update.  Agents run this only with the '
-        "requester's permission.",
+        'has read it.  A new head of the PR gets a new comment, and your '
+        'comments for the same machine from earlier heads are hidden as '
+        'outdated.  If you already have a comment for the machine for the '
+        'same head, it posts nothing and saves that comment for you to '
+        'combine with this one; then pass --update.  Agents run this only '
+        "with the requester's permission.",
     )
     post.add_argument('--pr', type=int, required=True, help='The Omega PR')
     post.add_argument('comment', help="The comment's file")
     post.add_argument(
         '--update',
         action='store_true',
-        help='Replace the body of your earlier comment for the same machine '
-        'with this one, once you have combined the two',
+        help='Replace the body of your latest comment for the same machine '
+        'with this one, once you have combined the two, instead of posting '
+        'a new comment',
     )
     post.set_defaults(func=_post)
 

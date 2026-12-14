@@ -57,11 +57,12 @@ copying prompts between them.
 5. **`post`** posts a comment that `report` or `lint` wrote, once someone
    has read it.  Neither posts by itself.  A comment written on a machine
    without `gh` is copied unchanged to your computer and posted there.
-   A PR has one comment per machine: if you already have one for the
-   machine, from an earlier run or an earlier head of the PR, `post`
-   posts nothing and saves the earlier comment beside the new one.
-   Combine the two, then `post --update` replaces the earlier comment's
-   body.
+   Each head of a PR gets its own comment per machine, since GitHub
+   notifies no one about edits: for a new head, `post` posts a new
+   comment and hides your comments for the machine from earlier heads as
+   outdated.  If you already have one for the machine for the same head,
+   `post` posts nothing and saves it beside the new one.  Combine the
+   two, then `post --update` replaces the earlier comment's body.
 6. **`status`** lists which rows have been reported and whether they are
    for the PR's current head.  Given the test branch, it lists the rows to
    test from each machine.
