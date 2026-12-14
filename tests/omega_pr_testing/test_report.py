@@ -30,6 +30,7 @@ CTEST_MD = """### CTest unit tests:
 """
 
 URL = 'https://github.com/E3SM-Project/Omega/pull/5#comment'
+POLARIS = 'https://github.com/E3SM-Project/polaris/commit/'
 
 
 @pytest.fixture
@@ -59,10 +60,10 @@ def test_report(finished):
     )
     assert (
         f'Tested the merge of E3SM-Project/Omega#5 '
-        f'(`{manifest.pr_head[:10]}`) into `develop` '
-        f'(`{manifest.base_head[:10]}`) as `{manifest.test_commit[:10]}`, '
+        f'({manifest.pr_head}) into `develop` '
+        f'({manifest.base_head}) as {manifest.test_commit}, '
         f"against Polaris' Omega submodule "
-        f'(`{manifest.baseline_commit[:10]}`).'
+        f'({manifest.baseline_commit}).'
     ) in text
     assert (
         '| chrysalis, intel, openmpi | 50 of 50 passed | 3 of 3 passed | '
@@ -143,8 +144,10 @@ def test_report_baseline_polaris(finished):
 
     other = dataclasses.replace(manifest, baseline_polaris_commit='b' * 40)
     assert (
-        f'The baseline ran with Polaris `bbbbbbbbbb`, without the changes '
-        f'in Polaris `{manifest.polaris_commit[:10]}` that the PR needs.'
+        f'The baseline ran with Polaris [`bbbbbbb`]({POLARIS}{"b" * 40}), '
+        f'without the changes in Polaris '
+        f'[`{manifest.polaris_commit[:7]}`]'
+        f'({POLARIS}{manifest.polaris_commit}) that the PR needs.'
     ) in omega_pr_report.describe_commits(other)
 
 
@@ -385,10 +388,8 @@ def test_post_file(finished, tmp_path, monkeypatch):
     )
     posted = _mock_post(monkeypatch)
 
-    assert pr_test_report.post_file(UPSTREAM, 5, path, MARKER_PREFIX) == (
-        URL,
-        False,
-    )
+    result = pr_test_report.post_file(UPSTREAM, 5, path, MARKER_PREFIX)
+    assert (result.url, result.updated) == (URL, False)
     assert posted == [(UPSTREAM, 5, path)]
 
     with pytest.raises(ValueError, match='for PR 5, not 6'):

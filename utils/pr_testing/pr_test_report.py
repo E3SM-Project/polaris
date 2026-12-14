@@ -7,14 +7,23 @@ Polaris and CTest wrote, the notes, the signature and posting
 import json
 import os
 import re
+import tempfile
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
 import pr_test_github as github
 from pr_test_rows import MODEL_LABELS, Row
 
+#: the repositories whose commits the comments name
+E3SM_REPO = 'E3SM-Project/E3SM'
+OMEGA_REPO = 'E3SM-Project/Omega'
+POLARIS_REPO = 'E3SM-Project/polaris'
+
 #: version 2 lists a machine's rows in one marker; version 1 had one row
 MARKER_SCHEMA = 2
+
+#: how the line that marks an earlier Testing comment as outdated starts
+_OUTDATED = '**Outdated:**'
 
 #: the signature that Polaris's AGENTS.md prescribes for posts made by an
 #: agent on someone's behalf, on its own line at the top of the comment
@@ -36,6 +45,54 @@ class ReportError(Exception):
 
 class EarlierCommentError(ValueError):
     """There is already a Testing comment for the machine on the PR"""
+
+
+@dataclass
+class PostResult:
+    """
+    What posting a Testing comment did
+
+    Attributes
+    ----------
+    url : str
+        The URL of the comment that was posted or updated
+
+    updated : bool
+        Whether an existing comment was updated, rather than a new one
+        posted
+
+    outdated : list of str
+        The URLs of earlier comments, for other heads of the PR, that were
+        marked as outdated, with a link to the new comment
+
+    kept : list of str
+        The URLs of earlier comments, for other heads, that were left as
+        they were because they also report on machines the new comment
+        does not
+
+    not_marked : list of str
+        Earlier comments that could not be marked as outdated, each with
+        the reason
+    """
+
+    url: str
+    updated: bool
+    outdated: List[str] = field(default_factory=list)
+    kept: List[str] = field(default_factory=list)
+    not_marked: List[str] = field(default_factory=list)
+
+    def describe(self) -> str:
+        """Lines saying what was posted and marked, for the user"""
+        lines = [f'{"Updated" if self.updated else "Posted"} {self.url}']
+        lines.extend(f'Marked as outdated: {url}' for url in self.outdated)
+        lines.extend(
+            f'Left as it was, since it also reports on other machines: {url}'
+            for url in self.kept
+        )
+        lines.extend(
+            f'Could not mark as outdated: {item}' for item in self.not_marked
+        )
+        return '\n'.join(lines)
 
 
 @dataclass
@@ -323,10 +380,14 @@ def make_marker(prefix: str, **contents: Any) -> str:
     return f'<!-- {prefix} {json.dumps(contents)} -->'
 
 
+def _marker_pattern(prefix: str) -> re.Pattern:
+    """The pattern of a utility's marker"""
+    return re.compile(rf'<!--\s*{re.escape(prefix)}\s+(\{{.*?\}})\s*-->')
+
+
 def parse_marker(body: str, prefix: str) -> Optional[Dict[str, Any]]:
     """The marker in a comment's body, or ``None`` if it has none"""
-    pattern = re.compile(rf'<!--\s*{re.escape(prefix)}\s+(\{{.*?\}})\s*-->')
-    match = pattern.search(body)
+    match = _marker_pattern(prefix).search(body)
     if match is None:
         return None
     try:
@@ -522,7 +583,7 @@ def post_file(
     path: str,
     prefix: str,
     update: bool = False,
-) -> Tuple[str, bool]:
+) -> PostResult:
     """
     Post a Testing comment that a utility wrote, perhaps on another
     machine, from its file, once someone has read it
@@ -530,13 +591,27 @@ def post_file(
     The comment must have a marker for the pull request, so that only a
     comment the utility wrote is posted, and only on the PR it is for.
 
-    A PR has one Testing comment for each machine.  If the user ``gh`` is
-    logged in as already has a utility comment on the PR for any of the
-    same machines, from an earlier run or an earlier head of the PR,
-    nothing is posted: the earlier comment's body is written beside the
-    new one, for whoever posts to combine the two as makes sense, and
-    the combined comment then replaces the earlier one's body with
-    ``update``.
+    Each head of a PR gets its own Testing comment for a machine, since
+    GitHub notifies no one when a comment is edited, so reviewers miss
+    results that only replace an earlier comment's body.  What happens
+    depends on the latest utility comment on the PR for any of the same
+    machines, written by the user ``gh`` is logged in as:
+
+    - If there is none, the comment is posted.
+    - If it is for an earlier head of the PR, the comment is posted, and
+      each earlier comment for the same machines is marked as outdated:
+      a line under its heading names the head it tested and links the new
+      comment, and the rest of its body is folded into a ``<details>``
+      block, so that only the latest one for each machine shows in full.
+      An earlier comment that also reports on machines the new one does
+      not is left as it is.
+    - If it is for the same head, nothing is posted: the earlier
+      comment's body is written beside the new one, for whoever posts to
+      combine the two as makes sense, and the combined comment then
+      replaces the earlier one's body with ``update``.
+
+    With ``update``, the latest comment's body is replaced, whatever head
+    it is for.
 
     Parameters
     ----------
@@ -553,17 +628,14 @@ def post_file(
         The utility's marker prefix
 
     update : bool, optional
-        Whether to replace the body of the earlier comment for the same
-        machine, once it has been combined into this one
+        Whether to replace the body of the latest comment for the same
+        machines instead of posting a new one
 
     Returns
     -------
-    url : str
-        The URL of the comment
-
-    updated : bool
-        Whether an existing comment was updated, rather than a new one
-        posted
+    result : PostResult
+        The comment that was posted or updated, and the earlier comments
+        that were marked as outdated or left as they were
     """
     with open(path, 'r', encoding='utf-8') as f:
         marker = parse_marker(f.read(), prefix)
@@ -581,20 +653,29 @@ def post_file(
     if github.gh_usable():
         existing = find_machine_comment(repo, pull_request, prefix, marker)
     if existing is None:
-        return github.post_comment(repo, pull_request, path), False
-    if not update:
+        url = github.post_comment(repo, pull_request, path)
+        return PostResult(url=url, updated=False)
+    if update:
+        url = github.update_comment(repo, existing['id'], path)
+        return PostResult(url=url, updated=True)
+    earlier_marker = parse_marker(existing['body'], prefix) or {}
+    if _same_head(marker, earlier_marker):
         earlier = f'{os.path.splitext(path)[0]}.earlier.md'
         with open(earlier, 'w', encoding='utf-8') as f:
             f.write(existing['body'])
         machines = ', '.join(sorted(get_marker_machines(marker)))
         raise EarlierCommentError(
             f'Nothing was posted.  You already have a Testing comment for '
-            f'{machines} on PR {pull_request}: {existing["url"]}\n'
+            f'{machines} on PR {pull_request} for the same PR head: '
+            f'{existing["url"]}\n'
             f'Its body is in {earlier}.  Combine what still matters from it '
             f"with {path}, keeping the new comment's marker first, then "
             f'post again with --update to replace its body.'
         )
-    return github.update_comment(repo, existing['id'], path), True
+    url = github.post_comment(repo, pull_request, path)
+    result = PostResult(url=url, updated=False)
+    _mark_earlier_comments(repo, pull_request, prefix, marker, result)
+    return result
 
 
 def find_machine_comment(
@@ -647,6 +728,152 @@ def get_marker_machines(marker: Dict[str, Any]) -> Set[str]:
         str(row.get('row', '')).split('/')[0]
         for row in get_marker_rows(marker)
     }
+
+
+def _same_head(marker: Dict[str, Any], other: Dict[str, Any]) -> bool:
+    """Whether two markers are for the same, known head of the PR"""
+    head = marker.get('pr_head')
+    return head is not None and head == other.get('pr_head')
+
+
+def commit_ref(sha: str, repo: Optional[str] = None) -> str:
+    """
+    A commit as it is named in a comment, so that GitHub links it
+
+    GitHub links a full SHA on its own to the commit in the repository the
+    comment is on, showing it short.  A commit in another repository gets a
+    link of its own.
+
+    Parameters
+    ----------
+    sha : str
+        The commit's full SHA
+
+    repo : str, optional
+        The repository the commit is in, if not the one the comment is on,
+        such as ``E3SM-Project/polaris``
+
+    Returns
+    -------
+    ref : str
+        The commit as Markdown
+    """
+    if repo is None:
+        return sha
+    return f'[`{sha[:7]}`](https://github.com/{repo}/commit/{sha})'
+
+
+def _update_comment_body(repo: str, comment_id: int, body: str) -> None:
+    """Replace a comment's body with the given text"""
+    with tempfile.NamedTemporaryFile(
+        'w', suffix='.md', delete=False, encoding='utf-8'
+    ) as f:
+        f.write(body)
+        path = f.name
+    try:
+        github.update_comment(repo, comment_id, path)
+    finally:
+        os.remove(path)
+
+
+def _mark_earlier_comments(
+    repo: str,
+    pull_request: int,
+    prefix: str,
+    marker: Dict[str, Any],
+    result: PostResult,
+) -> None:
+    """
+    Mark as outdated the earlier utility comments on a PR, for other heads,
+    that report only on machines a newly posted comment does, and note in
+    ``result`` the ones left as they were
+    """
+    machines = get_marker_machines(marker)
+    user = github.get_user()
+    for comment in github.get_comments(repo, pull_request):
+        if comment['user'] != user:
+            continue
+        other = parse_marker(comment['body'], prefix)
+        if other is None or other.get('pr') != pull_request:
+            continue
+        if _same_head(marker, other):
+            continue
+        other_machines = get_marker_machines(other)
+        if not other_machines & machines:
+            continue
+        if not other_machines <= machines:
+            result.kept.append(comment['url'])
+            continue
+        body = mark_outdated(
+            comment['body'], prefix, other.get('pr_head'), marker, result.url
+        )
+        try:
+            _update_comment_body(repo, comment['id'], body)
+        except github.GitHubError as e:
+            result.not_marked.append(f'{comment["url"]}: {e}')
+        else:
+            result.outdated.append(comment['url'])
+
+
+def mark_outdated(
+    body: str,
+    prefix: str,
+    head: Optional[str],
+    marker: Dict[str, Any],
+    url: str,
+) -> str:
+    """
+    A Testing comment's body, marked as outdated by a newer comment
+
+    The signature, heading and marker stay at the top, so the comment is
+    still found and read as before.  A line under them names the head the
+    comment tested and links the newer comment, and the rest of the body is
+    folded into a ``<details>`` block.  A comment that is already marked
+    only has its line replaced, so that it links the newest comment.
+
+    Parameters
+    ----------
+    body : str
+        The earlier comment's body
+
+    prefix : str
+        The utility's marker prefix
+
+    head : str, optional
+        The PR head the earlier comment tested
+
+    marker : dict
+        The marker of the newer comment
+
+    url : str
+        The URL of the newer comment
+
+    Returns
+    -------
+    body : str
+        The marked body
+    """
+    match = _marker_pattern(prefix).search(body)
+    if match is None:
+        raise ValueError('The comment has no marker to mark it below.')
+    top = body[: match.end()]
+    rest = body[match.end() :].strip('\n')
+    # a SHA in a link's text would not be linked to its commit
+    tested = commit_ref(head) if head else 'an earlier head'
+    newer = marker.get('pr_head')
+    for_newer = f' for {commit_ref(newer)}' if newer else ''
+    line = (
+        f'{_OUTDATED} these results are for {tested}.  See the '
+        f'[newer results]({url}){for_newer}.'
+    )
+    if rest.startswith(_OUTDATED):
+        _, _, folded = rest.partition('\n')
+        folded = folded.strip('\n')
+        return f'{top}\n\n{line}\n\n{folded}\n'
+    return (
+        f'{top}\n\n{line}\n\n<details>\n<summary>Earlier results</summary>'
+        f'\n\n{rest}\n\n</details>\n'
+    )
 
 
 def read_notes(filename: Optional[str]) -> Optional[str]:

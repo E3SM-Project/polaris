@@ -18,6 +18,7 @@ SUITE_MD = {
 }
 
 CTEST_MD = '### CTest unit tests:\n- Result: All tests passed\n'
+OMEGA = 'https://github.com/E3SM-Project/Omega/commit/'
 
 
 @pytest.fixture
@@ -48,13 +49,11 @@ def test_report(finished):
         '## Testing on chrysalis with the shared Spack environments\n'
     )
     assert (
-        f'Tested E3SM-Project/polaris#835 (`{fixture.pr_head[:10]}`), '
+        f'Tested E3SM-Project/polaris#835 ({fixture.pr_head}), '
         f'Polaris 1.2.0-alpha.1 with mache '
     ) in text
     assert '`/shared/spack/dev_polaris_1.2.0`' in text
-    assert (
-        f'The baseline is `{fixture.main[:10]}`, Polaris 1.1.0-alpha.7'
-    ) in text
+    assert (f'The baseline is {fixture.main}, Polaris 1.1.0-alpha.7') in text
     assert (
         '| chrysalis, gnu, openmpi (MPAS-Ocean) | `mpaso_pr`: 3 of 3 passed '
         '|  |  |'
@@ -99,9 +98,10 @@ def test_describe_omega_merge(finished):
         dataclasses.replace(manifest, omega_merge=merge), 'shared', []
     )
 
+    omega = manifest.test.omega_commit
     assert (
-        f'Omega `{manifest.test.omega_commit[:10]}` with '
-        f'E3SM-Project/Omega#600 merged in (`mmmmmmmmmm`)'
+        f'Omega [`{omega[:7]}`]({OMEGA}{omega}) with '
+        f'E3SM-Project/Omega#600 merged in ([`mmmmmmm`]({OMEGA}{"m" * 40}))'
     ) in text
 
 

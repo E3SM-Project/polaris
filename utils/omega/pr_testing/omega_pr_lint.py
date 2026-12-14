@@ -159,7 +159,7 @@ def _find_ci_run(sha):
 
 
 def _format_ci_line(manifest, ci_run):
-    head = f'`{manifest.pr_head[:10]}`'
+    head = manifest.pr_head
     if ci_run is None:
         return (
             f'Omega CI has not run its `{CI_JOB}` job on the PR head {head}.'
