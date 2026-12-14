@@ -37,7 +37,7 @@ The new map spreads snow-capping runoff through the ocean over at least a
 fixed distance, and farther only as needed to keep its concentration
 under a limit. It follows MOSART's
 routing when the mesh's MOSART parameter file is given. The step is
-written in Python and runs in the
+written in Python and runs as a task of the
 [component-inputs workflow](e3sm_init_component_inputs.md).
 
 River runoff keeps its current map. Nothing in the coupled runs so far
@@ -145,14 +145,16 @@ removed.
 
 ### Requirement: Polaris builds the map for each unified mesh.
 
-Date last modified: 2026/12/07
+Date last modified: 2026/12/14
 
 Contributors: Xylar Asay-Davis, Claude
 
-Polaris builds the snow-capping map from the mesh and datasets in the
-Polaris database, with no input from ELM, so a new mesh gets it from the
-same workflow as its other component inputs. MOSART's parameter file is
-an optional input, until Polaris can compute the same routing itself.
+Polaris builds the snow-capping map for an existing unified mesh from its
+files in an inputdata directory, including a machine's local one, so a
+mesh need not be public yet. The map needs no input from ELM.
+
+Polaris can later build the map in the same workflow as the mesh and its
+other component inputs, with no change to how the map is made.
 
 ### Requirement: Concentration is reported.
 
@@ -347,7 +349,7 @@ The ocean graph that the fill and smoothing use has no edges across
 
 ### Algorithm Design: Polaris builds the map for each unified mesh.
 
-Date last modified: 2026/12/07
+Date last modified: 2026/12/14
 
 Contributors: Xylar Asay-Davis, Claude
 
@@ -356,7 +358,8 @@ The inputs are:
 - the culled ocean mesh: cell centers, areas, `cellsOnCell` and `dcEdge`;
 - the runoff grid: the SCRIP file of the culled land mesh, which is the
   runoff grid on unified meshes;
-- optionally, the mesh's MOSART parameter file, for its `dnID`;
+- the mesh's MOSART parameter file, for its `dnID`, until Polaris
+  computes the same routing itself;
 - the glacier fraction on the land mesh, remapped conservatively from
   `mksrf_glacier_3x3min_simyr2000.c120926.nc`, the 3-arcminute dataset
   that ELM's `PCT_GLACIER` comes from.
@@ -389,7 +392,7 @@ cell before scaling by areas.
 
 ### Implementation: Runoff stays in the ocean it can reach.
 
-Date last modified: 2026/12/07
+Date last modified: 2026/12/14
 
 Contributors: Xylar Asay-Davis, Claude
 
@@ -399,7 +402,8 @@ Contributors: Xylar Asay-Davis, Claude
 - Without one, routing uses a priority-flood search from the coastal land
   cells, which fills pits and gives each cell the neighbour it drains to
   in one pass. Surface elevation comes from the topography that Polaris
-  already remaps to the base mesh.
+  remaps to the base mesh, so only a task that builds the mesh can link
+  it. The inputdata task always links a MOSART file.
 - Entry cells come from a `scipy.spatial.cKDTree` of coastal ocean cells in
   Cartesian coordinates. Andrew Nolan's ESMF-based nearest-neighbour script
   ([E3SM-Project/E3SM-init#3](https://github.com/E3SM-Project/E3SM-init/pull/3))
@@ -440,16 +444,45 @@ Date last modified: 2026/12/14
 Contributors: Xylar Asay-Davis, Claude
 
 A `snow_capping_runoff_map` step goes in
-`polaris/tasks/e3sm/init/component_inputs/`, with a task of its own for
-each unified mesh, `<mesh>_component_inputs_snow_capping_runoff_map`. The
-task shares the culled meshes and remapped topography with the other
-component-inputs tasks, and stages the map in the `inputdata` layout. It
-needs no MPI and no ocean model.
+`polaris/tasks/e3sm/init/component_inputs/`. It reads its mesh inputs under
+fixed local names: the culled ocean mesh, the SCRIP file of the culled land
+mesh and the MOSART parameter file. The task that adds the step links
+them; the step does not know where they come from. It needs no MPI and no
+ocean model.
 
-> **Rationale.** The map cannot join the existing tasks because the
-> mesh's MOSART parameter file is made outside Polaris, after the mesh's
-> other inputs. The user names it in `mosart_parameter_file` when setting
-> up the task.
+For now, one task, `e3sm/init/component_inputs/snow_capping_runoff_map`,
+links them from an existing mesh in an inputdata directory. A user config
+file names the mesh in `[snow_capping_runoff_map]`:
+
+```cfg
+[snow_capping_runoff_map]
+# the mesh's E3SM short name and the creation date of its staged files
+mesh_short_name = u04-oi6to18-lr12p5
+mesh_creation_date = 20261020
+# defaults to the machine's local inputdata, [inputdata] base_path
+inputdata_dir =
+# default to the staged culled meshes under share/meshes/mpas/unified/
+ocean_mesh_file =
+land_scrip_file =
+mosart_parameter_file = rof/mosart/MOSART_u04-oi6to18-lr12p5.nc
+```
+
+Relative paths are under `inputdata_dir`. An explicit path covers files
+staged elsewhere, such as u01's ocean mesh, which is staged only in its
+MPAS-Ocean initial condition. The task stages the map under `cpl/cpl6/`
+in the inputdata layout, stamped with its own creation date.
+
+Once Polaris computes the routing, a task for each unified mesh can link
+the same inputs from the steps that build the mesh, and stage the map
+with its other component inputs.
+
+> **Rationale.** The map cannot join the existing component-inputs tasks.
+> They build the mesh, and a released mesh cannot be rebuilt bit for bit,
+> so a map made in a fresh work directory would not match it. The MOSART
+> parameter file is also made outside Polaris, after the mesh's other
+> inputs. Fixed local names keep the step independent of where its inputs
+> come from, so moving into the end-to-end workflow changes only the
+> task. The machine's local inputdata holds meshes before they are public.
 
 The raw glacier dataset goes in the Polaris database. On a Voronoi land
 mesh, the nearest cell center to a point is the cell that holds it, so the
@@ -502,10 +535,6 @@ Contributors: Xylar Asay-Davis, Claude
   today. The step's run time and the map's number of entries are
   reported. With $k = 0$, u01's map has 9.8e7 entries, against 6.8e7 in
   today's.
-- On u01, built without the MOSART file, the test reports where Polaris's
-  routing sends Greenland's glaciated land to different entry cells from
-  MOSART's. This measures how close Polaris is to computing the routing
-  itself.
 
 ### Testing and Validation: The map has no effect where data icebergs replace ice runoff.
 
