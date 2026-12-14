@@ -415,7 +415,7 @@ def _parse_args():
         'post',
         help='Post a Testing comment that report or lint wrote, once someone '
         'has read it.  A new head of the PR gets a new comment, and your '
-        'comments for the same machine from earlier heads are hidden as '
+        'comments for the same machine from earlier heads are marked as '
         'outdated.  If you already have a comment for the machine for the '
         'same head, it posts nothing and saves that comment for you to '
         'combine with this one; then pass --update.  Agents run this only '

@@ -7,6 +7,7 @@ Polaris and CTest wrote, the notes, the signature and posting
 import json
 import os
 import re
+import tempfile
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
@@ -15,6 +16,9 @@ from pr_test_rows import MODEL_LABELS, Row
 
 #: version 2 lists a machine's rows in one marker; version 1 had one row
 MARKER_SCHEMA = 2
+
+#: how the line that marks an earlier Testing comment as outdated starts
+_OUTDATED = '**Outdated:**'
 
 #: the signature that Polaris's AGENTS.md prescribes for posts made by an
 #: agent on someone's behalf, on its own line at the top of the comment
@@ -52,34 +56,36 @@ class PostResult:
         Whether an existing comment was updated, rather than a new one
         posted
 
-    hidden : list of str
+    outdated : list of str
         The URLs of earlier comments, for other heads of the PR, that were
-        hidden as outdated
+        marked as outdated, with a link to the new comment
 
     kept : list of str
-        The URLs of earlier comments, for other heads, that stay visible
-        because they also report on machines the new comment does not
+        The URLs of earlier comments, for other heads, that were left as
+        they were because they also report on machines the new comment
+        does not
 
-    not_hidden : list of str
-        Earlier comments that could not be hidden, each with the reason
+    not_marked : list of str
+        Earlier comments that could not be marked as outdated, each with
+        the reason
     """
 
     url: str
     updated: bool
-    hidden: List[str] = field(default_factory=list)
+    outdated: List[str] = field(default_factory=list)
     kept: List[str] = field(default_factory=list)
-    not_hidden: List[str] = field(default_factory=list)
+    not_marked: List[str] = field(default_factory=list)
 
     def describe(self) -> str:
-        """Lines saying what was posted and hidden, for the user"""
+        """Lines saying what was posted and marked, for the user"""
         lines = [f'{"Updated" if self.updated else "Posted"} {self.url}']
-        lines.extend(f'Hid as outdated: {url}' for url in self.hidden)
+        lines.extend(f'Marked as outdated: {url}' for url in self.outdated)
         lines.extend(
-            f'Left visible, since it also reports on other machines: {url}'
+            f'Left as it was, since it also reports on other machines: {url}'
             for url in self.kept
         )
         lines.extend(
-            f'Could not hide as outdated: {item}' for item in self.not_hidden
+            f'Could not mark as outdated: {item}' for item in self.not_marked
         )
         return '\n'.join(lines)
 
@@ -369,10 +375,14 @@ def make_marker(prefix: str, **contents: Any) -> str:
     return f'<!-- {prefix} {json.dumps(contents)} -->'
 
 
+def _marker_pattern(prefix: str) -> re.Pattern:
+    """The pattern of a utility's marker"""
+    return re.compile(rf'<!--\s*{re.escape(prefix)}\s+(\{{.*?\}})\s*-->')
+
+
 def parse_marker(body: str, prefix: str) -> Optional[Dict[str, Any]]:
     """The marker in a comment's body, or ``None`` if it has none"""
-    pattern = re.compile(rf'<!--\s*{re.escape(prefix)}\s+(\{{.*?\}})\s*-->')
-    match = pattern.search(body)
+    match = _marker_pattern(prefix).search(body)
     if match is None:
         return None
     try:
@@ -584,10 +594,12 @@ def post_file(
 
     - If there is none, the comment is posted.
     - If it is for an earlier head of the PR, the comment is posted, and
-      the earlier comments for the same machines are hidden as outdated,
-      so that only the latest one for each machine shows in full.  An
-      earlier comment that also reports on machines the new one does not
-      stays visible.
+      each earlier comment for the same machines is marked as outdated:
+      a line under its heading names the head it tested and links the new
+      comment, and the rest of its body is folded into a ``<details>``
+      block, so that only the latest one for each machine shows in full.
+      An earlier comment that also reports on machines the new one does
+      not is left as it is.
     - If it is for the same head, nothing is posted: the earlier
       comment's body is written beside the new one, for whoever posts to
       combine the two as makes sense, and the combined comment then
@@ -618,7 +630,7 @@ def post_file(
     -------
     result : PostResult
         The comment that was posted or updated, and the earlier comments
-        that were hidden or left visible
+        that were marked as outdated or left as they were
     """
     with open(path, 'r', encoding='utf-8') as f:
         marker = parse_marker(f.read(), prefix)
@@ -657,7 +669,7 @@ def post_file(
         )
     url = github.post_comment(repo, pull_request, path)
     result = PostResult(url=url, updated=False)
-    _hide_earlier_comments(repo, pull_request, prefix, marker, result)
+    _mark_earlier_comments(repo, pull_request, prefix, marker, result)
     return result
 
 
@@ -719,7 +731,25 @@ def _same_head(marker: Dict[str, Any], other: Dict[str, Any]) -> bool:
     return head is not None and head == other.get('pr_head')
 
 
-def _hide_earlier_comments(
+def _short_head(head: Optional[str]) -> str:
+    """A PR head as it is named in a comment"""
+    return f'`{head[:10]}`' if head else 'an earlier head'
+
+
+def _update_comment_body(repo: str, comment_id: int, body: str) -> None:
+    """Replace a comment's body with the given text"""
+    with tempfile.NamedTemporaryFile(
+        'w', suffix='.md', delete=False, encoding='utf-8'
+    ) as f:
+        f.write(body)
+        path = f.name
+    try:
+        github.update_comment(repo, comment_id, path)
+    finally:
+        os.remove(path)
+
+
+def _mark_earlier_comments(
     repo: str,
     pull_request: int,
     prefix: str,
@@ -727,9 +757,9 @@ def _hide_earlier_comments(
     result: PostResult,
 ) -> None:
     """
-    Hide as outdated the earlier utility comments on a PR, for other heads,
+    Mark as outdated the earlier utility comments on a PR, for other heads,
     that report only on machines a newly posted comment does, and note in
-    ``result`` the ones that stay visible
+    ``result`` the ones left as they were
     """
     machines = get_marker_machines(marker)
     user = github.get_user()
@@ -747,12 +777,72 @@ def _hide_earlier_comments(
         if not other_machines <= machines:
             result.kept.append(comment['url'])
             continue
+        body = mark_outdated(
+            comment['body'], prefix, other.get('pr_head'), marker, result.url
+        )
         try:
-            github.minimize_comment(comment['node_id'])
+            _update_comment_body(repo, comment['id'], body)
         except github.GitHubError as e:
-            result.not_hidden.append(f'{comment["url"]}: {e}')
+            result.not_marked.append(f'{comment["url"]}: {e}')
         else:
-            result.hidden.append(comment['url'])
+            result.outdated.append(comment['url'])
+
+
+def mark_outdated(
+    body: str,
+    prefix: str,
+    head: Optional[str],
+    marker: Dict[str, Any],
+    url: str,
+) -> str:
+    """
+    A Testing comment's body, marked as outdated by a newer comment
+
+    The signature, heading and marker stay at the top, so the comment is
+    still found and read as before.  A line under them names the head the
+    comment tested and links the newer comment, and the rest of the body is
+    folded into a ``<details>`` block.  A comment that is already marked
+    only has its line replaced, so that it links the newest comment.
+
+    Parameters
+    ----------
+    body : str
+        The earlier comment's body
+
+    prefix : str
+        The utility's marker prefix
+
+    head : str, optional
+        The PR head the earlier comment tested
+
+    marker : dict
+        The marker of the newer comment
+
+    url : str
+        The URL of the newer comment
+
+    Returns
+    -------
+    body : str
+        The marked body
+    """
+    match = _marker_pattern(prefix).search(body)
+    if match is None:
+        raise ValueError('The comment has no marker to mark it below.')
+    top = body[: match.end()]
+    rest = body[match.end() :].strip('\n')
+    line = (
+        f'{_OUTDATED} these results are for {_short_head(head)}.  See the '
+        f'[results for {_short_head(marker.get("pr_head"))}]({url}).'
+    )
+    if rest.startswith(_OUTDATED):
+        _, _, folded = rest.partition('\n')
+        folded = folded.strip('\n')
+        return f'{top}\n\n{line}\n\n{folded}\n'
+    return (
+        f'{top}\n\n{line}\n\n<details>\n<summary>Earlier results</summary>'
+        f'\n\n{rest}\n\n</details>\n'
+    )
 
 
 def read_notes(filename: Optional[str]) -> Optional[str]:

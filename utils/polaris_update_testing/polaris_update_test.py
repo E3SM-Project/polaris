@@ -339,7 +339,7 @@ def _parse_args():
         help='Post a Testing comment that report wrote, such as one copied '
         'from a machine without gh.  A new head of the PR gets a new '
         'comment, and your comments for the same machine from earlier heads '
-        'are hidden as outdated.  If you already have a comment for the '
+        'are marked as outdated.  If you already have a comment for the '
         'machine for the same head, it posts nothing and saves that comment '
         'for you to combine with this one; then pass --update.  Agents run '
         "this only with the requester's permission.",

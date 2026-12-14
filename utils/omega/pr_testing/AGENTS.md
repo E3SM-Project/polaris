@@ -58,10 +58,11 @@ changes](#when-the-pr-changes)).  The Rules always apply.
 - **One comment per machine for each PR head.**  GitHub notifies no one
   when a comment is edited, so results that only replace an earlier
   comment go unnoticed.  For a new head of the PR, `post` posts a new
-  comment and hides your comments for the same machine from earlier
-  heads as outdated, so only the latest shows in full; an earlier
-  comment that also reports on other machines stays visible, and `post`
-  says so.  If you already have a comment for the machine for the same
+  comment and marks your comments for the same machine from earlier
+  heads as outdated: a line under each heading names the head it tested
+  and links the new comment, and the rest is folded away, so only the
+  latest shows in full.  An earlier comment that also reports on other
+  machines is left as it is, and `post` says so.  If you already have a comment for the machine for the same
   head, from an earlier run, `post` posts nothing: it saves the earlier
   comment's body beside the new one and stops.  Combine the two as makes
   sense, then post the result with `post --update`, which replaces the
@@ -340,16 +341,16 @@ found, test the new head without starting over.
   the baseline when it has not changed.  Cancel the old branch's jobs
   if they have not started.
 - Run `report` for the new branch and post it with `post`, which posts
-  a new comment and hides the machine's comment for the earlier head as
+  a new comment and marks the machine's comment for the earlier head as
   outdated (see the Rules).  Rerun all of the machine's rows, since the
-  hidden comment's results are for the old head.  Say in the notes what
+  outdated comment's results are for the old head.  Say in the notes what
   changed, such as "Retested after `<commit>` fixed the new CTest."
 - For a machine with an agent on it, give the requester a prompt for
   that agent's existing session, not the one `init` printed, which is
   for starting fresh.  Name the new branch, say what changed in the PR
   and whether the baseline and Polaris commit are the same, and say
-  which rows to rerun and that `post` makes a new comment and hides
-  the old one.
+  which rows to rerun and that `post` makes a new comment and marks
+  the old one as outdated.
   If you can reach that session (see [Talking with the
   tester](#talking-with-the-tester)), send it the prompt yourself, and
   tell the requester you did.  Send every later change to it too,
@@ -457,8 +458,8 @@ apply, with these differences:
 - Show the requester `~/.config/polaris_pr_test.cfg` here, as in [Before
   you start](#before-you-start).
 - Post with `post` here, once you have read the comment, instead of copying
-  it.  For a new head, `post` makes a new comment and hides your
-  earlier one; on a rerun of the same head, combine it with your earlier
+  it.  For a new head, `post` makes a new comment and marks your
+  earlier one as outdated; on a rerun of the same head, combine it with your earlier
   comment and post it with `--update`.  If `gh` is not logged in here, put the comment in your reply as a
   code block, and
   give the requester the path to its file, which `report` prints.  They can copy it to their

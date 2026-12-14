@@ -59,8 +59,8 @@ copying prompts between them.
    without `gh` is copied unchanged to your computer and posted there.
    Each head of a PR gets its own comment per machine, since GitHub
    notifies no one about edits: for a new head, `post` posts a new
-   comment and hides your comments for the machine from earlier heads as
-   outdated.  If you already have one for the machine for the same head,
+   comment and marks your comments for the machine from earlier heads as
+   outdated, with a link to the new one.  If you already have one for the machine for the same head,
    `post` posts nothing and saves it beside the new one.  Combine the
    two, then `post --update` replaces the earlier comment's body.
 6. **`status`** lists which rows have been reported and whether they are
