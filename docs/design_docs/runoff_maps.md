@@ -103,17 +103,6 @@ interior. Measured on u01, where "Ross inlet" is the embayment above:
 distance, with a 1,250 km e-folding scale, as E3SM v3's maps did poleward
 of 58°.
 
-## Open Questions
-
-**Is smoothing worth its cost, and with how many steps?** Smoothing
-softens the abrupt edge that the fill leaves at the limit. On u01, with a
-50 km minimum footprint, 4 steps nearly double the map, from 9.8e7 to
-1.8e8 entries. In the prototype they lower v4arc's highest capped-snow
-rate from 31 to 22 m/yr and barely change the wet-glacier hot spots.
-Whether a smoother edge matters to the ocean and sea ice can only be
-judged in coupled runs, which have not started. Until then, the number of
-steps in the config is a placeholder, and 0 turns smoothing off.
-
 ## Requirements
 
 ### Requirement: Runoff is conserved.
@@ -217,7 +206,7 @@ Contributors: Xylar Asay-Davis, Claude
 
 ### Algorithm Design: Runoff concentration is bounded.
 
-Date last modified: 2026/12/07
+Date last modified: 2026/12/14
 
 Contributors: Xylar Asay-Davis, Claude
 
@@ -248,8 +237,8 @@ Contributors: Xylar Asay-Davis, Claude
    $$
    where $c$ is the concentration factor, $n_{max}$ is the most edges any
    cell has and $\beta \le 1$. The steps act only on edges within the
-   footprints, widened by $k$ cells. With $k = 0$, the map is the fill
-   alone.
+   footprints, widened by $k$ cells. By default $k = 0$, and the map is
+   the fill alone.
 
 The weights depend only on the reference runoff, so the final map is still
 linear in the runoff the model produces.
@@ -283,6 +272,12 @@ linear in the runoff the model produces.
 > number of cells per step at any resolution. Restricting the steps to the
 > footprints keeps runoff that enters away from glaciated coasts in its
 > entry cell, so those columns of the map keep a single entry.
+>
+> Smoothing is off by default because the fill alone passed a coupled test
+> (see Testing), and smoothing is costly. On u01, 4 steps nearly double
+> the map, from 9.8e7 to 1.8e8 entries. They lower v4arc's highest
+> capped-snow rate from 31 to 22 m/yr and barely change the wet-glacier
+> hot spots.
 >
 > Antarctic surface mass balance is about 2,100 Gt/yr over about 14
 > million km², or 0.15 m/yr of water. Nearly all of it leaves ELM as
@@ -415,7 +410,7 @@ Contributors: Xylar Asay-Davis, Claude
 
 ### Implementation: Runoff concentration is bounded.
 
-Date last modified: 2026/12/07
+Date last modified: 2026/12/14
 
 Contributors: Xylar Asay-Davis, Claude
 
@@ -432,24 +427,29 @@ A `[snow_capping_runoff_map]` config section holds the options:
 [snow_capping_runoff_map]
 max_concentration = 20.
 min_footprint_radius_km = 50.
-smoothing_steps = 4
+smoothing_steps = 0
 iceberg_removal_latitude = -57.
+unrouted_latitude = -60.
 mosart_parameter_file =
 ```
 
-`smoothing_steps` is a placeholder until coupled runs show whether
-smoothing is needed.
-
 ### Implementation: Polaris builds the map for each unified mesh.
 
-Date last modified: 2026/12/07
+Date last modified: 2026/12/14
 
 Contributors: Xylar Asay-Davis, Claude
 
 A `snow_capping_runoff_map` step goes in
-`polaris/tasks/e3sm/init/component_inputs/`. It belongs to the
-`mapping_and_masks` task that the component-inputs design reserves for
-mapping products. It needs no MPI.
+`polaris/tasks/e3sm/init/component_inputs/`, with a task of its own for
+each unified mesh, `<mesh>_component_inputs_snow_capping_runoff_map`. The
+task shares the culled meshes and remapped topography with the other
+component-inputs tasks, and stages the map in the `inputdata` layout. It
+needs no MPI and no ocean model.
+
+> **Rationale.** The map cannot join the existing tasks because the
+> mesh's MOSART parameter file is made outside Polaris, after the mesh's
+> other inputs. The user names it in `mosart_parameter_file` when setting
+> up the task.
 
 The raw glacier dataset goes in the Polaris database. On a Voronoi land
 mesh, the nearest cell center to a point is the cell that holds it, so the
@@ -489,7 +489,7 @@ that no weight crosses the barrier.
 
 ### Testing and Validation: Runoff concentration is bounded.
 
-Date last modified: 2026/12/07
+Date last modified: 2026/12/14
 
 Contributors: Xylar Asay-Davis, Claude
 
@@ -500,7 +500,8 @@ Contributors: Xylar Asay-Davis, Claude
   concentration factor stays under the limit, against 881 in the Ross
   inlet, 1,016 at the worst hot spot in Antarctica and 153 in Greenland
   today. The step's run time and the map's number of entries are
-  reported; the entries should stay near the 6.8e7 of today's map.
+  reported. With $k = 0$, u01's map has 9.8e7 entries, against 6.8e7 in
+  today's.
 - On u01, built without the MOSART file, the test reports where Polaris's
   routing sends Greenland's glaciated land to different entry cells from
   MOSART's. This measures how close Polaris is to computing the routing
@@ -517,19 +518,33 @@ enters the ocean south of 57°S.
 
 ### Testing and Validation: Polaris builds the map for each unified mesh.
 
-Date last modified: 2026/12/02
+Date last modified: 2026/12/14
 
 Contributors: Xylar Asay-Davis, Claude
 
-The step runs for u01, u04 and u05. The E3SM team then runs a coupled case
-with the new maps, ideally from a restart before sea ice piled up in the
-Ross inlet, and checks sea-ice thickness and speed at the old hot spots,
-including Sermilik Fjord and Southeast Alaska.
+The step runs for u01, u04 and u05.
+
+A coupled u01 case tests the map with the fill alone ($k = 0$). It is
+v4arc's ne256 case on Perlmutter GPUs, started from 0001-01-01 so the map
+acts from austral summer onward. With today's map, this case aborted
+on 0001-05-22, with sea ice moving at about 9 m/s at the Ross Ice Shelf
+front. With the new map, it reached 0001-06-01 with no sea-ice CFL errors
+([run page](https://e3sm.atlassian.net/wiki/spaces/CM/pages/6975586306/20261208.v4arc.ne256_u01.WCYCLXX1850.pm-gpu.snowcap_k0)).
+At the two Ross-front sites where the original run aborted, sea ice stayed
+under 1.5 m thick, against up to 41 m in the original run by late May.
+Daily-mean ice speeds stayed under 2.7 m/s everywhere south of 60°S. The
+case is not reproducible run to run, so the missing crash alone is weak
+evidence; the difference in thickness is not.
+
+Still to check: sea-ice thickness and speed at the Northern Hemisphere hot
+spots, Sermilik Fjord and Southeast Alaska, and a run past the original's
+second abort on 0001-06-04.
 
 The case's sea-ice dynamics time step should keep ice at 3 m/s within the
 shortest sea-ice edge. On u01 that edge is 1.42 km, so the step can be at
 most about 470 s. Two dynamics subcycles of a 600 s sea-ice step (300 s)
-meet this; one subcycle (600 s) does not.
+meet this; one subcycle (600 s) does not. The coupled test above used one
+subcycle and still had no CFL errors.
 
 ### Testing and Validation: Concentration is reported.
 
