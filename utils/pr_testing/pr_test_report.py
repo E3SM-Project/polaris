@@ -14,6 +14,11 @@ from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 import pr_test_github as github
 from pr_test_rows import MODEL_LABELS, Row
 
+#: the repositories whose commits the comments name
+E3SM_REPO = 'E3SM-Project/E3SM'
+OMEGA_REPO = 'E3SM-Project/Omega'
+POLARIS_REPO = 'E3SM-Project/polaris'
+
 #: version 2 lists a machine's rows in one marker; version 1 had one row
 MARKER_SCHEMA = 2
 
@@ -731,9 +736,31 @@ def _same_head(marker: Dict[str, Any], other: Dict[str, Any]) -> bool:
     return head is not None and head == other.get('pr_head')
 
 
-def _short_head(head: Optional[str]) -> str:
-    """A PR head as it is named in a comment"""
-    return f'`{head[:10]}`' if head else 'an earlier head'
+def commit_ref(sha: str, repo: Optional[str] = None) -> str:
+    """
+    A commit as it is named in a comment, so that GitHub links it
+
+    GitHub links a full SHA on its own to the commit in the repository the
+    comment is on, showing it short.  A commit in another repository gets a
+    link of its own.
+
+    Parameters
+    ----------
+    sha : str
+        The commit's full SHA
+
+    repo : str, optional
+        The repository the commit is in, if not the one the comment is on,
+        such as ``E3SM-Project/polaris``
+
+    Returns
+    -------
+    ref : str
+        The commit as Markdown
+    """
+    if repo is None:
+        return sha
+    return f'[`{sha[:7]}`](https://github.com/{repo}/commit/{sha})'
 
 
 def _update_comment_body(repo: str, comment_id: int, body: str) -> None:
@@ -831,9 +858,13 @@ def mark_outdated(
         raise ValueError('The comment has no marker to mark it below.')
     top = body[: match.end()]
     rest = body[match.end() :].strip('\n')
+    # a SHA in a link's text would not be linked to its commit
+    tested = commit_ref(head) if head else 'an earlier head'
+    newer = marker.get('pr_head')
+    for_newer = f' for {commit_ref(newer)}' if newer else ''
     line = (
-        f'{_OUTDATED} these results are for {_short_head(head)}.  See the '
-        f'[results for {_short_head(marker.get("pr_head"))}]({url}).'
+        f'{_OUTDATED} these results are for {tested}.  See the '
+        f'[newer results]({url}){for_newer}.'
     )
     if rest.startswith(_OUTDATED):
         _, _, folded = rest.partition('\n')

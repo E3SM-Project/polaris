@@ -121,8 +121,8 @@ def test_post_a_new_head_marks_earlier_comments(github, tmp_path):
     marker = pr_test_report.parse_marker(body, PREFIX)
     assert marker is not None and marker['pr_head'] == 'old'
     assert body.index('-->') < body.index('**Outdated:**')
-    assert '**Outdated:** these results are for `old`.' in body
-    assert f'[results for `new`]({POSTED})' in body
+    assert '**Outdated:** these results are for old.' in body
+    assert f'[newer results]({POSTED}) for new.' in body
     assert '<details>' in body and 'Earlier details' in body
 
 
@@ -167,9 +167,17 @@ def test_mark_outdated_twice_links_the_newest_comment():
     twice = pr_test_report.mark_outdated(once, PREFIX, 'first', third, 'u3')
     assert twice.count('**Outdated:**') == 1
     assert twice.count('<details>') == 1
-    assert '[results for `third`](u3)' in twice
+    assert '[newer results](u3) for third.' in twice
     assert 'u2' not in twice
     assert 'Earlier details' in twice
+
+
+def test_commit_ref():
+    sha = '0123456789abcdef0123456789abcdef01234567'
+    assert pr_test_report.commit_ref(sha) == sha
+    assert pr_test_report.commit_ref(sha, 'E3SM-Project/E3SM') == (
+        f'[`0123456`](https://github.com/E3SM-Project/E3SM/commit/{sha})'
+    )
 
 
 def test_get_marker_machines():

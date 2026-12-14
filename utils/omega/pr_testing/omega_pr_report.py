@@ -183,8 +183,8 @@ def describe_commits(manifest: Manifest) -> str:
     """What was tested against what, in a sentence or two"""
     merged = (
         f'the merge of {UPSTREAM}#{manifest.pull_request} '
-        f'(`{manifest.pr_head[:10]}`) into `{manifest.base_branch}` '
-        f'(`{manifest.base_head[:10]}`)'
+        f'({manifest.pr_head}) into `{manifest.base_branch}` '
+        f'({manifest.base_head})'
     )
     extras = [
         f'#{merge.pull_request}'
@@ -194,13 +194,11 @@ def describe_commits(manifest: Manifest) -> str:
     if extras:
         merged = f'{merged}, with {", ".join(extras)} merged in,'
     if manifest.baseline_source == POLARIS_SUBMODULE:
-        baseline = (
-            f"Polaris' Omega submodule (`{manifest.baseline_commit[:10]}`)"
-        )
+        baseline = f"Polaris' Omega submodule ({manifest.baseline_commit})"
     else:
         baseline = (
             f'`{manifest.baseline_source}` '
-            f'(`{manifest.baseline_commit[:10]}`) rather than the Polaris '
+            f'({manifest.baseline_commit}) rather than the Polaris '
             f'submodule, because {manifest.baseline_reason}'
         )
     baseline_extras = [
@@ -210,15 +208,16 @@ def describe_commits(manifest: Manifest) -> str:
     ]
     if baseline_extras:
         baseline = f'{baseline}, with {", ".join(baseline_extras)} merged in'
-    text = (
-        f'Tested {merged} as `{manifest.test_commit[:10]}`, against '
-        f'{baseline}.'
-    )
+    text = f'Tested {merged} as {manifest.test_commit}, against {baseline}.'
     if manifest.baseline_polaris_commit != manifest.polaris_commit:
+        polaris_repo = report.POLARIS_REPO
+        baseline_polaris = report.commit_ref(
+            manifest.baseline_polaris_commit, polaris_repo
+        )
+        polaris = report.commit_ref(manifest.polaris_commit, polaris_repo)
         text = (
-            f'{text} The baseline ran with Polaris '
-            f'`{manifest.baseline_polaris_commit[:10]}`, without the changes '
-            f'in Polaris `{manifest.polaris_commit[:10]}` that the PR needs.'
+            f'{text} The baseline ran with Polaris {baseline_polaris}, '
+            f'without the changes in Polaris {polaris} that the PR needs.'
         )
     return text
 

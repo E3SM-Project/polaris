@@ -177,28 +177,39 @@ def describe(manifest: Manifest, spack: str, states: List[SetupState]) -> str:
     where = ''
     if paths:
         where = f' in {", ".join(f"`{path}`" for path in paths)}'
-    omega = f'Omega `{test.omega_commit[:10]}`'
+    omega = f'Omega {_omega_ref(test.omega_commit)}'
     if manifest.omega_merge is not None:
         merged = ', '.join(manifest.omega_merge.merged_names())
         omega = (
             f'{omega} with {merged} merged in '
-            f'(`{manifest.omega_merge.commit[:10]}`)'
+            f'({_omega_ref(manifest.omega_merge.commit)})'
         )
     text = (
         f'Tested {UPSTREAM}#{manifest.pull_request} '
-        f'(`{test.polaris_commit[:10]}`), Polaris {test.polaris_version}'
-        f'{with_mache}, {omega} and E3SM `{test.e3sm_commit[:10]}`, with the '
-        f'{spack} Spack environments{where}.'
+        f'({test.polaris_commit}), Polaris {test.polaris_version}'
+        f'{with_mache}, {omega} and E3SM {_e3sm_ref(test.e3sm_commit)}, with '
+        f'the {spack} Spack environments{where}.'
     )
     baseline = manifest.baseline
     if baseline is None:
         return f'{text} There is no baseline.'
     return (
-        f'{text} The baseline is `{baseline.polaris_commit[:10]}`, Polaris '
-        f'{baseline.polaris_version}, Omega `{baseline.omega_commit[:10]}` '
-        f'and E3SM `{baseline.e3sm_commit[:10]}`, with its shared Spack '
-        f'environments, so differences can come from any of these.'
+        f'{text} The baseline is {baseline.polaris_commit}, Polaris '
+        f'{baseline.polaris_version}, Omega '
+        f'{_omega_ref(baseline.omega_commit)} and E3SM '
+        f'{_e3sm_ref(baseline.e3sm_commit)}, with its shared '
+        f'Spack environments, so differences can come from any of these.'
     )
+
+
+def _omega_ref(sha: str) -> str:
+    """An Omega commit, linked from a comment on a Polaris PR"""
+    return report.commit_ref(sha, report.OMEGA_REPO)
+
+
+def _e3sm_ref(sha: str) -> str:
+    """An E3SM commit, linked from a comment on a Polaris PR"""
+    return report.commit_ref(sha, report.E3SM_REPO)
 
 
 def _row_result(
