@@ -806,6 +806,25 @@ steps, as described in {ref}`ocean-ssh-adjustment`. It returns the last
 `ssh_adjustment` step, which is typically used as the
 initial state for subsequent forward steps.
 
+The module also provides helpers for computing the land-ice pressure from ice
+thickness ({py:func}`polaris.ocean.ice_shelf.compute_land_ice_pressure_from_thickness()`)
+or ice draft ({py:func}`polaris.ocean.ice_shelf.compute_land_ice_pressure_from_draft()`),
+the draft of floating ice from its pressure
+({py:func}`polaris.ocean.ice_shelf.compute_land_ice_draft_from_pressure()`),
+and the freezing temperature
+({py:func}`polaris.ocean.ice_shelf.compute_freezing_temperature()`), which
+uses the formulation of the ocean model.  With `location='cavity'` (the
+default), it gives the freezing temperature in an ice-shelf cavity; with
+`location='open_ocean'`, the one MPAS-Ocean's frazil parameterization uses
+outside cavities.  For MPAS-Ocean, the coefficients are read from the
+`config_land_ice_cavity_freezing_temperature_coeff_*` or
+`config_open_ocean_freezing_temperature_coeff_*` options in the default
+namelist of the MPAS-Ocean build.  Omega uses TEOS-10 for its freezing
+temperature, which is not yet supported.
+The conversions between draft and pressure use the PCD's
+`ice_shelf_seawater_density_reference` unless a density is passed in, and the
+pressure from ice thickness uses its `sea_ice_density_reference` by default.
+
 (dev-ocean-framework-vertical)=
 
 ## Vertical coordinate

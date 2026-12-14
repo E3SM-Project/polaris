@@ -1229,6 +1229,11 @@
    SshForward
    SshForward.compute_cell_count
    SshForward.dynamic_model_config
+
+   compute_freezing_temperature
+   compute_land_ice_draft_from_pressure
+   compute_land_ice_pressure_from_draft
+   compute_land_ice_pressure_from_thickness
 ```
 
 ### Ocean Model
