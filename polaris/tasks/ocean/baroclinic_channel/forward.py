@@ -22,6 +22,10 @@ class Forward(OceanModelStep):
 
     run_time_steps : int or None
         Number of time steps to run for
+
+    btr_halo_width : int or None
+        The width of the halo for Omega's barotropic decomposition, or
+        ``None`` to use Omega's default
     """
 
     def __init__(
@@ -40,6 +44,7 @@ class Forward(OceanModelStep):
         start_time_steps=None,
         restart_time_steps=None,
         graph_target='culled_graph.info',
+        btr_halo_width=None,
     ):
         """
         Create a new task
@@ -90,6 +95,10 @@ class Forward(OceanModelStep):
         graph_target : str, optional
             The graph file name (relative to the base work directory).
             If none, it will be created.
+
+        btr_halo_width : int, optional
+            The width of the halo for Omega's barotropic decomposition
+            (``BarotropicHaloWidth``).  By default, Omega chooses it.
         """
         self.nu = nu
         if self.nu is not None:
@@ -104,6 +113,7 @@ class Forward(OceanModelStep):
         else:
             self.do_restart = False
         self.restart_time_steps = restart_time_steps
+        self.btr_halo_width = btr_halo_width
 
         super().__init__(
             component=component,
@@ -328,3 +338,8 @@ class Forward(OceanModelStep):
             'forward.yaml',
             template_replacements=replacements,
         )
+        if self.btr_halo_width is not None:
+            self.add_model_config_options(
+                options={'BarotropicHaloWidth': self.btr_halo_width},
+                config_model='Omega',
+            )

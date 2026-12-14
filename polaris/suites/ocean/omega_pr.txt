@@ -11,6 +11,7 @@ ocean/column/frazil/freezing_1layer_thin
 ocean/planar/baroclinic_channel/split_explicit/10km/decomp
 ocean/planar/baroclinic_channel/split_explicit/10km/restart
 ocean/planar/baroclinic_channel/split_explicit/10km/threads
+ocean/planar/baroclinic_channel/split_explicit/10km/btr_halo
 ocean/planar/baroclinic_channel/rk4/10km/decomp
 ocean/planar/baroclinic_channel/rk4/10km/restart
 ocean/planar/baroclinic_channel/rk4/10km/threads
