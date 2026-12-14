@@ -1,0 +1,804 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Snow-Capping Runoff Maps for Unified Meshes</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=a8da1a53"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+      <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Shared steps" href="shared_steps.html" />
+    <link rel="prev" title="P-Star Coordinate and Tracer Initialization" href="pstar_init.html" />
+    <link href="../_static/style.css" rel="stylesheet" type="text/css">
+
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            Polaris
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">User's guide</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../users_guide/quick_start.html">Quick Start for Users</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../users_guide/tasks.html">Tasks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../users_guide/config_files.html">Config Files</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../users_guide/suites.html">Suites</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../users_guide/mesh/index.html">Mesh component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../users_guide/e3sm/init/index.html">E3SM Initial Condition Component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../users_guide/landice/index.html">Land-ice component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../users_guide/ocean/index.html">Ocean component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../users_guide/seaice/index.html">Sea ice component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../users_guide/machines/index.html">Machines</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Developer's guide</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/quick_start.html">Quick Start for Developers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/overview.html">Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/command_line.html">Command-line interface</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/organization/index.html">Organization of Tasks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/e3sm/init/index.html">E3SM initial condition (e3sm/init) component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/mesh/index.html">Mesh component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/landice/index.html">Land-ice component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/ocean/index.html">Ocean component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/seaice/index.html">Sea ice component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/framework/index.html">Framework</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/machines/index.html">Machines</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/benchmarking.html">Benchmarking a branch against a baseline</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/omega_pr_testing.html">Testing an Omega pull request</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/polaris_update_testing.html">Testing a Polaris version update</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/troubleshooting.html">Troubleshooting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/docs.html">Documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/building_docs.html">Building the Documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/building_docs.html#previewing-the-documentation">Previewing the Documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/conda_vs_spack.html">How Conda and Spack Work Together in Polaris</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/updating_conda.html">Updating Deployment Dependencies</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/updating_spack/index.html">Updating Shared Spack Environments</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developers_guide/api.html">API reference</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">Design Documents</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="e3sm_init_component_inputs.html">E3SM Init Component Inputs</a></li>
+<li class="toctree-l2"><a class="reference internal" href="e3sm_init_component_inputs_omega.html">E3SM Init Component Inputs for Omega</a></li>
+<li class="toctree-l2"><a class="reference internal" href="global_ocean_dynamic_adjustment.html">Global Ocean Dynamic Adjustment</a></li>
+<li class="toctree-l2"><a class="reference internal" href="global_ocean_forward.html">Global Ocean Forward Runs</a></li>
+<li class="toctree-l2"><a class="reference internal" href="global_ocean_init.html">Realistic Ocean Initial Conditions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="horiz_press_grad_hydrostatic_consistency.html">Discrete Hydrostatic Consistency in <code class="docutils literal notranslate"><span class="pre">horiz_press_grad</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="horiz_press_grad_reference.html">Reworked HPG Reference Solution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="land_locked_cells.html">Land-Locked Cells in the Ocean and Sea-Ice Domains</a></li>
+<li class="toctree-l2"><a class="reference internal" href="landice_component.html">Landice Component</a></li>
+<li class="toctree-l2"><a class="reference internal" href="mixed_layer_eddies.html">Mixed-Layer Eddies Task</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ocean_analysis.html">Ocean Analysis in Polaris</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ocean_analysis_initial.html">Initial Omega Analysis Capabilities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ocean_analysis_regional_moc.html">Regional Overturning Circulation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="omega_pr_testing.html">Omega Pull Request Testing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="overflow_nonlinear_eos.html">EOS and Vertical-Coordinate Variants of the Overflow Tasks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="polaris_update_testing.html">Polaris Version Update Testing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pstar_init.html">P-Star Coordinate and Tracer Initialization</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Snow-Capping Runoff Maps for Unified Meshes</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#summary">Summary</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#background">Background</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#requirements">Requirements</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#requirement-runoff-is-conserved">Requirement: Runoff is conserved.</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#requirement-runoff-stays-in-the-ocean-it-can-reach">Requirement: Runoff stays in the ocean it can reach.</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#requirement-runoff-concentration-is-bounded">Requirement: Runoff concentration is bounded.</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#requirement-the-map-has-no-effect-where-data-icebergs-replace-ice-runoff">Requirement: The map has no effect where data icebergs replace ice runoff.</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#requirement-polaris-builds-the-map-for-each-unified-mesh">Requirement: Polaris builds the map for each unified mesh.</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#requirement-concentration-is-reported">Requirement: Concentration is reported.</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#algorithm-design">Algorithm Design</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#algorithm-design-runoff-is-conserved">Algorithm Design: Runoff is conserved.</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#algorithm-design-runoff-stays-in-the-ocean-it-can-reach">Algorithm Design: Runoff stays in the ocean it can reach.</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#algorithm-design-runoff-concentration-is-bounded">Algorithm Design: Runoff concentration is bounded.</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#algorithm-design-the-map-has-no-effect-where-data-icebergs-replace-ice-runoff">Algorithm Design: The map has no effect where data icebergs replace ice runoff.</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#algorithm-design-polaris-builds-the-map-for-each-unified-mesh">Algorithm Design: Polaris builds the map for each unified mesh.</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#algorithm-design-concentration-is-reported">Algorithm Design: Concentration is reported.</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#implementation">Implementation</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#implementation-runoff-is-conserved">Implementation: Runoff is conserved.</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#implementation-runoff-stays-in-the-ocean-it-can-reach">Implementation: Runoff stays in the ocean it can reach.</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#implementation-runoff-concentration-is-bounded">Implementation: Runoff concentration is bounded.</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#implementation-polaris-builds-the-map-for-each-unified-mesh">Implementation: Polaris builds the map for each unified mesh.</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#implementation-concentration-is-reported">Implementation: Concentration is reported.</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#testing">Testing</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#testing-and-validation-runoff-is-conserved">Testing and Validation: Runoff is conserved.</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#testing-and-validation-runoff-stays-in-the-ocean-it-can-reach">Testing and Validation: Runoff stays in the ocean it can reach.</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#testing-and-validation-runoff-concentration-is-bounded">Testing and Validation: Runoff concentration is bounded.</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#testing-and-validation-the-map-has-no-effect-where-data-icebergs-replace-ice-runoff">Testing and Validation: The map has no effect where data icebergs replace ice runoff.</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#testing-and-validation-polaris-builds-the-map-for-each-unified-mesh">Testing and Validation: Polaris builds the map for each unified mesh.</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#testing-and-validation-concentration-is-reported">Testing and Validation: Concentration is reported.</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="shared_steps.html">Shared steps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="suite_results_file.html">Machine-Readable Suite Results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="task_parallel_analysis_steps.html">Task-Parallel-Safe Analysis Steps in Polaris</a></li>
+<li class="toctree-l2"><a class="reference internal" href="task_parallelism.html">Task Parallelism in Polaris</a></li>
+<li class="toctree-l2"><a class="reference internal" href="task_parallelism_phase_a.html">Task Parallelism Phase A: Placement</a></li>
+<li class="toctree-l2"><a class="reference internal" href="task_parallelism_phase_b.html">Task Parallelism Phase B: Concurrency</a></li>
+<li class="toctree-l2"><a class="reference internal" href="task_parallelism_phase_c.html">Task Parallelism Phase C: Python Worker Pool</a></li>
+<li class="toctree-l2"><a class="reference internal" href="task_parallelism_phase_d.html">Task Parallelism Phase D: Coexistence and Elasticity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="unified_base_mesh.html">Unified Mesh: Global Base Mesh Workflow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="unified_mesh_prepare_coastline.html">Unified Mesh: Coastline Preparation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="unified_mesh_prepare_river_network.html">Unified Mesh: River Network Preparation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="unified_mesh_build_sizing_field.html">Unified Mesh: Sizing-Field Construction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="unified_mesh_create_base_mesh.html">Unified Mesh: Base-Mesh Creation and Downstream Integration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="unified_mesh_cull_leak.html">Unified Mesh: Fixing Resolution Leakage into the Ocean/Sea-Ice Domain</a></li>
+<li class="toctree-l2"><a class="reference internal" href="unified_mesh_dc_edge_noise.html">Unified Mesh: Raising the dcEdge Floor in the Ocean/Sea-Ice Domain</a></li>
+<li class="toctree-l2"><a class="reference internal" href="unified_mesh_edge_repair.html">Unified Mesh: Repairing Short Ocean and Sea-Ice Edges After JIGSAW</a></li>
+<li class="toctree-l2"><a class="reference internal" href="vector_reconstruction.html">Vector Reconstruction at MPAS Cell Centers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="woa23_start_month.html">WOA23 Hydrography for Any Start Month</a></li>
+<li class="toctree-l2"><a class="reference internal" href="template.html">Template</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/dev_mali_pr_on_perlmutter.html">Developer Tutorial: Running the <code class="docutils literal notranslate"><span class="pre">mali_pr</span></code> Suite on Perlmutter</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/dev_add_category_of_tasks/index.html">Developer Tutorial: Adding a New Category of Tasks</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Glossary</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../glossary.html">Glossary</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">Polaris</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Design Documents</a></li>
+      <li class="breadcrumb-item active">Snow-Capping Runoff Maps for Unified Meshes</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/design_docs/runoff_maps.md.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section class="tex2jax_ignore mathjax_ignore" id="snow-capping-runoff-maps-for-unified-meshes">
+<h1>Snow-Capping Runoff Maps for Unified Meshes<a class="headerlink" href="#snow-capping-runoff-maps-for-unified-meshes" title="Link to this heading"></a></h1>
+<p>Creation date: 2026/11/30</p>
+<p>Contributors:</p>
+<ul class="simple">
+<li><p>Xylar Asay-Davis</p></li>
+<li><p>Claude</p></li>
+</ul>
+<section id="summary">
+<h2>Summary<a class="headerlink" href="#summary" title="Link to this heading"></a></h2>
+<p>Polaris will build the map that carries snow-capping runoff from E3SM’s
+runoff model to the ocean. This is the ice runoff that ELM makes from
+snowfall beyond its snow cap. Today runoff maps are made outside Polaris
+with Fortran tools: a nearest-neighbour map, then smoothing within a fixed
+radius. Each unified mesh so far (u01, u04 and u05) uses one map, smoothed
+within 50 km, for both liquid and solid runoff.</p>
+<p>That map concentrates ice runoff far too much, above all in Antarctica.
+These meshes have no ice-shelf cavities, so their ocean ends at the
+ice-shelf front. On u01, a narrow embayment in the front of the Ross Ice
+Shelf has 1,470 km² of ocean and receives the capped snow of about
+620,000 km² of ice sheet. In the v4arc ne256 run it received about 60 m/yr
+of ice runoff. The ocean melts that ice, frazil forms, and sea ice builds
+to as much as 100 m thick.
+MPAS-Seaice crashed there, with ice moving at 10 to 18 m/s
+(<a class="reference external" href="https://github.com/E3SM-Project/E3SM/issues/9214">E3SM-Project/E3SM#9214</a>).
+That is several times the upper bound of about 3 m/s that Andrew Roberts
+suggests for sea-ice CFL estimates; GPS and buoy arrays have recorded
+drift of about 2 m/s. Across Antarctica, the thickest sea ice in the run
+sits at hot spots of the same kind. The Northern Hemisphere has weaker
+ones: Sermilik Fjord in East Greenland received about 30 m/yr of ice
+runoff and built sea ice 22 m thick, and the hemisphere’s thickest ice,
+39 m, is in Southeast Alaska next to an ice-runoff hot spot.</p>
+<p>The new map spreads snow-capping runoff through the ocean over at least a
+fixed distance, and farther only as needed to keep its concentration
+under a limit. It follows MOSART’s
+routing when the mesh’s MOSART parameter file is given. The step is
+written in Python and runs as a task of the
+<a class="reference internal" href="e3sm_init_component_inputs.html"><span class="std std-doc">component-inputs workflow</span></a>.</p>
+<p>River runoff keeps its current map. Nothing in the coupled runs so far
+calls for limiting its horizontal concentration. How it enters the ocean
+column is an Omega question
+(<a class="reference external" href="https://github.com/E3SM-Project/Omega/issues/732">E3SM-Project/Omega#732</a>).
+<a class="reference external" href="https://github.com/E3SM-Project/E3SM/pull/8841">E3SM-Project/E3SM#8841</a>
+fits this split: inside an equatorial band, it turns capped snow into
+surface runoff, which MOSART routes with the rivers. G cases map JRA55-do
+ice runoff to unified meshes the same way and will likely need new maps
+too, but not in this work.</p>
+<p>Success means a conservative snow-capping map for each of u01, u04 and u05
+whose concentration stays under the configured limit everywhere, with a
+diagnostic that shows it. A coupled run with these maps should not build
+tens of meters of sea ice at runoff hot spots, and its sea ice should stay
+under about 3 m/s there. Where data icebergs replace ice runoff, the map
+should have no effect.</p>
+</section>
+<section id="background">
+<h2>Background<a class="headerlink" href="#background" title="Link to this heading"></a></h2>
+<p><strong>Concentration factor.</strong> Suppose runoff is produced at a uniform rate over
+the land. An ocean cell’s concentration factor is its runoff flux density
+divided by that rate. Equivalently, it is the land area that drains into
+the cell per unit of the cell’s own area.</p>
+<p><strong>How runoff reaches the ocean on u01.</strong></p>
+<ol class="arabic simple">
+<li><p>ELM caps snow at 1 m water equivalent. Snowfall beyond the cap becomes
+ice runoff.</p></li>
+<li><p>MOSART sends ice runoff straight to the outlet of its basin. Every
+Antarctic cell is its own outlet, so Antarctic ice runoff is not
+routed. Greenland drains to about 4,300 outlets, with catchments of up
+to 211,000 km².</p></li>
+<li><p>The coupler maps runoff to the nearest ocean cell, then smooths it with
+a Gaussian (standard deviation 100 km) cut off at 50 km.</p></li>
+<li><p>The ocean adds ice runoff as surface freshwater and takes its latent
+heat of melting from the ocean. MPAS-Ocean and Omega do the same.</p></li>
+</ol>
+<p><strong>Data icebergs.</strong> With data icebergs on (<code class="docutils literal notranslate"><span class="pre">MPASO_ICEBERG</span></code>), the sea-ice
+model adds iceberg melt from a climatology, and Antarctic ice runoff is
+removed. In B cases, MPAS-Ocean zeroes ice runoff in ocean cells south of
+57°S and can scale iceberg melt by the total it removed. In G cases, DROF
+zeroes it in runoff cells south of 60°S. Unified meshes have no iceberg
+climatology yet, so their runs take Antarctic ice runoff at the coast.
+An iceberg-melt climatology is out of scope here; it would come with
+prognostic ice-shelf cavities, which Omega does not support yet.</p>
+<p>Under nearest-neighbour mapping, an ocean cell collects the runoff of all
+land closer to it than to any other ocean cell. An embayment reaching back
+into an ice-shelf front is the nearest ocean for a wide wedge of the
+interior. Measured on u01, where “Ross inlet” is the embayment above:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>location</p></th>
+<th class="head"><p>concentration factor</p></th>
+<th class="head"><p>with 250 km spreading*</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Ross inlet, mean of 45 cells</p></td>
+<td><p>419</p></td>
+<td><p>11</p></td>
+</tr>
+<tr class="row-odd"><td><p>Ross inlet, maximum</p></td>
+<td><p>881</p></td>
+<td><p>11</p></td>
+</tr>
+<tr class="row-even"><td><p>69.9°S, 39.1°E (worst in Antarctica)</p></td>
+<td><p>1,016</p></td>
+<td><p>17</p></td>
+</tr>
+<tr class="row-odd"><td><p>McMurdo Sound</p></td>
+<td><p>825</p></td>
+<td><p>30</p></td>
+</tr>
+<tr class="row-even"><td><p>81.0°N, 22.3°W (worst in Greenland)</p></td>
+<td><p>153</p></td>
+<td><p></p></td>
+</tr>
+</tbody>
+</table>
+<p>* An estimate: the current field re-spread within 250 km of straight-line
+distance, with a 1,250 km e-folding scale, as E3SM v3’s maps did poleward
+of 58°.</p>
+</section>
+<section id="requirements">
+<h2>Requirements<a class="headerlink" href="#requirements" title="Link to this heading"></a></h2>
+<section id="requirement-runoff-is-conserved">
+<h3>Requirement: Runoff is conserved.<a class="headerlink" href="#requirement-runoff-is-conserved" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/30</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>All snow-capping runoff that leaves the runoff model arrives in the
+ocean, measured with the cell areas the coupler uses.</p>
+</section>
+<section id="requirement-runoff-stays-in-the-ocean-it-can-reach">
+<h3>Requirement: Runoff stays in the ocean it can reach.<a class="headerlink" href="#requirement-runoff-stays-in-the-ocean-it-can-reach" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/30</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>Runoff only reaches ocean cells connected through the ocean to where it
+first enters. It never crosses land.</p>
+</section>
+<section id="requirement-runoff-concentration-is-bounded">
+<h3>Requirement: Runoff concentration is bounded.<a class="headerlink" href="#requirement-runoff-concentration-is-bounded" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/12/02</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>For a reference runoff field, no ocean cell receives snow-capping runoff
+at a concentration factor above a configurable limit.
+Runoff from a small catchment stays near where it enters the ocean.</p>
+</section>
+<section id="requirement-the-map-has-no-effect-where-data-icebergs-replace-ice-runoff">
+<h3>Requirement: The map has no effect where data icebergs replace ice runoff.<a class="headerlink" href="#requirement-the-map-has-no-effect-where-data-icebergs-replace-ice-runoff" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/12/02</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>With data icebergs on, the ocean still removes all Antarctic ice runoff,
+and the map moves no other ice runoff into the region where it is
+removed.</p>
+</section>
+<section id="requirement-polaris-builds-the-map-for-each-unified-mesh">
+<h3>Requirement: Polaris builds the map for each unified mesh.<a class="headerlink" href="#requirement-polaris-builds-the-map-for-each-unified-mesh" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/12/14</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>Polaris builds the snow-capping map for an existing unified mesh from its
+files in an inputdata directory, including a machine’s local one, so a
+mesh need not be public yet. The map needs no input from ELM.</p>
+<p>Polaris can later build the map in the same workflow as the mesh and its
+other component inputs, with no change to how the map is made.</p>
+</section>
+<section id="requirement-concentration-is-reported">
+<h3>Requirement: Concentration is reported.<a class="headerlink" href="#requirement-concentration-is-reported" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/30</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>The map comes with a diagnostic showing where runoff is concentrated and
+how close the map comes to its limit.</p>
+</section>
+</section>
+<section id="algorithm-design">
+<h2>Algorithm Design<a class="headerlink" href="#algorithm-design" title="Link to this heading"></a></h2>
+<section id="algorithm-design-runoff-is-conserved">
+<h3>Algorithm Design: Runoff is conserved.<a class="headerlink" href="#algorithm-design-runoff-is-conserved" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/30</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>A map is a sparse matrix <span class="math notranslate nohighlight">\(S\)</span>, with <span class="math notranslate nohighlight">\(S_{ba}\)</span> taking flux density in runoff
+cell <span class="math notranslate nohighlight">\(a\)</span> to ocean cell <span class="math notranslate nohighlight">\(b\)</span>. Each runoff cell’s spreading weights <span class="math notranslate nohighlight">\(w_{ba}\)</span>
+sum to one, and</p>
+<div class="math notranslate nohighlight">
+\[S_{ba} = w_{ba} \frac{A_a}{A_b},\]</div>
+<p>where <span class="math notranslate nohighlight">\(A_a\)</span> and <span class="math notranslate nohighlight">\(A_b\)</span> are spherical cell areas. Then
+<span class="math notranslate nohighlight">\(\sum_b S_{ba} A_b = A_a\)</span> for every runoff cell, so the map conserves.</p>
+<blockquote>
+<div><p><strong>Rationale.</strong> Areas come from the meshes on the sphere. Maps built with
+projected areas cannot conserve alongside maps built with spherical
+ones
+(<a class="reference external" href="https://github.com/MALI-Dev/E3SM/issues/204">MALI-Dev/E3SM#204</a>).</p>
+</div></blockquote>
+</section>
+<section id="algorithm-design-runoff-stays-in-the-ocean-it-can-reach">
+<h3>Algorithm Design: Runoff stays in the ocean it can reach.<a class="headerlink" href="#algorithm-design-runoff-stays-in-the-ocean-it-can-reach" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/12/07</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<ol class="arabic simple">
+<li><p><strong>Entry cell.</strong> Each runoff cell enters the ocean at its nearest coastal
+ocean cell, by great-circle distance.</p></li>
+<li><p><strong>Ocean distance.</strong> Distances from the entry cell are shortest paths
+through ocean cell centers, with <code class="docutils literal notranslate"><span class="pre">dcEdge</span></code> as the length of each step.
+Spreading moves runoff only along this graph.</p></li>
+</ol>
+<blockquote>
+<div><p><strong>Rationale.</strong> Ocean distance makes runoff spread along the coast and
+leave an inlet through its mouth. Straight-line distance can reach ocean
+on the far side of a peninsula or ice tongue, delivering runoff to a
+neighbouring basin.</p>
+</div></blockquote>
+</section>
+<section id="algorithm-design-runoff-concentration-is-bounded">
+<h3>Algorithm Design: Runoff concentration is bounded.<a class="headerlink" href="#algorithm-design-runoff-concentration-is-bounded" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/12/14</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<ol class="arabic simple">
+<li><p><strong>Catchment.</strong> The reference runoff is a uniform rate over glaciated
+land, routed to outlets as MOSART routes ice runoff. Given the mesh’s
+MOSART parameter file, each land cell drains along MOSART’s <code class="docutils literal notranslate"><span class="pre">dnID</span></code> to
+its basin’s outlet. Without it, each land cell south of 60°S is its own
+outlet, as in MOSART, and elsewhere each cell drains down the land
+mesh’s surface elevation, with pits filled, to a coastal outlet. The
+entry step then gives each entry cell <span class="math notranslate nohighlight">\(e\)</span> a catchment <span class="math notranslate nohighlight">\(C_e\)</span>: the
+glaciated land area whose outlets enter at <span class="math notranslate nohighlight">\(e\)</span>.</p></li>
+<li><p><strong>Fill.</strong> Each ocean cell <span class="math notranslate nohighlight">\(b\)</span> can hold catchment up to
+<span class="math notranslate nohighlight">\(c_{max} A_b\)</span>. All entry cells with a glaciated catchment grow at once
+through the ocean: a single search visits each source’s cells in order
+of ocean distance from its entry cell, nearest first across all
+sources. Within a minimum radius <span class="math notranslate nohighlight">\(r_{min}\)</span> of its entry cell, a source
+claims <span class="math notranslate nohighlight">\(C_e A_b / A_e^{min}\)</span> of each cell, where <span class="math notranslate nohighlight">\(A_e^{min}\)</span> is the
+ocean area within <span class="math notranslate nohighlight">\(r_{min}\)</span>, or the cell’s remaining capacity if that is
+less. Beyond <span class="math notranslate nohighlight">\(r_{min}\)</span>, it claims as much of each cell’s remaining
+capacity as it still needs. A source stops once its whole catchment is
+placed. The cells a source claims are its footprint.</p></li>
+<li><p><strong>Smoothing.</strong> The fill leaves concentration at the limit up to an
+abrupt edge. The map may then take <span class="math notranslate nohighlight">\(k\)</span> explicit diffusion steps on the
+ocean graph,
+<div class="math notranslate nohighlight">
+\[A_i c_i' = A_i c_i + \sum_j w_{ij} (c_j - c_i), \qquad
+w_{ij} = w_{ji} = \beta \frac{\min(A_i, A_j)}{n_{max}},\]</div>
+
+where <span class="math notranslate nohighlight">\(c\)</span> is the concentration factor, <span class="math notranslate nohighlight">\(n_{max}\)</span> is the most edges any
+cell has and <span class="math notranslate nohighlight">\(\beta \le 1\)</span>. The steps act only on edges within the
+footprints, widened by <span class="math notranslate nohighlight">\(k\)</span> cells. By default <span class="math notranslate nohighlight">\(k = 0\)</span>, and the map is
+the fill alone.</p></li>
+</ol>
+<p>The weights depend only on the reference runoff, so the final map is still
+linear in the runoff the model produces.</p>
+<blockquote>
+<div><p><strong>Rationale.</strong> E3SM v3 spread ice runoff within a fixed 250 km poleward
+of 58°. That would bring the Ross inlet’s concentration factor from 419 to
+about 11. A fixed radius still gives a one-cell catchment the same
+footprint as a 620,000 km² one, so it over-spreads small catchments or
+under-spreads large ones. A footprint sized by the catchment avoids both.
+With <span class="math notranslate nohighlight">\(c_{max} = 20\)</span>, the Ross inlet’s catchment needs about 31,000 km²
+of ocean. A 100 km² catchment needs none, so it gets only its minimum
+footprint.</p>
+<p>The fill spreads each catchment only as far as the limit requires, and
+no cell can go over it, so it needs no iteration. Footprint size matters
+beyond the limit: every land cell’s column of the map holds its entry
+cell’s whole footprint, so large footprints make a large map. Gaussian
+footprints sized one source at a time failed on u01. Antarctica’s entry
+cells form a nearly continuous line along the coast, so each Gaussian
+overlapped its neighbours along the coast as much as it spread offshore,
+and enlarging them lowered the coastal concentration only as the square
+root of their area. After 20 rounds of resizing, <span class="math notranslate nohighlight">\(\sigma\)</span> reached
+986 km, the maximum factor was still 21 and the map had 8.0e9 entries,
+against 6.8e7 in today’s. At the limit, Antarctica’s runoff needs about
+700,000 km² of ocean, a band about 40 km wide along its coast.</p>
+<p>Each smoothing step conserves runoff exactly, because the exchange terms
+cancel in pairs. Since <span class="math notranslate nohighlight">\(\sum_j w_{ij} \le A_i\)</span>, each new value is a
+weighted average of a cell’s old value and its neighbours’, so no cell
+rises above <span class="math notranslate nohighlight">\(c_{max}\)</span>. Weights scaled by cell area smooth the same
+number of cells per step at any resolution. Restricting the steps to the
+footprints keeps runoff that enters away from glaciated coasts in its
+entry cell, so those columns of the map keep a single entry.</p>
+<p>Smoothing is off by default because the fill alone passed a coupled test
+(see Testing), and smoothing is costly. On u01, 4 steps nearly double
+the map, from 9.8e7 to 1.8e8 entries. They lower v4arc’s highest
+capped-snow rate from 31 to 22 m/yr and barely change the wet-glacier
+hot spots.</p>
+<p>Antarctic surface mass balance is about 2,100 Gt/yr over about 14
+million km², or 0.15 m/yr of water. Nearly all of it leaves ELM as
+capped snow. A factor of 20 then means about 3 m/yr, or about 30 W/m² of
+latent cooling. That is
+well under the 136 to 354 W/m² at the Northern Hemisphere hot spots that
+built thick sea ice, and within the range of E3SM v3’s maps (11 to 30).</p>
+<p>A uniform reference needs no data beyond a glacier fraction, which
+Polaris remaps from the raw dataset that ELM’s surface data also comes
+from. It over-spreads catchments that reach into a dry interior and
+under-spreads wet coastal ones. Restricting it to glaciated land matters:
+uniform over all land would give the coastal cells nearest to continental
+interiors, such as Siberia’s, catchments of millions of km² for runoff
+that is nearly zero, and their footprints would fill the limit and push
+nearby sources to over-spread. JRA55-do’s solid runoff is no substitute:
+it places calving where glaciers reach the sea, not across the land that
+drains to each entry cell in E3SM.</p>
+<p>The minimum footprint covers the wet coastal glaciers that a uniform
+reference under-spreads. On u01, v4arc’s capped snow, unrouted, through a
+fill without one reached 126 m/yr in Patagonia and 60 m/yr in Alaska and
+British Columbia. Through today’s map, which spreads every source within
+50 km, MOSART’s routing gives 23 and 13 m/yr there. A snowfall dataset
+as the reference would not fix this. JRA55-do’s smoothed terrain gives
+Patagonia’s glaciers about 0.1 m/yr of snow, against 2.6 m/yr in v4arc,
+and a dataset with sharper terrain still need not match E3SM’s snowfall.
+With <span class="math notranslate nohighlight">\(r_{min} = 50\)</span> km, a source that the limit does not spread goes
+about as far as today’s map takes it.</p>
+<p>The reference has to be routed the way MOSART routes it. On u01, an
+unrouted reference left each of Greenland’s outlets in one ocean cell,
+and MOSART’s routing then put a factor of 3,886 at Jakobshavn, against
+133 on today’s map. Routing down the surface elevation Polaris remaps
+to the mesh is no substitute: it sends only 19% of Greenland’s glaciated
+area to the same entry cell as MOSART does, and with MOSART’s routing its
+map reaches a factor of 1,749 in Greenland. MOSART’s parameter file is
+made after the mesh and outside Polaris, so for now a new mesh’s inputs
+take three steps: Polaris, then the MOSART file, then this map.</p>
+<p>That should be temporary. u01’s MOSART file matches the output of
+HexWatershed’s MOSART converter, which takes <code class="docutils literal notranslate"><span class="pre">dnID</span></code> from HexWatershed’s
+flow directions alone: the mesh’s elevation, with HydroRIVERS lines
+burned in and depressions filled. Only channel width and depth use
+runoff data, and the map needs neither. <code class="docutils literal notranslate"><span class="pre">hexwatershed</span></code> and <code class="docutils literal notranslate"><span class="pre">pyflowline</span></code>
+are on conda-forge, and Polaris’s <code class="docutils literal notranslate"><span class="pre">river_simplify</span></code> is already a port from
+the same tools. Polaris could compute the routing itself, for this map
+and for MOSART’s parameter file alike, making the workflow one step.
+That work is outside this design.</p>
+</div></blockquote>
+</section>
+<section id="algorithm-design-the-map-has-no-effect-where-data-icebergs-replace-ice-runoff">
+<h3>Algorithm Design: The map has no effect where data icebergs replace ice runoff.<a class="headerlink" href="#algorithm-design-the-map-has-no-effect-where-data-icebergs-replace-ice-runoff" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/12/07</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>The ocean graph that the fill and smoothing use has no edges across
+57°S, so runoff stays on the same side of 57°S as its entry cell. South of
+57°S, MPAS-Ocean removes ice runoff when data icebergs are on.</p>
+<blockquote>
+<div><p><strong>Rationale.</strong> Antarctic runoff enters the ocean south of 57°S and stays
+there, so the ocean removes all of it, and conservation keeps the
+removed total unchanged. The Antarctic Peninsula reaches about 63°S,
+some 670 km south of 57°S, well beyond the footprints that the limit
+calls for. E3SM has no data icebergs in the Northern Hemisphere, so runs
+with Antarctic data icebergs still need the map there.</p>
+</div></blockquote>
+</section>
+<section id="algorithm-design-polaris-builds-the-map-for-each-unified-mesh">
+<h3>Algorithm Design: Polaris builds the map for each unified mesh.<a class="headerlink" href="#algorithm-design-polaris-builds-the-map-for-each-unified-mesh" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/12/14</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>The inputs are:</p>
+<ul class="simple">
+<li><p>the culled ocean mesh: cell centers, areas, <code class="docutils literal notranslate"><span class="pre">cellsOnCell</span></code> and <code class="docutils literal notranslate"><span class="pre">dcEdge</span></code>;</p></li>
+<li><p>the runoff grid: the SCRIP file of the culled land mesh, which is the
+runoff grid on unified meshes;</p></li>
+<li><p>the mesh’s MOSART parameter file, for its <code class="docutils literal notranslate"><span class="pre">dnID</span></code>, until Polaris
+computes the same routing itself;</p></li>
+<li><p>the glacier fraction on the land mesh, remapped conservatively from
+<code class="docutils literal notranslate"><span class="pre">mksrf_glacier_3x3min_simyr2000.c120926.nc</span></code>, the 3-arcminute dataset
+that ELM’s <code class="docutils literal notranslate"><span class="pre">PCT_GLACIER</span></code> comes from.</p></li>
+</ul>
+<p>The output is a mapping file in the layout CIME already reads (<code class="docutils literal notranslate"><span class="pre">S</span></code>, <code class="docutils literal notranslate"><span class="pre">row</span></code>,
+<code class="docutils literal notranslate"><span class="pre">col</span></code>, <code class="docutils literal notranslate"><span class="pre">area_a</span></code>, <code class="docutils literal notranslate"><span class="pre">area_b</span></code>, <code class="docutils literal notranslate"><span class="pre">frac_a</span></code>, <code class="docutils literal notranslate"><span class="pre">frac_b</span></code> and the grid coordinates), so
+E3SM needs no changes. It replaces the map named by
+<code class="docutils literal notranslate"><span class="pre">ROF2OCN_ICE_RMAPNAME</span></code>.</p>
+</section>
+<section id="algorithm-design-concentration-is-reported">
+<h3>Algorithm Design: Concentration is reported.<a class="headerlink" href="#algorithm-design-concentration-is-reported" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/12/02</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>Applying the map to the reference runoff gives the concentration factor in
+every ocean cell. The step writes it, along with the conservation error and
+a table of the largest hot spots, and plots it.</p>
+</section>
+</section>
+<section id="implementation">
+<h2>Implementation<a class="headerlink" href="#implementation" title="Link to this heading"></a></h2>
+<section id="implementation-runoff-is-conserved">
+<h3>Implementation: Runoff is conserved.<a class="headerlink" href="#implementation-runoff-is-conserved" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/30</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>Weights are assembled as <code class="docutils literal notranslate"><span class="pre">scipy.sparse</span></code> matrices and normalized per runoff
+cell before scaling by areas.</p>
+</section>
+<section id="implementation-runoff-stays-in-the-ocean-it-can-reach">
+<h3>Implementation: Runoff stays in the ocean it can reach.<a class="headerlink" href="#implementation-runoff-stays-in-the-ocean-it-can-reach" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/12/14</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<ul class="simple">
+<li><p>With a MOSART parameter file, the step matches MOSART’s cells to land
+cells by their centers with a <code class="docutils literal notranslate"><span class="pre">cKDTree</span></code>, and fails if any match is not
+exact, then follows <code class="docutils literal notranslate"><span class="pre">dnID</span></code> from each cell to its outlet.</p></li>
+<li><p>Without one, routing uses a priority-flood search from the coastal land
+cells, which fills pits and gives each cell the neighbour it drains to
+in one pass. Surface elevation comes from the topography that Polaris
+remaps to the base mesh, so only a task that builds the mesh can link
+it. The inputdata task always links a MOSART file.</p></li>
+<li><p>Entry cells come from a <code class="docutils literal notranslate"><span class="pre">scipy.spatial.cKDTree</span></code> of coastal ocean cells in
+Cartesian coordinates. Andrew Nolan’s ESMF-based nearest-neighbour script
+(<a class="reference external" href="https://github.com/E3SM-Project/E3SM-init/pull/3">E3SM-Project/E3SM-init#3</a>)
+does the same step and may be ported instead.</p></li>
+<li><p>Ocean distances come from one multi-source Dijkstra search with a
+single heap, which runs the fill as it goes. A source leaves the search
+once its catchment is placed, so no sources-by-cells array is formed.</p></li>
+</ul>
+</section>
+<section id="implementation-runoff-concentration-is-bounded">
+<h3>Implementation: Runoff concentration is bounded.<a class="headerlink" href="#implementation-runoff-concentration-is-bounded" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/12/14</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>The fill gives a sparse matrix from entry cells to ocean cells, and the
+entry step one from land cells to entry cells. The smoothing steps are a
+sparse ocean-to-ocean matrix <span class="math notranslate nohighlight">\(D\)</span>, and the map is <span class="math notranslate nohighlight">\(D^k\)</span> times the fill
+times the entry matrix. Before the fill, a search bounded at <span class="math notranslate nohighlight">\(r_{min}\)</span>
+from each glaciated entry cell gives <span class="math notranslate nohighlight">\(A_e^{min}\)</span>. The step logs the
+map’s number of entries and the final maximum.</p>
+<p>A <code class="docutils literal notranslate"><span class="pre">[snow_capping_runoff_map]</span></code> config section holds the options:</p>
+<div class="highlight-cfg notranslate"><div class="highlight"><pre><span></span><span class="k">[snow_capping_runoff_map]</span>
+<span class="na">max_concentration</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">20.</span>
+<span class="na">min_footprint_radius_km</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">50.</span>
+<span class="na">smoothing_steps</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">0</span>
+<span class="na">iceberg_removal_latitude</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">-57.</span>
+<span class="na">unrouted_latitude</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">-60.</span>
+<span class="na">mosart_parameter_file</span><span class="w"> </span><span class="o">=</span>
+</pre></div>
+</div>
+</section>
+<section id="implementation-polaris-builds-the-map-for-each-unified-mesh">
+<h3>Implementation: Polaris builds the map for each unified mesh.<a class="headerlink" href="#implementation-polaris-builds-the-map-for-each-unified-mesh" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/12/14</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>A <code class="docutils literal notranslate"><span class="pre">snow_capping_runoff_map</span></code> step goes in
+<code class="docutils literal notranslate"><span class="pre">polaris/tasks/e3sm/init/component_inputs/</span></code>. It reads its mesh inputs under
+fixed local names: the culled ocean mesh, the SCRIP file of the culled land
+mesh and the MOSART parameter file. The task that adds the step links
+them; the step does not know where they come from. It needs no MPI and no
+ocean model.</p>
+<p>For now, one task, <code class="docutils literal notranslate"><span class="pre">e3sm/init/component_inputs/snow_capping_runoff_map</span></code>,
+links them from an existing mesh in an inputdata directory. A user config
+file names the mesh in <code class="docutils literal notranslate"><span class="pre">[snow_capping_runoff_map]</span></code>:</p>
+<div class="highlight-cfg notranslate"><div class="highlight"><pre><span></span><span class="k">[snow_capping_runoff_map]</span>
+<span class="c1"># the mesh's E3SM short name and the creation date of its staged files</span>
+<span class="na">mesh_short_name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">u04-oi6to18-lr12p5</span>
+<span class="na">mesh_creation_date</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">20261020</span>
+<span class="c1"># defaults to the machine's local inputdata, [inputdata] base_path</span>
+<span class="na">inputdata_dir</span><span class="w"> </span><span class="o">=</span>
+<span class="c1"># default to the staged culled meshes under share/meshes/mpas/unified/</span>
+<span class="na">ocean_mesh_file</span><span class="w"> </span><span class="o">=</span>
+<span class="na">land_scrip_file</span><span class="w"> </span><span class="o">=</span>
+<span class="na">mosart_parameter_file</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">rof/mosart/MOSART_u04-oi6to18-lr12p5.nc</span>
+</pre></div>
+</div>
+<p>Relative paths are under <code class="docutils literal notranslate"><span class="pre">inputdata_dir</span></code>. An explicit path covers files
+staged elsewhere, such as u01’s ocean mesh, which is staged only in its
+MPAS-Ocean initial condition. The task stages the map under <code class="docutils literal notranslate"><span class="pre">cpl/cpl6/</span></code>
+in the inputdata layout, stamped with its own creation date.</p>
+<p>Once Polaris computes the routing, a task for each unified mesh can link
+the same inputs from the steps that build the mesh, and stage the map
+with its other component inputs.</p>
+<blockquote>
+<div><p><strong>Rationale.</strong> The map cannot join the existing component-inputs tasks.
+They build the mesh, and a released mesh cannot be rebuilt bit for bit,
+so a map made in a fresh work directory would not match it. The MOSART
+parameter file is also made outside Polaris, after the mesh’s other
+inputs. Fixed local names keep the step independent of where its inputs
+come from, so moving into the end-to-end workflow changes only the
+task. The machine’s local inputdata holds meshes before they are public.</p>
+</div></blockquote>
+<p>The raw glacier dataset is read from the same inputdata directory, under
+<code class="docutils literal notranslate"><span class="pre">lnd/clm2/rawdata/</span></code>, where ELM’s surface-data tools find it. On a Voronoi
+land mesh, the nearest cell center to a point is the cell that holds it, so
+the step remaps glacier fraction by adding each 3-arcminute cell’s
+glaciated area to the land cell nearest its center, found with a
+<code class="docutils literal notranslate"><span class="pre">cKDTree</span></code>. With source cells of about 5 km and land cells of 6 km or more,
+that is close enough to conservative for a reference, and it needs no
+remapping tool.</p>
+</section>
+<section id="implementation-concentration-is-reported">
+<h3>Implementation: Concentration is reported.<a class="headerlink" href="#implementation-concentration-is-reported" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/12/02</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>The step writes <code class="docutils literal notranslate"><span class="pre">snow_capping_runoff_concentration.nc</span></code> on the ocean mesh,
+logs the largest values and plots them with <code class="docutils literal notranslate"><span class="pre">mosaic</span></code>.</p>
+</section>
+</section>
+<section id="testing">
+<h2>Testing<a class="headerlink" href="#testing" title="Link to this heading"></a></h2>
+<section id="testing-and-validation-runoff-is-conserved">
+<h3>Testing and Validation: Runoff is conserved.<a class="headerlink" href="#testing-and-validation-runoff-is-conserved" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/30</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>A unit test on a small synthetic mesh checks conservation to round-off.
+Each built map is checked the same way.</p>
+</section>
+<section id="testing-and-validation-runoff-stays-in-the-ocean-it-can-reach">
+<h3>Testing and Validation: Runoff stays in the ocean it can reach.<a class="headerlink" href="#testing-and-validation-runoff-stays-in-the-ocean-it-can-reach" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/30</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>A unit test with two ocean basins separated by a thin land barrier checks
+that no weight crosses the barrier.</p>
+</section>
+<section id="testing-and-validation-runoff-concentration-is-bounded">
+<h3>Testing and Validation: Runoff concentration is bounded.<a class="headerlink" href="#testing-and-validation-runoff-concentration-is-bounded" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/12/14</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<ul class="simple">
+<li><p>A unit test checks that a small catchment spreads over its minimum
+footprint and no farther, that a large one stays under the limit, that neighbouring large
+catchments together stay under it, and that smoothing keeps it.</p></li>
+<li><p>On u01, built from u01’s MOSART parameter file, the maximum
+concentration factor stays under the limit, against 881 in the Ross
+inlet, 1,016 at the worst hot spot in Antarctica and 153 in Greenland
+today. The step’s run time and the map’s number of entries are
+reported. With <span class="math notranslate nohighlight">\(k = 0\)</span>, u01’s map has 9.8e7 entries, against 6.8e7 in
+today’s.</p></li>
+</ul>
+</section>
+<section id="testing-and-validation-the-map-has-no-effect-where-data-icebergs-replace-ice-runoff">
+<h3>Testing and Validation: The map has no effect where data icebergs replace ice runoff.<a class="headerlink" href="#testing-and-validation-the-map-has-no-effect-where-data-icebergs-replace-ice-runoff" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/12/02</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>On u01, no footprint crosses 57°S, and every runoff cell south of 60°S
+enters the ocean south of 57°S.</p>
+</section>
+<section id="testing-and-validation-polaris-builds-the-map-for-each-unified-mesh">
+<h3>Testing and Validation: Polaris builds the map for each unified mesh.<a class="headerlink" href="#testing-and-validation-polaris-builds-the-map-for-each-unified-mesh" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/12/14</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>The step runs for u01, u04 and u05.</p>
+<p>A coupled u01 case tests the map with the fill alone (<span class="math notranslate nohighlight">\(k = 0\)</span>). It is
+v4arc’s ne256 case on Perlmutter GPUs, started from 0001-01-01 so the map
+acts from austral summer onward. With today’s map, this case aborted
+on 0001-05-22, with sea ice moving at about 9 m/s at the Ross Ice Shelf
+front. With the new map, it reached 0001-06-01 with no sea-ice CFL errors
+(<a class="reference external" href="https://e3sm.atlassian.net/wiki/spaces/CM/pages/6975586306/20261208.v4arc.ne256_u01.WCYCLXX1850.pm-gpu.snowcap_k0">run page</a>).
+At the two Ross-front sites where the original run aborted, sea ice stayed
+under 1.5 m thick, against up to 41 m in the original run by late May.
+Daily-mean ice speeds stayed under 2.7 m/s everywhere south of 60°S. The
+case is not reproducible run to run, so the missing crash alone is weak
+evidence; the difference in thickness is not.</p>
+<p>Still to check: sea-ice thickness and speed at the Northern Hemisphere hot
+spots, Sermilik Fjord and Southeast Alaska, and a run past the original’s
+second abort on 0001-06-04.</p>
+<p>The case’s sea-ice dynamics time step should keep ice at 3 m/s within the
+shortest sea-ice edge. On u01 that edge is 1.42 km, so the step can be at
+most about 470 s. Two dynamics subcycles of a 600 s sea-ice step (300 s)
+meet this; one subcycle (600 s) does not. The coupled test above used one
+subcycle and still had no CFL errors.</p>
+</section>
+<section id="testing-and-validation-concentration-is-reported">
+<h3>Testing and Validation: Concentration is reported.<a class="headerlink" href="#testing-and-validation-concentration-is-reported" title="Link to this heading"></a></h3>
+<p>Date last modified: 2026/11/30</p>
+<p>Contributors: Xylar Asay-Davis, Claude</p>
+<p>The diagnostic, applied to today’s u01 map, reproduces the factors in the
+Background table.</p>
+</section>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="pstar_init.html" class="btn btn-neutral float-left" title="P-Star Coordinate and Tracer Initialization" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="shared_steps.html" class="btn btn-neutral float-right" title="Shared steps" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Energy Exascale Earth System Model Project.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+   
+
+  <!-- Meta tags for JS to use -->
+  <meta name="doc-version" content="main">
+  <meta name="doc-site-root" content="../">
+
+  <!-- Create version switcher container -->
+  <script>
+    const sidebar = document.querySelector('.wy-side-nav-search');
+    if (sidebar) {
+      const versionDiv = document.createElement('div');
+      versionDiv.id = 'version-switcher';
+      versionDiv.style.marginTop = '1em';
+      sidebar.appendChild(versionDiv);
+    }
+  </script>
+
+  <!-- Load version-switcher.js using the correct relative path -->
+  <script src="../../shared/version-switcher.js"></script>
+
+
+</body>
+</html>
