@@ -1289,6 +1289,8 @@
    :toctree: generated/
 
    compute_density
+   compute_jm_density
+   compute_jm_pressure_from_depth
    compute_specvol
    convert_tracer_pair
    convert_tracers

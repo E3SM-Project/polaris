@@ -417,6 +417,12 @@ based on `eos_type` in the `[ocean]` config section.
   {py:func}`polaris.ocean.eos.teos10.compute_specvol()`, with density computed
   as the inverse of specific volume.
 
+{py:func}`polaris.ocean.eos.compute_jm_density()` ports MPAS-Ocean's
+Jackett-McDougall (`jm`) equation of state, which MPAS-Ocean runs in place of
+TEOS-10, and {py:func}`polaris.ocean.eos.compute_jm_pressure_from_depth()`
+gives the pressure at which it evaluates a given depth.  The high-level
+functions do not dispatch to it.
+
 The constant EOS density is set by the config option `eos_constant_rhoref`.
 The linear EOS coefficients and reference values are set with ocean config
 options such as `eos_linear_alpha`, `eos_linear_beta`, `eos_linear_rhoref`,
