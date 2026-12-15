@@ -284,6 +284,29 @@ for a z-star coordinate.  This means that the initial layers are squashed
 significantly from their "resting" thickness under ice shelves as if they were
 being pressed down by the weight of the ice.
 
+If `z_star_use_min_max_thickness = True`, each layer is then held between
+`z_star_min_thickness` and `z_star_max_thickness_factor` times its resting
+thickness, with the difference moved to other layers in the column, as
+MPAS-Ocean does with `config_use_min_max_thickness`.  A task that uses this
+must also set those MPAS-Ocean options to match.
+
+```cfg
+[vertical_grid]
+
+# Whether to hold each z-star layer between z_star_min_thickness and
+# z_star_max_thickness_factor times its resting thickness, as MPAS-Ocean does
+# with config_use_min_max_thickness
+z_star_use_min_max_thickness = False
+
+# The minimum thickness (m) of each z-star layer if
+# z_star_use_min_max_thickness is True
+z_star_min_thickness = 1.0
+
+# The maximum thickness of each z-star layer, as a factor times its resting
+# thickness, if z_star_use_min_max_thickness is True
+z_star_max_thickness_factor = 6.0
+```
+
 (ocean-z-level)=
 
 ### z-level
