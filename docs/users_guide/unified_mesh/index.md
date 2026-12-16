@@ -91,8 +91,9 @@ Jon Wolfe, before starting.
 
 The figures are made with [mosaic](https://mosaic.readthedocs.io/) by
 [`make_figures.py`](https://github.com/E3SM-Project/polaris/blob/main/docs/users_guide/unified_mesh/figures/make_figures.py),
-from the files E3SM reads in the inputdata directory on LCRC and a few Polaris
-work directories.  To remake them, for example after adding a mesh, run it
+from the files in the E3SM inputdata directory on LCRC
+(`/lcrc/group/e3sm/public_html/inputdata`) and, for the regional-refinement
+example, a Polaris work directory.  To remake them, for example after adding a mesh, run it
 from a Polaris environment on a Chrysalis compute node:
 
 ```bash

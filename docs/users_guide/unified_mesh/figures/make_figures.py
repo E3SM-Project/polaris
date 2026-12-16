@@ -27,15 +27,12 @@ import numpy as np
 import scipy.sparse
 import xarray as xr
 
-INPUTDATA = '/lcrc/group/e3sm/data/inputdata'
-
-# u01-u03 predate the staging of base meshes and base-to-culled maps in
-# inputdata, so their base meshes and cull masks come from the work
-# directories that made them
-LEGACY_DIR = '/lcrc/group/e3sm/ac.xylar/unified-mesh-candidates/20260811'
+# the E3SM inputdata directory served at
+# https://web.lcrc.anl.gov/public/e3sm/inputdata/
+INPUTDATA = '/lcrc/group/e3sm/public_html/inputdata'
 
 # the regional-refinement example is not an E3SM mesh, so it comes from a
-# Polaris work directory too
+# Polaris work directory
 SO12TO30_BASE_MESH = (
     '/lcrc/group/e3sm/ac.xylar/polaris_1.3/chrysalis/unified_mesh_docs/'
     'so12to30/mesh/spherical/unified/u-oi-so12to30-lr10/base_mesh/'
@@ -47,35 +44,30 @@ MESHES = {
         short='u01-oi6to18-lr6to10',
         grid='u01-oi6to18',
         land_grid='u01-lr6to10',
-        legacy='u.oi6to18.lr6to10',
         date='20260811',
     ),
     'u02': dict(
         short='u02-oi30-lr10',
         grid='u02-oi30',
         land_grid='u02-lr10',
-        legacy='u.oi30.lr10',
         date='20260811',
     ),
     'u03': dict(
         short='u03-oi240-lr240',
         grid='u03-oi240',
         land_grid='u03-lr240',
-        legacy='u.oi240.lr240',
         date='20260811',
     ),
     'u04': dict(
         short='u04-oi6to18-lr12p5',
         grid='u04-oi6to18',
         land_grid='u04-lr12p5',
-        legacy=None,
         date='20261020',
     ),
     'u05': dict(
         short='u05-oi6to18-lr25',
         grid='u05-oi6to18',
         land_grid='u05-lr25',
-        legacy=None,
         date='20261020',
     ),
 }
@@ -609,19 +601,11 @@ def _base_mesh_path(mesh):
     The path to a mesh's base mesh
     """
     info = MESHES[mesh]
-    if info['legacy'] is None:
-        return os.path.join(
-            INPUTDATA,
-            'share/meshes/mpas/unified',
-            mesh,
-            f'{info["short"]}.base.{info["date"]}.nc',
-        )
     return os.path.join(
-        LEGACY_DIR,
-        info['legacy'].replace('u.', f'{mesh}.', 1),
-        'mesh/spherical/unified',
-        info['legacy'],
-        'base_mesh/build/base_mesh.nc',
+        INPUTDATA,
+        'share/meshes/mpas/unified',
+        mesh,
+        f'{info["short"]}.base.{info["date"]}.nc',
     )
 
 
@@ -637,19 +621,8 @@ def _ocean_cells_on_base(mesh):
     Which base-mesh cells are in the ocean part.  Every other cell is in the
     land part.
     """
-    info = MESHES[mesh]
-    if info['legacy'] is None:
-        ds = xr.open_dataset(_base_mesh_path(mesh))
-        return ds.mapBaseToOceanCell.values > 0
-    filename = os.path.join(
-        LEGACY_DIR,
-        info['legacy'].replace('u.', f'{mesh}.', 1),
-        'e3sm/init',
-        info['legacy'],
-        'topo/cull/mesh/cull_masks.nc',
-    )
-    ds = xr.open_dataset(filename)
-    return ds.oceanCullMask.values == 0
+    ds = xr.open_dataset(_base_mesh_path(mesh))
+    return ds.mapBaseToOceanCell.values > 0
 
 
 def _open_ocean_ic(mesh):
