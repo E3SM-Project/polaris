@@ -30,6 +30,15 @@ To build MPAS components, use:
 make [DEBUG=true] intel-cray
 ```
 
+## pm-cpu, nvidia
+
+The `nvidia` compiler is supported for Omega only; MPAS components have no
+`nvidia` make target on Perlmutter.  The load script will look something like:
+
+```bash
+source load_polaris_pm-cpu_nvidia_mpich.sh
+```
+
 ## pm-gpu, gnugpu
 
 MALI is supported on Perlmutter's GPU nodes with a GPU build of Albany
@@ -44,4 +53,13 @@ Then, you can build MALI with
 
 ```bash
 make [DEBUG=true] ALBANY=true gnu-cray
+```
+
+## pm-gpu, nvidiagpu
+
+As on pm-cpu, the `nvidiagpu` compiler is supported for Omega only.  Deploy
+with `--machine pm-gpu`, then source a load script similar to:
+
+```bash
+source load_polaris_pm-gpu_nvidiagpu_mpich.sh
 ```

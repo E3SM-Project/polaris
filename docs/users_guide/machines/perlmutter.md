@@ -66,6 +66,9 @@ mpi_gnu = mpich
 # the system MPI library to use for intel compiler
 mpi_intel = mpich
 
+# the system MPI library to use for nvidia compiler
+mpi_nvidia = mpich
+
 # the base path for spack environments used by polaris
 spack = /global/cfs/cdirs/e3sm/software/polaris/pm-cpu/spack
 
@@ -157,6 +160,18 @@ mpi_gnu = mpich
 
 # the system MPI library to use for gnugpu compiler
 mpi_gnugpu = mpich
+
+# the system MPI library to use for intel compiler
+mpi_intel = mpich
+
+# the system MPI library to use for intelgpu compiler
+mpi_intelgpu = mpich
+
+# the system MPI library to use for nvidia compiler
+mpi_nvidia = mpich
+
+# the system MPI library to use for nvidiagpu compiler
+mpi_nvidiagpu = mpich
 
 # the base path for spack environments used by polaris
 spack = /global/cfs/cdirs/e3sm/software/polaris/pm-gpu/spack
