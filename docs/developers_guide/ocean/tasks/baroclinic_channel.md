@@ -99,9 +99,10 @@ performs a 15-minute run once on 4 cores and once on 8 cores. The
 
 The {py:class}`polaris.tasks.ocean.baroclinic_channel.btr_halo.BtrHalo`
 performs a 3-time-step Omega run on 4 cores (2 GPUs when Omega runs on GPUs)
-once with `BarotropicHaloWidth` of 3 and once with 9, set through the
-`btr_halo_width` argument to `Forward`. The `validate` step ensures that the
-two runs produce identical results.  The task is skipped for MPAS-Ocean.
+once with `BarotropicHaloWidth` equal to the 3D decomposition's `HaloWidth`
+and once with 3 times `HaloWidth`, set through the `btr_halo_factor` argument
+to `Forward`. The `validate` step ensures that the two runs produce identical
+results.  The task is skipped for MPAS-Ocean.
 
 (dev-ocean-baroclinic-channel-restart-test)=
 

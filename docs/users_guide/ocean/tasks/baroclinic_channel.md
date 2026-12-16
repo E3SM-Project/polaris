@@ -22,9 +22,10 @@ and halo exchanges differ from those of the split-explicit stepper.  The
 Omega-only `btr_halo` test is available at 10 km under
 `ocean/planar/baroclinic_channel/split_explicit`.
 
-## suppported models
+## supported models
 
-These tasks support both Omega and MPAS-Ocean.
+These tasks support both Omega and MPAS-Ocean, except for the  `btr_halo`
+task that is only supported by Omega.
 
 ## mesh
 
@@ -315,13 +316,13 @@ step.  When Omega runs on GPUs, the steps run on 1 and 2 GPUs instead.
 
 `ocean/planar/baroclinic_channel/split_explicit/10km/btr_halo` runs a short
 (3 time step) integration of Omega forward in time with the barotropic
-decomposition's halo width (`BarotropicHaloWidth`) set to 3 (`btr_halo3`
-step), the same as the 3D decomposition's `HaloWidth`, and then to 9
-(`btr_halo9` step), so that several barotropic subcycles run between halo
-exchanges.  The 3D decomposition is the same in both runs.  The test makes
-sure the resulting prognostic variables are bit-for-bit identical between the
-two runs.  It is skipped for MPAS-Ocean, which has no separate barotropic
-decomposition.
+decomposition's halo width (`BarotropicHaloWidth`) set to the 3D
+decomposition's `HaloWidth` (`btr_halo1x` step), and then to 3 times
+`HaloWidth` (`btr_halo3x` step), so that several barotropic subcycles run
+between halo exchanges.  The 3D decomposition is the same in both runs.  The
+test makes sure the resulting prognostic variables are bit-for-bit identical
+between the two runs.  It is skipped for MPAS-Ocean, which has no separate
+barotropic decomposition.
 
 ### mesh
 

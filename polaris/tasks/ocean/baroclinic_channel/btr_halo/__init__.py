@@ -15,11 +15,12 @@ class BtrHalo(Task):
 
     Attributes
     ----------
-    btr_halo_widths : list of int
-        The ``BarotropicHaloWidth`` of each forward run
+    btr_halo_factors : list of int
+        The ``BarotropicHaloWidth`` of each forward run as a multiple of the
+        3D decomposition's ``HaloWidth``
     """
 
-    btr_halo_widths = [3, 9]
+    btr_halo_factors = [1, 3]
 
     def __init__(self, component, resolution, indir, init):
         """
@@ -45,8 +46,8 @@ class BtrHalo(Task):
         self.add_step(init, symlink='init')
 
         subdirs = list()
-        for btr_halo_width in self.btr_halo_widths:
-            name = f'btr_halo{btr_halo_width}'
+        for btr_halo_factor in self.btr_halo_factors:
+            name = f'btr_halo{btr_halo_factor}x'
             self.add_step(
                 Forward(
                     component=component,
@@ -59,7 +60,7 @@ class BtrHalo(Task):
                     resolution=resolution,
                     run_time_steps=3,
                     graph_target=f'{init.path}/culled_graph.info',
-                    btr_halo_width=btr_halo_width,
+                    btr_halo_factor=btr_halo_factor,
                 )
             )
             subdirs.append(name)
