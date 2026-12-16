@@ -51,6 +51,12 @@ Suite
   setting up an initial condition, running the model, and processing the
   output).
 
+Unified mesh
+
+: One MPAS mesh of the whole globe, shared by E3SM's ocean, sea-ice, land and
+  river components, made of an ocean and sea-ice part and a land and river
+  part.  See {ref}`unified-mesh`.
+
 Work directory
 
 : The location where tasks will be set up and run.  The "base work
