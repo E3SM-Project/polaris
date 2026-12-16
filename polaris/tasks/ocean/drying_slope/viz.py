@@ -8,8 +8,8 @@ import xarray as xr
 from mpas_tools.ocean.viz.transect import compute_transect, plot_transect
 
 from polaris import Step
-from polaris.viz import plot_horiz_field
-from polaris.viz.style import use_mplstyle
+from polaris.ocean.model import get_time_since_start
+from polaris.viz import mplstyle_context, plot_horiz_field
 
 
 class Viz(Step):
@@ -119,7 +119,10 @@ class Viz(Step):
         """
         Run this step of the task
         """
-        use_mplstyle()
+        with mplstyle_context():
+            self._run()
+
+    def _run(self):
         ds_forcing = xr.open_dataset('forcing.nc')
         self._plot_ssh_time_series(
             ds_forcing=ds_forcing, forcing_type=self.forcing_type
@@ -158,13 +161,6 @@ class Viz(Step):
             for tidx in np.arange(0, nt, nt / 10, dtype=int):
                 # for tidx in np.arange(-10,0,1):
                 # for tidx in [-2]:
-                # for atime in self.times:
-                #    # Plot MPAS-O data
-                #    mpastime = ds.daysSinceStartOfSim.values
-                #    simtime = pd.to_timedelta(mpastime)
-                #    s_day = 86400.0
-                #    time = simtime.total_seconds()
-                #    tidx = np.argmin(np.abs(time / s_day - float(atime)))
                 for zidx in [0, 9]:
                     plot_horiz_field(
                         ds_mesh,
@@ -208,17 +204,6 @@ class Viz(Step):
                             vmin=0,
                             vmax=1,
                         )
-                    if 'wettingVelocityBarotropicSubcycle' in ds.keys():
-                        plot_horiz_field(
-                            ds_mesh,
-                            ds.wettingVelocityBarotropicSubcycle,
-                            cmap_title=r'$\Phi_{btr}$',
-                            out_file_name=f'wetting_barotropic_t{tidx:04g}.png',
-                            t_index=tidx,
-                            field_mask=edge_mask,
-                            vmin=0,
-                            vmax=1,
-                        )
                     self._plot_salinity(tidx=-1, y_distance=45.0)
 
                 plot_horiz_field(
@@ -254,9 +239,7 @@ class Viz(Step):
             section = self.config['drying_slope_baroclinic']
             vmin_salinity = section.getfloat('left_salinity')
             vmax_salinity = section.getfloat('right_salinity')
-        mpastime = ds.daysSinceStartOfSim.values
-        simtime = pd.to_timedelta(mpastime)
-        time_hours = simtime.total_seconds() / 3600.0
+        time_hours = get_time_since_start(ds, units='hours')
         nt = int(ds.sizes['Time'])
         for tidx in np.arange(0, nt, nt / 10, dtype=int):
             # for tidx in range(ds.sizes['Time']):
@@ -419,9 +402,6 @@ class Viz(Step):
         datatypes = ['analytical', 'ROMS']
         colors = {'MPAS-O': 'k', 'analytical': 'b', 'ROMS': 'g'}
 
-        locs = [7.2, 2.2, 0.2, 1.2, 4.2, 9.3]
-        locs = 0.92 - np.divide(locs, 11.0)
-
         damping_coeffs = self.damping_coeffs
 
         if damping_coeffs is None:
@@ -433,8 +413,6 @@ class Viz(Step):
         nhandles = len(datatypes) + 1
 
         ds_mesh = xr.open_dataset('init.nc')
-        # Note: capability currently only works for cell-centered quantities
-
         x_mid = ds_mesh.xCell.median()
         y_min = ds_mesh.yCell.min()
         y_max = ds_mesh.yCell.max()
@@ -442,24 +420,27 @@ class Viz(Step):
         y = xr.DataArray(data=[y_min, y_max], dims=('nPoints',))
         ymin = -ds_mesh.bottomDepth.max()
 
-        section = self.config['drying_slope_barotropic']
-        drying_length = section.getfloat('ly_analysis')
-        # we need to add x_offset to observational datasets
+        drying_length = (
+            self.config.getfloat('drying_slope_barotropic', 'ly_analysis')
+            * 1000.0
+        )
         x_offset = y_min.values / 1000.0
-        s_day = 86400.0
 
         for _, atime in enumerate(self.times):
             fig, axs = plt.subplots(
-                nrows=naxes, ncols=1, sharex=True, figsize=(5, 3 * naxes)
+                nrows=naxes,
+                ncols=1,
+                sharex=True,
+                figsize=(5, 3 * naxes),
             )
             fig.suptitle(f'Time: {float(atime) * 24.0:2.1f} hours')
+            validation_tidx = None
             for i, damping_coeff in enumerate(self.damping_coeffs):
                 ds = xr.load_dataset(f'output_{damping_coeff:03g}.nc')
-                # Plot MPAS-O data
-                mpastime = ds.daysSinceStartOfSim.values
-                simtime = pd.to_timedelta(mpastime)
-                time = simtime.total_seconds()
-                tidx = np.argmin(np.abs(time / s_day - float(atime)))
+                mpastime = get_time_since_start(ds, units='days')
+                tidx = int(np.argmin(np.abs(mpastime - float(atime))))
+                if validation_tidx is None:
+                    validation_tidx = tidx
                 ds_transect = compute_transect(
                     x=x,
                     y=y,
@@ -478,9 +459,14 @@ class Viz(Step):
                     ssh_color='blue',
                     seafloor_color='black',
                 )
+
                 ymax = ds.ssh.max()
-                axs[i].set_xlim([x_offset, drying_length + x_offset])
+                axs[i].set_xlim([x_offset, drying_length / 1000.0 + x_offset])
                 axs[i].set_ylim([ymin.values, ymax.values])
+                axs[i].spines['top'].set_visible(False)
+                axs[i].spines['right'].set_visible(False)
+                axs[i].label_outer()
+
                 if i == naxes - 1:
                     axs[i].set_xlabel('Along channel distance (km)')
                 else:
@@ -511,6 +497,8 @@ class Viz(Step):
                     loc='lower left',
                 )
 
-            filename = f'{outFolder}/ssh_depth_section_t{tidx:04d}'
+            filename = f'{outFolder}/ssh_depth_section_t{validation_tidx:04d}'
             fig.savefig(f'{filename}.png', dpi=200, format='png')
             plt.close(fig)
+
+        ds_mesh.close()

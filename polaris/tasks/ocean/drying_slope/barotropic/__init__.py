@@ -1,5 +1,6 @@
 from polaris import Task
 from polaris.resolution import resolution_to_string
+from polaris.tasks.ocean.drying_slope.analysis import Analysis
 from polaris.tasks.ocean.drying_slope.forward import Forward
 from polaris.tasks.ocean.drying_slope.viz import Viz
 
@@ -125,6 +126,14 @@ class Barotropic(Task):
                 forcing_type=forcing_type,
             )
         )
+        if self.damping_coeffs:
+            self.add_step(
+                Analysis(
+                    component=component,
+                    indir=subdir,
+                    damping_coeffs=self.damping_coeffs,
+                )
+            )
 
     # def validate(self):
     #     """

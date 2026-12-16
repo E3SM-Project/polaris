@@ -69,6 +69,4 @@ mpas-ocean:
       - layerThickness
       - ssh
       - wettingVelocityFactor
-      - wettingVelocityBaroclinic
-      - wettingVelocityBarotropicSubcycle
 #      - upwindFactor

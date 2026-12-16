@@ -9,8 +9,6 @@ omega:
   streams:
     output:
       contents:
-      - wettingVelocityBaroclinic
-      - wettingVelocityBarotropicSubcycle
     forcing:
       contents:
       - bottomDrag

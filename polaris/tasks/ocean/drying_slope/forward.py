@@ -245,6 +245,14 @@ class Forward(OceanModelStep):
             ramp_hmin=f'{thin_film_thickness}',
             ramp_hmax=f'{thin_film_thickness * 10.0}',
         )
+        if self.baroclinic:
+            section = self.config['drying_slope_baroclinic']
+        else:
+            section = self.config['drying_slope_barotropic']
+        replacements['tidal_min'] = (
+            section.getfloat('right_bottom_depth') + 0.5
+        )
+        replacements['tidal_baseline'] = section.getfloat('right_tidal_height')
 
         mpas_options = dict()
         if self.method == 'ramp':
