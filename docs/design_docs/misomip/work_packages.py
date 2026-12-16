@@ -17,7 +17,7 @@ import sys
 import matplotlib.pyplot as plt
 from matplotlib.patches import Circle, FancyBboxPatch
 
-STATUS_DATE = '2026-12-09'
+STATUS_DATE = '2026-12-16'
 
 SURFACE = '#fcfcfb'
 INK = '#0b0b0b'
@@ -41,7 +41,7 @@ ROWS = [
     ('WP0', 'FAnSSIE branch + Polaris submodule',
      'branch live since Oct 16; polaris #842', 'merged', 0, ''),
     ('WP1', 'Standalone ISOMIP+ Ocean0–2 and thin-film tasks',
-     "polaris #826, #844, on #980 (PCD 0.4.0); addressing Carolyn's review",
+     "polaris #826, #844, on #980 (PCD 0.4.0); Carolyn's review answered",
      'review', 0, ''),
     ('WP2', 'Split-explicit wetting and drying with a thin film',
      'E3SM-O-D #176, #180, #185, #187, #189 merged; drafts #175, #194, #861',
@@ -62,8 +62,8 @@ ROWS = [
      'E3SM-O-D #156–#163 merged; design polaris #937', 'draft',
      0, ''),
     ('WP8', 'Moving grounding line in coupled runs',
-     'E3SM#8887 merged; E3SM-O-D through #206 merged; #202 open',
-     'started', 2,
+     'E3SM#8887, E3SM-O-D to #210 merged; #202 open; E3SM#9399 draft',
+     'review', 2,
      ''),
     ('WP9', 'Analysis of the E3SM runs',
      'polaris #939 (budgets from measured terms only); #940 merged',
@@ -71,7 +71,8 @@ ROWS = [
     ('WP10', 'Subgrid wetting and drying (optional)', '', 'none', None,
      'no stage needs it'),
     ('WP11', "E3SM's physics in ISOMIP+ (+ COM variants)",
-     'E3SM-O-D #145–#150, #198 merged; polaris #862', 'draft', 0, ''),
+     'E3SM-O-D #145–#150, #198, E3SM#9191 merged; in polaris #826',
+     'review', 0, ''),
 ]
 
 STAGES = [

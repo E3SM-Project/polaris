@@ -29,8 +29,10 @@ digraph fanssie {
     labeljust=l; fontsize=12; color="#c3c2b7"; style="rounded";
     e8047 [label=<<b>E3SM#8047</b>  new land-ice melt equations<br/><font color="#52514e">Carolyn · merged into master Dec 4</font>>, fillcolor="#e3fcef"];
     e8661 [label=<<b>E3SM#8661</b>  two-way land-ice coupling, MOAB<br/><font color="#52514e">Rob Jacob · merged into master Nov 3</font>>, fillcolor="#e3fcef"];
-    e8887 [label=<<b>E3SM#8887</b>  ocean–MALI melt coupling (MCT)<br/><font color="#52514e">Xylar · merged into master Dec 8;<br/>MOAB port to build on it: issue E3SM#9103</font>>, fillcolor="#e3fcef"];
+    e8887 [label=<<b>E3SM#8887</b>  ocean–MALI melt coupling (MCT)<br/><font color="#52514e">Xylar · merged into master Dec 8;<br/>its MOAB port: E3SM#9355, draft</font>>, fillcolor="#e3fcef"];
     e9125 [label=<<b>E3SM#9125, #9208</b>  PCD 0.4.0 (ice-shelf seawater density);<br/>MPAS-Ocean's constants from E3SM's shared constants<br/><font color="#52514e">merged into master Nov 16, Dec 3</font>>, fillcolor="#e3fcef"];
+    e9191 [label=<<b>E3SM#9191</b>  <i>jm</i> at each layer's actual depth (option)<br/><font color="#52514e">Xylar · merged into master Dec 16</font>>, fillcolor="#e3fcef"];
+    e9399 [label=<<b>E3SM#9399</b>  FAnSSIE's fixes for edge cases<br/>under ice shelves and in thin columns<br/><font color="#52514e">draft · B-case comparison running</font>>, fillcolor="#e8e8e4"];
   }
 
   subgraph cluster_malidev {
@@ -69,7 +71,8 @@ digraph fanssie {
     d199 [label=<<b>#199–#201</b>  melt-cap shortfall repaid from nearby ice;<br/>E3SM's radius required on planar meshes;<br/>ice-shelf heat budget closed, pressure ramp on glc's geometry<br/><font color="#52514e">merged into FAnSSIE Dec 1</font>>, fillcolor="#e3fcef"];
     d202 [label=<<b>#202</b>  melt debt the neighbors can't repay<br/>spread over each basin's floating ice<br/><font color="#52514e">open · in IceOcean1ra's runs</font>>, fillcolor="#deebff"];
     d203 [label=<<b>#203–#206</b>  polar coupler fields only if the coupler has them;<br/>frazil bookkeeping in columns that form none;<br/>measured tidal thickness; daily column totals<br/>of frazil and tidal thickness<br/><font color="#52514e">merged into FAnSSIE Dec 9</font>>, fillcolor="#e3fcef"];
-    d207 [label=<<b>#207</b>  PCD 0.4.0 from E3SM master<br/><font color="#52514e">open · needed by polaris #980</font>>, fillcolor="#deebff"];
+    d208 [label=<<b>#208</b>  E3SM master merged in (PCD 0.4.0, E3SM#9208)<br/><font color="#52514e">merged into FAnSSIE Dec 9 · pinned by polaris #980</font>>, fillcolor="#e3fcef"];
+    d209 [label=<<b>#209, #210</b>  diagnostics fixes; time-series stats<br/>at a job's start; vertical-mixing fill<br/><font color="#52514e">merged into FAnSSIE Dec 10</font>>, fillcolor="#e3fcef"];
     d196 [label=<<b>#196</b>  MPAS-Ocean with inactive top layers<br/><font color="#52514e">draft</font>>, fillcolor="#e8e8e4"];
     fanssie [label=<<b>fanssie-ocn-glc-coupling</b><br/>shared FAnSSIE branch (since Oct 16)<br/><font color="#52514e">only gains commits · ledger in FANSSIE.md</font>>,
              fillcolor="#fff0b3", penwidth=2, color="#c98500", fontsize=12];
@@ -82,15 +85,13 @@ digraph fanssie {
       <tr><td border="0" colspan="2"><font color="#898781">↓ then</font></td></tr>
       <tr><td port="p958" bgcolor="#e3fcef" colspan="2" style="rounded" cellpadding="6"><b>#958, #959, #965</b>  FAnSSIE submodule updates;<br/>ice-shelf tasks refused without land-ice pressure<br/><font color="#52514e">merged</font></td></tr>
       <tr><td border="0" colspan="2"><font color="#898781">↓ then</font></td></tr>
-      <tr><td port="ppin" bgcolor="#ffffff" colspan="2" style="rounded" cellpadding="6"><b>FAnSSIE submodule update</b>  to FAnSSIE with #199–#206<br/><font color="#52514e">no PR yet</font></td></tr>
+      <tr><td port="p980" bgcolor="#e8e8e4" colspan="2" style="rounded" cellpadding="6"><b>#980</b>  PCD 0.4.0; every submodule moved to it,<br/>FAnSSIE to its merge of E3SM master (#208)<br/><font color="#52514e">draft · needs Omega at 0.4.0</font></td></tr>
       <tr><td border="0" colspan="2"><font color="#898781">↓ then</font></td></tr>
-      <tr><td port="p980" bgcolor="#e8e8e4" colspan="2" style="rounded" cellpadding="6"><b>#980</b>  PCD 0.4.0; every submodule moved to it<br/><font color="#52514e">draft · needs FAnSSIE #207 and Omega at 0.4.0</font></td></tr>
+      <tr><td port="p826" bgcolor="#deebff" colspan="2" style="rounded" cellpadding="6"><b>#826</b>  ISOMIP+ Ocean0–2 with E3SM's physics,<br/>partial bottom cells<br/><font color="#52514e">open · stacked on #980; reviewed with #844</font></td></tr>
       <tr><td border="0" colspan="2"><font color="#898781">↓ then</font></td></tr>
-      <tr><td port="p826" bgcolor="#deebff" colspan="2" style="rounded" cellpadding="6"><b>#826</b>  ISOMIP+ Ocean0–2, partial bottom cells<br/><font color="#52514e">open · stacked on #980; reviewed with #844</font></td></tr>
+      <tr><td port="p844" bgcolor="#deebff" colspan="2" style="rounded" cellpadding="6"><b>#844</b>  thin-film tasks: inception, wetting, drying<br/><font color="#52514e">open · Carolyn's review answered</font></td></tr>
       <tr><td border="0" colspan="2"><font color="#898781">↓ then</font></td></tr>
-      <tr><td port="p844" bgcolor="#deebff" colspan="2" style="rounded" cellpadding="6"><b>#844</b>  thin-film tasks: inception, wetting, drying<br/><font color="#52514e">open · Carolyn's review being addressed</font></td></tr>
-      <tr><td border="0" colspan="2"><font color="#898781">↓ then</font></td></tr>
-      <tr><td port="p861" bgcolor="#e8e8e4" colspan="1" style="rounded" cellpadding="6"><b>#861</b>  split-explicit ISOMIP+ variants<br/><font color="#52514e">draft · waits for #175</font></td><td port="p862" bgcolor="#e8e8e4" colspan="1" style="rounded" cellpadding="6"><b>#862</b>  E3SM's physics in ISOMIP+<br/><font color="#52514e">draft</font></td></tr>
+      <tr><td port="p861" bgcolor="#e8e8e4" colspan="2" style="rounded" cellpadding="6"><b>#861</b>  split-explicit ISOMIP+ variants<br/><font color="#52514e">draft · waits for #175</font></td></tr>
       <tr><td border="0" colspan="2"><font color="#898781">also after #842:</font></td></tr>
       <tr><td port="p871" bgcolor="#e3fcef" colspan="1" style="rounded" cellpadding="6"><b>#871</b>  landice component:<br/>MALI + Albany<br/><font color="#52514e">merged Nov 20</font></td><td port="p858" bgcolor="#deebff" colspan="1" style="rounded" cellpadding="6"><b>#858</b>  MISOMIP in E3SM:<br/>the design (12 work packages)<br/><font color="#52514e">open</font></td></tr>
       <tr><td border="0" colspan="1"><font color="#898781">↓ then</font></td><td border="0" colspan="1"></td></tr>
@@ -99,7 +100,7 @@ digraph fanssie {
       <tr><td port="p644" bgcolor="#e3fcef" colspan="2" style="rounded" cellpadding="6"><b>#644</b>  realistic global ocean: dynamic adjustment<br/><font color="#52514e">merged</font></td></tr>
       <tr><td border="0" colspan="2"><font color="#898781">↓ then</font></td></tr>
       <tr><td port="p921" bgcolor="#e3fcef" colspan="2" style="rounded" cellpadding="6"><b>#921</b>  component inputs in e3sm/init<br/><font color="#52514e">merged</font></td></tr>
-      <tr><td border="0" colspan="2"><font color="#898781">↓ then, even while it is a draft (and after #862, #922)</font></td></tr>
+      <tr><td border="0" colspan="2"><font color="#898781">↓ then, even while it is a draft (and after #826, #922)</font></td></tr>
       <tr><td port="pwp56" bgcolor="#e8e8e4" colspan="2" style="rounded" cellpadding="6"><b>#931</b>  MISOMIP's maps and E3SM inputs<br/><font color="#52514e">draft · tested with E3SM cases</font></td></tr>
       <tr><td border="0" colspan="2"><font color="#898781">↓ then</font></td></tr>
       <tr><td port="pwp7" bgcolor="#e8e8e4" colspan="1" style="rounded" cellpadding="6"><b>#937</b>  design of the E3SM changes<br/>for idealized ice-shelf cases<br/><font color="#52514e">draft · its E3SM changes are<br/>merged into FAnSSIE</font></td><td port="pwp9" bgcolor="#e8e8e4" colspan="1" style="rounded" cellpadding="6"><b>#939</b>  analysis of the MISOMIP runs<br/><font color="#52514e">draft · budgets from measured terms only</font></td></tr>
@@ -122,9 +123,12 @@ digraph fanssie {
   d199 -> fanssie;
   d202 -> fanssie [style=dashed];
   d203 -> fanssie;
-  d207 -> fanssie [style=dashed];
+  d208 -> fanssie;
+  d209 -> fanssie;
   d196 -> fanssie [style=dashed];
-  e9125 -> d207 [label="cherry-picked"];
+  e9125 -> d208 [label="merged in"];
+  e9191 -> e9399 [label="its base"];
+  fanssie -> e9399 [label="cherry-picked", style=dashed, constraint=false];
   m211 -> malidev;
   m213 -> malidev;
   m219 -> malidev;
@@ -148,6 +152,6 @@ e3sm_submodules/FAnSSIE", penwidth=1.5];
   legend [shape=plaintext, style="", label=<
     <table border="0" cellborder="1" cellspacing="4" cellpadding="4" color="#c3c2b7">
       <tr><td bgcolor="#e3fcef">merged</td><td bgcolor="#deebff">open</td><td bgcolor="#e8e8e4">draft</td><td bgcolor="#ffffff">no PR yet</td></tr>
-      <tr><td colspan="4" border="0"><font point-size="10" color="#52514e">dashed: not merged yet · as of 2026-12-09</font></td></tr>
+      <tr><td colspan="4" border="0"><font point-size="10" color="#52514e">dashed: not merged yet · as of 2026-12-16</font></td></tr>
     </table>>];
 }
