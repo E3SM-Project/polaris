@@ -49,6 +49,7 @@
 <li class="toctree-l1"><a class="reference internal" href="users_guide/tasks.html">Tasks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="users_guide/config_files.html">Config Files</a></li>
 <li class="toctree-l1"><a class="reference internal" href="users_guide/suites.html">Suites</a></li>
+<li class="toctree-l1"><a class="reference internal" href="users_guide/unified_mesh/index.html">Unified meshes</a></li>
 <li class="toctree-l1"><a class="reference internal" href="users_guide/mesh/index.html">Mesh component</a></li>
 <li class="toctree-l1"><a class="reference internal" href="users_guide/e3sm/init/index.html">E3SM Initial Condition Component</a></li>
 <li class="toctree-l1"><a class="reference internal" href="users_guide/landice/index.html">Land-ice component</a></li>
@@ -155,6 +156,10 @@ suite to compare with.  Other types of suites are used to run
 a sequence of tasks that depend on one another (e.g. creating a mesh,
 setting up an initial condition, running the model, and processing the
 output).</p>
+</dd>
+<dt>Unified mesh</dt><dd><p>One MPAS mesh of the whole globe, shared by E3SM’s ocean, sea-ice, land and
+river components, made of an ocean and sea-ice part and a land and river
+part.  See <a class="reference internal" href="users_guide/unified_mesh/index.html#unified-mesh"><span class="std std-ref">Unified meshes</span></a>.</p>
 </dd>
 <dt>Work directory</dt><dd><p>The location where tasks will be set up and run.  The “base work
 directory” is the root for all E3SM components (and therefore tasks and

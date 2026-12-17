@@ -59,6 +59,7 @@ users_guide/quick_start
 users_guide/tasks
 users_guide/config_files
 users_guide/suites
+users_guide/unified_mesh/index
 users_guide/mesh/index
 users_guide/e3sm/init/index
 users_guide/landice/index

@@ -1,0 +1,275 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unified meshes</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../_static/documentation_options.js?v=a8da1a53"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="Catalog" href="catalog.html" />
+    <link rel="prev" title="Suites" href="../suites.html" />
+    <link href="../../_static/style.css" rel="stylesheet" type="text/css">
+
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../index.html" class="icon icon-home">
+            Polaris
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">User's guide</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../quick_start.html">Quick Start for Users</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../tasks.html">Tasks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../config_files.html">Config Files</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../suites.html">Suites</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Unified meshes</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#names">Names</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#more-about-unified-meshes">More about unified meshes</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="catalog.html">Catalog</a></li>
+<li class="toctree-l3"><a class="reference internal" href="products.html">What goes into E3SM</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conventions.html">Conventions</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#making-or-changing-a-unified-mesh">Making or changing a unified mesh</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#the-figures-on-these-pages">The figures on these pages</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../mesh/index.html">Mesh component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../e3sm/init/index.html">E3SM Initial Condition Component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../landice/index.html">Land-ice component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../ocean/index.html">Ocean component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../seaice/index.html">Sea ice component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../machines/index.html">Machines</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Developer's guide</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../developers_guide/quick_start.html">Quick Start for Developers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../developers_guide/overview.html">Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../developers_guide/command_line.html">Command-line interface</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../developers_guide/organization/index.html">Organization of Tasks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../developers_guide/e3sm/init/index.html">E3SM initial condition (e3sm/init) component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../developers_guide/mesh/index.html">Mesh component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../developers_guide/landice/index.html">Land-ice component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../developers_guide/ocean/index.html">Ocean component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../developers_guide/seaice/index.html">Sea ice component</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../developers_guide/framework/index.html">Framework</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../developers_guide/machines/index.html">Machines</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../developers_guide/benchmarking.html">Benchmarking a branch against a baseline</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../developers_guide/omega_pr_testing.html">Testing an Omega pull request</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../developers_guide/polaris_update_testing.html">Testing a Polaris version update</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../developers_guide/troubleshooting.html">Troubleshooting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../developers_guide/docs.html">Documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../developers_guide/building_docs.html">Building the Documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../developers_guide/building_docs.html#previewing-the-documentation">Previewing the Documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../developers_guide/conda_vs_spack.html">How Conda and Spack Work Together in Polaris</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../developers_guide/updating_conda.html">Updating Deployment Dependencies</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../developers_guide/updating_spack/index.html">Updating Shared Spack Environments</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../developers_guide/api.html">API reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../design_docs/index.html">Design Documents</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../tutorials/dev_mali_pr_on_perlmutter.html">Developer Tutorial: Running the <code class="docutils literal notranslate"><span class="pre">mali_pr</span></code> Suite on Perlmutter</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../tutorials/dev_add_category_of_tasks/index.html">Developer Tutorial: Adding a New Category of Tasks</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Glossary</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../glossary.html">Glossary</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../index.html">Polaris</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Unified meshes</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../../_sources/users_guide/unified_mesh/index.md.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section class="tex2jax_ignore mathjax_ignore" id="unified-mesh">
+<span id="unified-meshes"></span><h1>Unified meshes<a class="headerlink" href="#unified-mesh" title="Link to this heading"></a></h1>
+<p>A unified mesh is one MPAS mesh of the whole globe that E3SM’s ocean, sea-ice,
+land and river components share.  Polaris builds it as a single <em>base mesh</em>
+and then splits that along the coastline into two parts:</p>
+<ul class="simple">
+<li><p>the <strong>ocean and sea-ice part</strong> (<code class="docutils literal notranslate"><span class="pre">oi</span></code>), on which MPAS-Ocean (or Omega) and
+MPAS-Seaice run; and</p></li>
+<li><p>the <strong>land and river part</strong> (<code class="docutils literal notranslate"><span class="pre">lr</span></code>), on which ELM and MOSART run.</p></li>
+</ul>
+<p>Every cell of the base mesh is in exactly one of the two parts, so the parts
+meet along the coastline without gaps or overlap.  Each cell is wholly ocean
+or wholly land, and the ocean and land models see the same coastline.</p>
+<a class="reference internal image-reference" href="../../_images/parts_u03.png"><img alt="../../_images/parts_u03.png" class="align-center" src="../../_images/parts_u03.png" style="width: 700px;" />
+</a>
+<p><em>The two parts of <code class="docutils literal notranslate"><span class="pre">u03-oi240-lr240</span></code>, the coarsest unified mesh, with its
+cells outlined.</em></p>
+<p>The atmosphere is not on a unified mesh.  It runs on its own grid, such as
+<code class="docutils literal notranslate"><span class="pre">ne30pg2</span></code>, and E3SM maps fields between it and both parts of the unified mesh.</p>
+<section id="names">
+<h2>Names<a class="headerlink" href="#names" title="Link to this heading"></a></h2>
+<p>A unified mesh’s name says which mesh it is and what resolution each part has.
+For example, <code class="docutils literal notranslate"><span class="pre">u04-oi6to18-lr12p5</span></code> is:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">u04</span></code>: the mesh’s ID, which the unified mesh team assigns when the mesh
+goes into E3SM;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">oi6to18</span></code>: an ocean and sea-ice part with cells from 6 to 18 km across;
+and</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">lr12p5</span></code>: a land and river part with cells 12.5 km across (<code class="docutils literal notranslate"><span class="pre">p</span></code> stands for
+the decimal point).</p></li>
+</ul>
+<p>E3SM gives each part its own grid name, the mesh ID with that part’s
+resolution: <code class="docutils literal notranslate"><span class="pre">u04-oi6to18</span></code> for the ocean and sea ice and <code class="docutils literal notranslate"><span class="pre">u04-lr12p5</span></code> for the
+land and river.  A resolution alias in E3SM pairs the mesh with an atmosphere
+grid, for example <code class="docutils literal notranslate"><span class="pre">ne120pg2_u04-oi6to18-lr12p5</span></code> for fully coupled runs and
+<code class="docutils literal notranslate"><span class="pre">TL319_u04-oi6to18</span></code> for runs forced by atmospheric data, such as G cases.</p>
+<p>In Polaris, a mesh is named without its ID, since Polaris builds a mesh before
+it has one: <code class="docutils literal notranslate"><span class="pre">u-oi6to18-lr12p5</span></code>.  Meshes built with earlier versions of the
+Polaris workflow used dots instead of hyphens, as in <code class="docutils literal notranslate"><span class="pre">u.oi6to18.lr6to10</span></code>.  See
+<a class="reference internal" href="../e3sm/init/tasks/component_inputs.html#e3sm-init-component-inputs-tasks"><span class="std std-ref">Component Input Tasks</span></a> for how Polaris names map to E3SM
+names.</p>
+<p>The two parts can have very different resolutions.  On <code class="docutils literal notranslate"><span class="pre">u02-oi30-lr10</span></code>, the
+ocean cells are 30 km across and the land cells 10 km, and cells change size
+over a band on the land side of the coast:</p>
+<a class="reference internal image-reference" href="../../_images/coast_zoom_u02.png"><img alt="../../_images/coast_zoom_u02.png" class="align-center" src="../../_images/coast_zoom_u02.png" style="width: 700px;" />
+</a>
+<p><em>Cell width along the northern Gulf of Mexico on <code class="docutils literal notranslate"><span class="pre">u02-oi30-lr10</span></code>.  The black
+line is the boundary between the ocean and land parts.</em></p>
+</section>
+<section id="more-about-unified-meshes">
+<h2>More about unified meshes<a class="headerlink" href="#more-about-unified-meshes" title="Link to this heading"></a></h2>
+<div class="toctree-wrapper compound">
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="catalog.html">Catalog</a></li>
+<li class="toctree-l1"><a class="reference internal" href="products.html">What goes into E3SM</a></li>
+<li class="toctree-l1"><a class="reference internal" href="conventions.html">Conventions</a></li>
+</ul>
+</div>
+</section>
+<section id="making-or-changing-a-unified-mesh">
+<h2>Making or changing a unified mesh<a class="headerlink" href="#making-or-changing-a-unified-mesh" title="Link to this heading"></a></h2>
+<p>Most users of a unified mesh will not need to build one.  The tasks that do
+so, and the options that control them, are described in:</p>
+<ul class="simple">
+<li><p><a class="reference internal" href="../mesh/tasks/index.html#mesh-tasks"><span class="std std-ref">Tasks</span></a>, for the coastline, river network, sizing field and base
+mesh;</p></li>
+<li><p><a class="reference internal" href="../e3sm/init/tasks/topo.html#e3sm-init-topo-tasks"><span class="std std-ref">Topography Tasks</span></a>, for the topography and for culling the base
+mesh into its two parts; and</p></li>
+<li><p><a class="reference internal" href="../e3sm/init/tasks/component_inputs.html#e3sm-init-component-inputs-tasks"><span class="std std-ref">Component Input Tasks</span></a>, for the files Polaris stages for
+E3SM.</p></li>
+</ul>
+<p>Adding a new mesh to E3SM takes steps that Polaris does not cover (see
+<a class="reference internal" href="products.html#unified-mesh-products"><span class="std std-ref">What goes into E3SM</span></a>).  Contact an expert on the E3SM team, such as
+Jon Wolfe, before starting.</p>
+</section>
+<section id="the-figures-on-these-pages">
+<h2>The figures on these pages<a class="headerlink" href="#the-figures-on-these-pages" title="Link to this heading"></a></h2>
+<p>The figures are made with <a class="reference external" href="https://mosaic.readthedocs.io/">mosaic</a> by
+<a class="reference external" href="https://github.com/E3SM-Project/polaris/blob/main/docs/users_guide/unified_mesh/figures/make_figures.py"><code class="docutils literal notranslate"><span class="pre">make_figures.py</span></code></a>,
+from the files in the E3SM inputdata directory on LCRC
+(<code class="docutils literal notranslate"><span class="pre">/lcrc/group/e3sm/public_html/inputdata</span></code>) and, for the regional-refinement
+example, a Polaris work directory.  To remake them, for example after adding a mesh, run it
+from a Polaris environment on a Chrysalis compute node:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nb">cd</span><span class="w"> </span>docs/users_guide/unified_mesh/figures
+python<span class="w"> </span>make_figures.py
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">--figures</span></code> makes only the figures named, and <code class="docutils literal notranslate"><span class="pre">--out-dir</span></code> writes them
+somewhere other than <code class="docutils literal notranslate"><span class="pre">../images</span></code>.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="../suites.html" class="btn btn-neutral float-left" title="Suites" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="catalog.html" class="btn btn-neutral float-right" title="Catalog" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Energy Exascale Earth System Model Project.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+   
+
+  <!-- Meta tags for JS to use -->
+  <meta name="doc-version" content="main">
+  <meta name="doc-site-root" content="../../">
+
+  <!-- Create version switcher container -->
+  <script>
+    const sidebar = document.querySelector('.wy-side-nav-search');
+    if (sidebar) {
+      const versionDiv = document.createElement('div');
+      versionDiv.id = 'version-switcher';
+      versionDiv.style.marginTop = '1em';
+      sidebar.appendChild(versionDiv);
+    }
+  </script>
+
+  <!-- Load version-switcher.js using the correct relative path -->
+  <script src="../../../shared/version-switcher.js"></script>
+
+
+</body>
+</html>
