@@ -18,11 +18,14 @@ can be run side by side, the `decomp`, `restart` and `threads` tests are also
 available at 10 km under `ocean/planar/baroclinic_channel/split_explicit`,
 identical to those under `ocean/planar/baroclinic_channel/10km`, and under
 `ocean/planar/baroclinic_channel/rk4` with the RK4 time stepper, whose stages
-and halo exchanges differ from those of the split-explicit stepper.
+and halo exchanges differ from those of the split-explicit stepper.  The
+Omega-only `btr_halo` test is available at 10 km under
+`ocean/planar/baroclinic_channel/split_explicit`.
 
-## suppported models
+## supported models
 
-These tasks support both Omega and MPAS-Ocean.
+These tasks support both Omega and MPAS-Ocean, except for the  `btr_halo`
+task that is only supported by Omega.
 
 ## mesh
 
@@ -306,6 +309,50 @@ See {ref}`ocean-baroclinic-channel`.
 
 This test is run on 4 cores for the `4proc` step and 8 cores for the `8proc`
 step.  When Omega runs on GPUs, the steps run on 1 and 2 GPUs instead.
+
+## btr_halo
+
+### description
+
+`ocean/planar/baroclinic_channel/split_explicit/10km/btr_halo` runs a short
+(3 time step) integration of Omega forward in time with the barotropic
+decomposition's halo width (`BarotropicHaloWidth`) set to the 3D
+decomposition's `HaloWidth` (`btr_halo1x` step), and then to 3 times
+`HaloWidth` (`btr_halo3x` step), so that several barotropic subcycles run
+between halo exchanges.  The 3D decomposition is the same in both runs.  The
+test makes sure the resulting prognostic variables are bit-for-bit identical
+between the two runs.  It is skipped for MPAS-Ocean, which has no separate
+barotropic decomposition.
+
+### mesh
+
+See {ref}`ocean-baroclinic-channel`. Currently, only 10-km horizontal
+resolution is supported.
+
+### vertical grid
+
+See {ref}`ocean-baroclinic-channel`.
+
+### initial conditions
+
+See {ref}`ocean-baroclinic-channel`.
+
+### forcing
+
+See {ref}`ocean-baroclinic-channel`.
+
+### time step and run duration
+
+See {ref}`ocean-baroclinic-channel` for time step. The run duration is 3 time
+steps.
+
+### config options
+
+See {ref}`ocean-baroclinic-channel`.
+
+### cores
+
+Both model steps are run on 4 cores, or on 2 GPUs when Omega runs on GPUs.
 
 ## threads
 

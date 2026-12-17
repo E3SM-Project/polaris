@@ -19,7 +19,8 @@ The `decomp`, `restart` and `threads` tests are also added at 10 km under
 step, so that a suite can run the two time steppers side by side.  The
 `split_explicit` tasks are identical to those at `10km`; the `rk4` tasks also
 read the overrides in `baroclinic_channel_rk4.cfg`, which switch the time
-integrator to RK4.
+integrator to RK4.  The `btr_halo` test is added only under
+`split_explicit`.
 
 Additionally, the tests share a `forward.yaml` file with a few common model
 config options related to run duration and default horizontal  and vertical
@@ -91,6 +92,17 @@ a `long_forward` that performs a 30-day run.
 The {py:class}`polaris.tasks.ocean.baroclinic_channel.decomp.Decomp`
 performs a 15-minute run once on 4 cores and once on 8 cores. The
 `validate` step ensures that the two runs produce identical results.
+
+(dev-ocean-baroclinic-channel-btr-halo-test)=
+
+## btr_halo
+
+The {py:class}`polaris.tasks.ocean.baroclinic_channel.btr_halo.BtrHalo`
+performs a 3-time-step Omega run on 4 cores (2 GPUs when Omega runs on GPUs)
+once with `BarotropicHaloWidth` equal to the 3D decomposition's `HaloWidth`
+and once with 3 times `HaloWidth`, set through the `btr_halo_factor` argument
+to `Forward`. The `validate` step ensures that the two runs produce identical
+results.  The task is skipped for MPAS-Ocean.
 
 (dev-ocean-baroclinic-channel-restart-test)=
 

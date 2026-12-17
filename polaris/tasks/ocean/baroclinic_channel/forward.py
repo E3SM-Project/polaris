@@ -2,6 +2,7 @@ import os
 
 from polaris.mesh.planar import compute_planar_hex_nx_ny
 from polaris.ocean.model import OceanModelStep, get_time_interval_string
+from polaris.yaml import PolarisYaml
 
 
 class Forward(OceanModelStep):
@@ -22,6 +23,11 @@ class Forward(OceanModelStep):
 
     run_time_steps : int or None
         Number of time steps to run for
+
+    btr_halo_factor : int or None
+        The width of the halo for Omega's barotropic decomposition as a
+        multiple of the 3D decomposition's ``HaloWidth``, or ``None`` to use
+        Omega's default
     """
 
     def __init__(
@@ -40,6 +46,7 @@ class Forward(OceanModelStep):
         start_time_steps=None,
         restart_time_steps=None,
         graph_target='culled_graph.info',
+        btr_halo_factor=None,
     ):
         """
         Create a new task
@@ -90,6 +97,11 @@ class Forward(OceanModelStep):
         graph_target : str, optional
             The graph file name (relative to the base work directory).
             If none, it will be created.
+
+        btr_halo_factor : int, optional
+            The width of the halo for Omega's barotropic decomposition
+            (``BarotropicHaloWidth``) as a multiple of the 3D
+            decomposition's ``HaloWidth``.  By default, Omega chooses it.
         """
         self.nu = nu
         if self.nu is not None:
@@ -104,6 +116,7 @@ class Forward(OceanModelStep):
         else:
             self.do_restart = False
         self.restart_time_steps = restart_time_steps
+        self.btr_halo_factor = btr_halo_factor
 
         super().__init__(
             component=component,
@@ -328,3 +341,22 @@ class Forward(OceanModelStep):
             'forward.yaml',
             template_replacements=replacements,
         )
+        if self.btr_halo_factor is not None and model == 'omega':
+            btr_halo_width = self.btr_halo_factor * self._get_halo_width()
+            self.add_model_config_options(
+                options={'BarotropicHaloWidth': btr_halo_width},
+                config_model='Omega',
+            )
+
+    def _get_halo_width(self):
+        """
+        Get Omega's 3D ``HaloWidth``, from the step's own yaml file at
+        runtime (so any overrides are included) or from Omega's defaults at
+        setup
+        """
+        if self._yaml is not None:
+            configs = self._yaml.configs
+        else:
+            defaults = self.config.get('model_config', 'defaults')
+            configs = PolarisYaml.read(defaults).configs
+        return int(configs['Decomp']['HaloWidth'])

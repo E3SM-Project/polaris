@@ -2,6 +2,7 @@ import os
 
 from polaris.config import PolarisConfigParser as PolarisConfigParser
 from polaris.resolution import resolution_to_string
+from polaris.tasks.ocean.baroclinic_channel.btr_halo import BtrHalo as BtrHalo
 from polaris.tasks.ocean.baroclinic_channel.decomp import Decomp as Decomp
 from polaris.tasks.ocean.baroclinic_channel.default import Default as Default
 from polaris.tasks.ocean.baroclinic_channel.init import Init as Init
@@ -86,7 +87,9 @@ def _add_time_integrator_tasks(component, time_integrator):
     Add the 10-km decomp, restart and threads tasks for one time integrator,
     ``'split_explicit'`` or ``'rk4'``, in a directory named for it, so that a
     suite can run the two time steppers side by side.  RK4's stages and halo
-    exchanges differ from those of the split-explicit stepper.
+    exchanges differ from those of the split-explicit stepper.  The btr_halo
+    task is added only for the split-explicit stepper, the only one with a
+    barotropic decomposition.
     """
     resolution = 10.0
     resdir = resolution_to_string(resolution)
@@ -120,6 +123,15 @@ def _add_time_integrator_tasks(component, time_integrator):
             component=component, resolution=resolution, indir=resdir, init=init
         ),
     ]
+    if time_integrator == 'split_explicit':
+        tasks.append(
+            BtrHalo(
+                component=component,
+                resolution=resolution,
+                indir=resdir,
+                init=init,
+            )
+        )
     for task in tasks:
         task.set_shared_config(config, link=config_filename)
         component.add_task(task)
