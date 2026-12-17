@@ -77,16 +77,65 @@ jobs:
           cancel_others: ${{ env.CANCEL_OTHERS }}
           paths_ignore: ${{ env.PATHS_IGNORE }}
 
-      - if: ${{ steps.skip_check.outputs.should_skip != 'true' }}
+      # Changes that only touch the documentation (or Markdown outside the
+      # package) build the docs once and skip the unit tests.  Every job in
+      # the matrix still runs, since branch protection requires each of them.
+      - id: plan
+        name: Decide what to run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DUPLICATE: ${{ steps.skip_check.outputs.should_skip }}
+          EVENT: ${{ github.event_name }}
+          FILES_URL: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files
+          BUILDS_DOCS: ${{ matrix.os == 'ubuntu-latest' }}
+          DOCS_ONLY_ENTRY: ${{ matrix.os == 'ubuntu-latest' && matrix.python-version == '3.14' }}
+        run: |
+          set -eo pipefail
+          tests=true
+          docs=$BUILDS_DOCS
+          if [ "$DUPLICATE" = "true" ]; then
+            tests=false
+            docs=false
+          elif [ "$EVENT" = "pull_request" ]; then
+            files=$(gh api --paginate "$FILES_URL" \
+              --jq '.[] | .filename, (.previous_filename // empty)')
+            tests=false
+            while read -r file; do
+              case "$file" in
+                # a unit test checks the jigsaw-python commit in it
+                docs/users_guide/quick_start.md) tests=true ;;
+                docs/*) ;;
+                # READMEs in the package are package data
+                polaris/*) tests=true ;;
+                *.md) ;;
+                *) tests=true ;;
+              esac
+            done <<< "$files"
+            if [ "$tests" = "false" ]; then
+              docs=$DOCS_ONLY_ENTRY
+            fi
+          fi
+          install=false
+          if [ "$tests" = "true" ] || [ "$docs" = "true" ]; then
+            install=true
+          fi
+          echo "tests=$tests, docs=$docs, install=$install"
+          {
+            echo "tests=$tests"
+            echo "docs=$docs"
+            echo "install=$install"
+          } >> "$GITHUB_OUTPUT"
+
+      - if: ${{ steps.plan.outputs.install == 'true' }}
         uses: actions/checkout@v7
 
-      - if: ${{ steps.skip_check.outputs.should_skip != 'true' }}
+      - if: ${{ steps.plan.outputs.install == 'true' }}
         name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
 
-      - if: ${{ steps.skip_check.outputs.should_skip != 'true' }}
+      - if: ${{ steps.plan.outputs.install == 'true' }}
         name: Cache pixi packages
         uses: actions/cache@v6
         env:
@@ -106,13 +155,13 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-${{ matrix.python-version }}-pixi-${{ env.CACHE_NUMBER }}-
 
-      - if: ${{ steps.skip_check.outputs.should_skip != 'true' }}
+      - if: ${{ steps.plan.outputs.install == 'true' }}
         name: Cache JIGSAW build
         uses: ./.github/actions/cache-jigsaw
         with:
           python-version: ${{ matrix.python-version }}
 
-      - if: ${{ steps.skip_check.outputs.should_skip != 'true' }}
+      - if: ${{ steps.plan.outputs.install == 'true' }}
         name: Install polaris
         run: |
           git config --global url."https://github.com/".insteadOf "git@github.com:"
@@ -131,14 +180,14 @@ jobs:
           polaris list --help
           polaris list
 
-      - if: ${{ steps.skip_check.outputs.should_skip != 'true' }}
+      - if: ${{ steps.plan.outputs.tests == 'true' }}
         name: Run unit tests
         run: |
           load_script=$(find . -maxdepth 1 -type f -name 'load_polaris*.sh' | sort | tail -n 1)
           source "$load_script"
           pytest --durations=20 tests/
 
-      - if: ${{ steps.skip_check.outputs.should_skip != 'true' && matrix.os == 'ubuntu-latest' }}
+      - if: ${{ steps.plan.outputs.docs == 'true' }}
         name: Build Sphinx Docs
         run: |
           load_script=$(find . -maxdepth 1 -type f -name 'load_polaris*.sh' | sort | tail -n 1)
