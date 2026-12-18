@@ -67,13 +67,18 @@ def test_surface_keeps_every_column_at_the_surface():
 
 
 @pytest.mark.parametrize(
-    'percentile, inner_top', [(20.0, 250.0), (50.0, 650.0)]
+    'percentile, tops',
+    [
+        (20.0, [0.0, 250.0, 250.0, 250.0, 250.0, 0.0]),
+        (50.0, [0.0, 250.0, 450.0, 550.0, 650.0, 0.0]),
+    ],
 )
-def test_front_cells_take_their_own_draft(percentile, inner_top):
+def test_cells_start_at_the_shallower_of_draft_and_shelf_top(percentile, tops):
     """
-    Front cells 1 (draft 250 m, front 1 km long) and 4 (650 m, 4 km) start
-    at their own drafts.  The inner cells start at the percentile of the
-    front drafts weighted by front length.
+    The fronts are at cells 1 (draft 250 m, 1 km long) and 4 (650 m, 4 km),
+    so the shelf's top depth, weighted by front length, is 250 m at the 20th
+    percentile and 650 m at the 50th.  Each cell starts at the shallower of
+    its draft and the shelf's top depth.
     """
     ds_mesh, ssh, bottom, land_ice, film = _strip(
         [0, 250, 450, 550, 650, 0], dv_edge=[1e3, 1e3, 1e3, 1e3, 4e3]
@@ -84,48 +89,46 @@ def test_front_cells_take_their_own_draft(percentile, inner_top):
         config, ds_mesh, ssh, bottom, land_ice, film, FILM
     )
 
-    np.testing.assert_allclose(
-        top_depth.values, [0.0, 250.0, inner_top, inner_top, 650.0, 0.0]
-    )
+    np.testing.assert_allclose(top_depth.values, tops)
 
 
 def test_ice_facing_a_shallower_bed_is_not_a_front():
     """
-    Cell 1 meets open water whose bed (200 m) is above its draft, so only
-    cell 2 is a front, and cell 1 takes the shelf's top depth from it.
+    Cell 1 meets open water whose bed (200 m) is above its 450 m draft, so
+    only cell 2 is a front, and the shelf's top depth is cell 2's draft
+    (250 m) at any percentile.
     """
     ds_mesh, ssh, bottom, land_ice, film = _strip(
-        [0, 250, 450, 0], bed=[200, 1000, 1000, 1000]
+        [0, 450, 250, 0], bed=[200, 1000, 1000, 1000]
     )
-    config = _config(max_rx1=np.inf)
+    config = _config(percentile=80.0, max_rx1=np.inf)
 
     top_depth, _ = compute_ice_shelf_top_depth(
         config, ds_mesh, ssh, bottom, land_ice, film, FILM
     )
 
-    np.testing.assert_allclose(top_depth.values, [0.0, 450.0, 450.0, 0.0])
+    np.testing.assert_allclose(top_depth.values, [0.0, 250.0, 250.0, 0.0])
 
 
-def test_a_front_cell_blends_its_draft_with_its_shelf_by_its_weight():
+def test_a_front_over_a_shallow_bed_counts_less_in_its_shelf():
     """
     The open water next to cell 1 has its bed half a level below a film
-    column under the cell's draft, so the front's weight is a half, and the
-    cell starts halfway between its draft and its shelf's top depth.  Its
-    front is 1 m long, so the shelf's top depth is cell 3's draft.
+    column under the cell's draft, so the front's weight is a half and the
+    median of the front drafts is cell 3's (450 m).  Each cell starts at the
+    shallower of its draft and that.
     """
     ds_mesh, ssh, bottom, land_ice, film = _strip(
         [0, 250, 350, 450, 0],
         bed=[250 + FILM_COLUMN + 50, 1000, 1000, 1000, 1000],
-        dv_edge=[1.0, 1e3, 1e3, 1e3],
     )
-    config = _config(max_rx1=np.inf)
+    config = _config(percentile=50.0, max_rx1=np.inf)
 
     top_depth, _ = compute_ice_shelf_top_depth(
         config, ds_mesh, ssh, bottom, land_ice, film, FILM
     )
 
     np.testing.assert_allclose(
-        top_depth.values, [0.0, 350.0, 450.0, 450.0, 0.0]
+        top_depth.values, [0.0, 250.0, 350.0, 450.0, 0.0]
     )
 
 
@@ -145,7 +148,7 @@ def test_a_thin_column_counts_less_in_its_shelf():
         config, ds_mesh, ssh, bottom, land_ice, film, FILM
     )
 
-    np.testing.assert_allclose(top_depth.values, [0.0, 0.0, 450.0, 450.0, 0.0])
+    np.testing.assert_allclose(top_depth.values, [0.0, 0.0, 350.0, 450.0, 0.0])
 
 
 def test_film_cells_start_at_the_surface():
@@ -322,7 +325,7 @@ def test_p_star_top_levels_with_one_active_edge_merge():
     assert ds.minLevelCell.values.tolist() == [1, 4, 4, 4, 4, 5]
 
 
-def _config(top_level='front_draft', percentile=20.0, max_rx1=30.0):
+def _config(top_level='front_draft', percentile=80.0, max_rx1=30.0):
     config = PolarisConfigParser()
     config.add_section('vertical_grid')
     options = {

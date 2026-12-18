@@ -303,13 +303,14 @@ ice_shelf_top_level = front_draft
 columns under ice shelves start at a top depth instead, and z-star applies
 to the reference column below it:
 
-- Each ice shelf starts at a percentile (`ice_shelf_front_percentile`) of
-  the drafts along its calving front, weighted by the length of the front.
-- A cell at a calving front that faces open water starts at its own draft,
-  so its layers line up with those of the open ocean.  Its weight as a front
-  ramps up as the open water's bed deepens below the draft and as the ice
-  cell's column thickens beyond a thin film, and the cell's top depth
-  blends its own draft with its shelf's by that weight.
+- Each ice shelf has a top depth, a percentile
+  (`ice_shelf_front_percentile`) of the drafts along its calving front.
+  The percentile is weighted by the length of each front and by its weight,
+  which ramps up as the open water's bed deepens below the draft and as the
+  ice cell's column thickens beyond a thin film.
+- Each column under the shelf starts at the shallower of its own draft and
+  its shelf's top depth.  At a calving front no deeper than the shelf's top
+  depth, its layers line up with those of the open ocean.
 - Where neighboring columns are still steeper than `ice_shelf_max_rx1`, the
   cell with the deeper draft starts at the shallowest deeper top depth that
   meets it.

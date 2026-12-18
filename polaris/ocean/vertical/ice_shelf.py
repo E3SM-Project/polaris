@@ -5,12 +5,13 @@ Under an ice shelf, z-star would squeeze the whole reference column between
 the ice draft and the bed.  Instead, each column under a shelf starts at a
 top depth and follows z-star over the reference column below it:
 
-* each ice shelf starts at a percentile of the drafts along its calving
-  front, weighted by the length and the weight of each front;
+* each ice shelf has a top depth, a percentile of the drafts along its
+  calving front, weighted by the length and the weight of each front;
 
-* a cell at a calving front that faces open water starts at its own draft,
-  blended with its shelf's top depth by the front's weight, so its layers
-  line up with the open ocean;
+* each column under the shelf starts at the shallower of its own draft and
+  its shelf's top depth, so a column at a calving front no deeper than the
+  shelf's top depth lines up with the open ocean, and no column starts
+  shallower than a neighbor under shallower ice;
 
 * where the layers of neighboring columns are still too steep, the cell
   with the deeper draft starts at the shallowest deeper top depth that
@@ -603,15 +604,13 @@ def _compute_top_depths(
         0.0,
     )
     front = weight > 0.0
-    front_weight = np.zeros(cells.size)
-    np.maximum.at(front_weight, ice_cell[front], weight[front])
     percentile_weight = np.zeros(cells.size)
     np.add.at(
         percentile_weight,
         ice_cell[front],
         weight[front] * dv_edge[edges[front]],
     )
-    front_cell = front_weight > 0.0
+    front_cell = percentile_weight > 0.0
 
     shelf_top = np.zeros(cells.size)
     front_groups = np.unique(group[front_cell])
@@ -621,7 +620,7 @@ def _compute_top_depths(
         shelf_top[in_shelf] = weighted_percentile(
             draft[sel], percentile_weight[sel], percentile
         )
-    top = front_weight * draft + (1.0 - front_weight) * shelf_top
+    top = np.minimum(draft, shelf_top)
     top = np.where(floating, np.clip(top, 0.0, column.deepest), 0.0)
 
     base = top.copy()
