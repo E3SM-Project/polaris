@@ -76,9 +76,10 @@ The figures compare z-star (top of each) with the coordinate (bottom) in the
 the `grounding_line` convention.  Both come from the same initialization and
 differ only in `ice_shelf_top_level`.  The fill is layer thickness.  Orange
 lines are the bottoms of every tenth layer, pale blue-gray is land ice and
-tan is the seafloor.  Where neighboring columns start at different levels,
-the levels only one of them has end in a wall at their shared edge, since no
-flow crosses the edge in those levels.
+tan is the seafloor.  At each edge, the interfaces of levels both columns
+have meet at the mean of the two columns' interfaces.  Levels only one
+column has keep their thickness out to the edge, so the columns end in steps
+there as tall as those levels.  No flow crosses the edge in them.
 
 ```{figure} ice_shelf_vertical_coordinate/transects_map.jpg
 :alt: Ice draft around Antarctica, with four transects
@@ -94,7 +95,9 @@ The ice draft and the transects.  Each starts at its dot, in open water.
 The Filchner-Ronne calving front.  z-star bends every level down from the
 surface, so its top layers are thin and slope steeply across the front.  The
 coordinate drops the reference levels above the draft, so the layers under
-the ice continue those of the open ocean.
+the ice continue those of the open ocean.  At 103 km, the column under the
+deeper draft starts three levels higher than the front column, so the step
+between them runs against the draft.
 ```
 
 ```{figure} ice_shelf_vertical_coordinate/filchner_ronne_trough.jpg
@@ -105,7 +108,9 @@ A deep trough near the Filchner-Ronne grounding line, where the draft
 deepens by about 800 m.  z-star's top layers are under 0.5 m thick.  The
 coordinate's are 3 to 17 m thick, but the draft lies far below the shelf's
 top depth, so they are squeezed to a quarter of their reference thicknesses
-or less.  The walls are where neighboring columns start at different levels.
+or less.  At 959 km, the column under the deeper draft starts nine levels
+higher than its neighbor, so the step between them runs against the draft,
+and flow along the ice has to cross it.
 ```
 
 ```{figure} ice_shelf_vertical_coordinate/totten_front.jpg
@@ -113,10 +118,13 @@ or less.  The walls are where neighboring columns start at different levels.
 :width: 100%
 
 The Totten calving front, which ends on a cliff.  The cell from 139 to
-150 km is a 17 m column under a 375 m draft.  Beyond it, under a 970 m
-draft, z-star squeezes all 47 of its levels into a 180 m column, with top
-layers 0.3 m thick.  The coordinate keeps 13 levels there, at about a
-quarter of their reference thicknesses.
+150 km is a 17 m column under a 375 m draft.  The coordinate starts it at
+level 31, whose reference top is 100 m above the draft, so its levels lie
+50 to 100 m below the open ocean's, which bend down toward it at the front.
+It shares no levels with the column beyond, so no flow crosses between
+them.  Under that column's 970 m draft, z-star squeezes all 47 of its levels
+into a 180 m column, with top layers 0.3 m thick.  The coordinate keeps 13
+levels there, at about a quarter of their reference thicknesses.
 ```
 
 ## Requirements
