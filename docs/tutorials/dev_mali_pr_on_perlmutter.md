@@ -56,15 +56,16 @@ The first deployment takes a while, since it installs pixi and builds the
 environment.  Do not add `--deploy-spack`: that rebuilds the Spack
 environments rather than using the shared ones, which takes hours.
 
-When it is done, you have a load script in the root of your clone.  Source it
-whenever you start a new shell to work with Polaris:
+When it is done, you have a load script in the root of your clone, with
+`albany` in its name.  Source it whenever you start a new shell to work with
+Polaris:
 
 ```bash
 # pm-cpu
-source load_polaris_pm-cpu_gnu_mpich.sh
+source load_polaris_albany_pm-cpu_gnu_mpich.sh
 
 # pm-gpu
-source load_polaris_pm-gpu_gnugpu_mpich.sh
+source load_polaris_albany_pm-gpu_gnugpu_mpich.sh
 ```
 
 {ref}`dev-conda-env` says more about deployment and its options.
