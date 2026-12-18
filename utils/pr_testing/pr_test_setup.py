@@ -90,10 +90,28 @@ OMEGA_SUBMODULES = [
 EXECUTABLES = {
     'omega': os.path.join('src', 'omega.exe'),
     'mpas-ocean': 'ocean_model',
+    'mali': 'landice_model',
 }
 
 #: where a Polaris checkout has the E3SM branch MPAS-Ocean is built from
 E3SM_SUBMODULE = 'e3sm_submodules/E3SM-Project'
+
+#: where a Polaris checkout has the E3SM branch MALI is built from
+MALI_SUBMODULE = 'e3sm_submodules/MALI-Dev'
+
+#: what a Polaris checkout's load scripts with Albany are named, before
+#: ``_<machine>_<compiler>_<mpi>.sh``
+ALBANY_LOAD_SCRIPT = 'load_polaris_albany'
+
+#: the Polaris component whose suites run each model
+COMPONENTS = {'omega': 'ocean', 'mpas-ocean': 'ocean', 'mali': 'landice'}
+
+#: the submodule of a Polaris checkout that each MPAS model builds in when
+#: no other source tree is given
+MPAS_SUBMODULES = {'mpas-ocean': E3SM_SUBMODULE, 'mali': MALI_SUBMODULE}
+
+#: what a baseline's directory names its component commit after, by model
+_BASELINE_COMPONENTS = {'omega': 'omega', 'mpas-ocean': 'e3sm', 'mali': 'mali'}
 
 #: how long setup waits for another setup to prepare an Omega worktree
 TREE_LOCK_TIMEOUT = 3600
@@ -388,7 +406,7 @@ def check_checkout(polaris_dir: str, commit: str, what: str) -> str:
     return git_tools.rev_parse(polaris_dir, 'HEAD')
 
 
-def find_load_script(polaris_dir: str, row: Row) -> str:
+def find_load_script(polaris_dir: str, row: Row, albany: bool = False) -> str:
     """
     A Polaris checkout's load script for a row, under the name the row's
     compiler had before Polaris renamed it if the checkout is older
@@ -401,6 +419,9 @@ def find_load_script(polaris_dir: str, row: Row) -> str:
     row : pr_test_rows.Row
         The row
 
+    albany : bool, optional
+        Whether to find the load script with Albany, rather than one without
+
     Returns
     -------
     load_script : str
@@ -411,18 +432,73 @@ def find_load_script(polaris_dir: str, row: Row) -> str:
     if former is not None:
         compilers.append(former)
     for compiler in compilers:
-        pattern = os.path.join(
-            polaris_dir, f'load_polaris*_{row.machine}_{compiler}_{row.mpi}.sh'
+        matches = glob_load_scripts(
+            polaris_dir, row.machine, compiler, row.mpi, albany
         )
-        matches = glob.glob(pattern)
         if matches:
             return max(matches, key=os.path.getmtime)
+    if albany:
+        name = f'{ALBANY_LOAD_SCRIPT}_{row.machine}_{row.compiler}_{row.mpi}'
+        # checkouts from before load scripts with Albany had their own name
+        # have none, since deploying with Albany replaced the others
+        raise SetupError(
+            f'The Polaris checkout {polaris_dir} has no {name}.sh.  Run '
+            f'./deploy.py there with --compiler {row.compiler} '
+            f'--with-albany if it names load scripts with Albany that way, '
+            f'and otherwise pass --baseline-load-script with a load script '
+            f'with Albany, or --no-baseline with the reason.'
+        )
     raise SetupError(
         f'The Polaris checkout {polaris_dir} has no load script for '
         f'{row.machine}/{row.compiler} with {row.mpi}.  Run ./deploy.py '
         f'there with --compiler {compilers[-1]}, or pass '
         f'--baseline-load-script.'
     )
+
+
+def glob_load_scripts(
+    polaris_dir: str, machine: str, compiler: str, mpi: str, albany: bool
+) -> List[str]:
+    """
+    A Polaris checkout's load scripts for a machine, compiler and MPI
+    library, either those with Albany or those without
+
+    Parameters
+    ----------
+    polaris_dir : str
+        The Polaris checkout
+
+    machine : str
+        The machine
+
+    compiler : str
+        The compiler
+
+    mpi : str
+        The MPI library
+
+    albany : bool
+        Whether to find the load scripts with Albany, rather than those
+        without
+
+    Returns
+    -------
+    load_scripts : list of str
+        The load scripts
+    """
+    suffix = f'_{machine}_{compiler}_{mpi}.sh'
+    if albany:
+        name = f'{ALBANY_LOAD_SCRIPT}{suffix}'
+        load_script = os.path.join(polaris_dir, name)
+        return [load_script] if os.path.exists(load_script) else []
+    pattern = os.path.join(polaris_dir, f'load_polaris*{suffix}')
+    return [
+        load_script
+        for load_script in glob.glob(pattern)
+        if not os.path.basename(load_script).startswith(
+            f'{ALBANY_LOAD_SCRIPT}_'
+        )
+    ]
 
 
 def read_load_script(load_script: str, row: Row) -> Tuple[str, str]:
@@ -690,9 +766,10 @@ def get_baseline(
         The Polaris checkout to set the baseline up with
 
     model : str
-        The model the suite runs, ``omega`` or ``mpas-ocean``.  Omega is
-        built from a worktree of the component commit, and MPAS-Ocean from
-        the checkout's E3SM-Project submodule.
+        The model the suite runs, ``omega``, ``mpas-ocean`` or ``mali``.
+        Omega is built from a worktree of the component commit, MPAS-Ocean
+        from the checkout's E3SM-Project submodule and MALI from its
+        MALI-Dev submodule.
 
     parallel : bool, optional
         Whether a baseline that is set up here runs its steps at the same
@@ -717,7 +794,7 @@ def get_baseline(
     if matches:
         return Baseline(_newest(matches, suite), reused=True)
 
-    component = 'omega' if model == 'omega' else 'e3sm'
+    component = _BASELINE_COMPONENTS[model]
     own_dir = os.path.join(
         config.work_base,
         'baselines',
@@ -796,12 +873,12 @@ def polaris_suite(
         The suite, such as ``omega_pr``
 
     model : str
-        The model it runs, ``omega`` or ``mpas-ocean``
+        The model it runs, ``omega``, ``mpas-ocean`` or ``mali``
 
     branch : str, optional
         The model's source tree, or ``None`` for the checkout's submodule.
-        MPAS-Ocean builds in its source tree, so builds from the checkout's
-        E3SM-Project submodule take turns.
+        MPAS-Ocean and MALI build in their source trees, so builds from the
+        checkout's E3SM-Project or MALI-Dev submodule take turns.
 
     build_dir : str
         Where to build, or the finished build to reuse
@@ -822,7 +899,8 @@ def polaris_suite(
         a checkout's own default depends on its version.  Checkouts from
         before ``--serial`` existed accept only ``--parallel``.
     """
-    args = ['polaris', 'suite', '-c', 'ocean', '-t', suite, '--model', model]
+    component = COMPONENTS[model]
+    args = ['polaris', 'suite', '-c', component, '-t', suite, '--model', model]
     args.extend(_build_flags(build_dir, model))
     if branch is not None:
         args.extend(['--branch', branch])
@@ -842,8 +920,8 @@ def polaris_suite(
         env = None
     # provenance reads the Polaris commit from the directory Polaris runs in,
     # and the job script loads the environment Polaris was set up with
-    if model == 'mpas-ocean' and branch is None:
-        submodule = os.path.join(polaris_dir, E3SM_SUBMODULE)
+    if model in MPAS_SUBMODULES and branch is None:
+        submodule = os.path.join(polaris_dir, MPAS_SUBMODULES[model])
         with _tree_lock(submodule):
             # the build initializes the submodule, whose clone git keeps in
             # the Polaris clone
@@ -1278,12 +1356,12 @@ def _build_flags(build_dir, model):
     The build flags for a build directory: none for a finished build, which
     is reused, and a clean build for an unfinished one, since only a
     complete log from an empty build directory can be compared for warnings.
-    MPAS-Ocean always builds clean, since it builds in its source tree,
-    where another compiler's build may have left objects and modules.
+    MPAS-Ocean and MALI always build clean, since they build in their source
+    trees, where another compiler's build may have left objects and modules.
     """
     if os.path.exists(os.path.join(build_dir, EXECUTABLES[model])):
         return []
-    if model == 'mpas-ocean' or os.path.exists(build_dir):
+    if model in MPAS_SUBMODULES or os.path.exists(build_dir):
         return ['--clean_build', '--quiet_build']
     return ['--build', '--quiet_build']
 

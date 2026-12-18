@@ -3,9 +3,10 @@
 # Testing a Polaris version update
 
 A pull request that updates Polaris to a new version and its Spack
-environments needs the MPAS-Ocean `mpaso_pr` suite and the Omega CTests and
-`omega_pr` suite to pass on every supported machine, compiler and MPI
-library, first with test Spack environments and then with the shared ones
+environments needs the MPAS-Ocean `mpaso_pr` suite, the Omega CTests and
+`omega_pr` suite, and the MALI `mali_pr` suite to pass on every supported
+machine, compiler and MPI library, first with test Spack environments and
+then with the shared ones
 (see {ref}`dev-supported-machines` and the
 [running test suites](updating_spack/testing/running_test_suites.md) page).
 The utility in `utils/polaris_update_testing` does this, run by a developer
@@ -21,6 +22,11 @@ For test environments, `deploy` can use a `mache` branch that is not
 released yet, with `--mache-fork` and `--mache-branch`, and the report then
 says the `mache` came from a branch (see
 [Testing an unreleased mache](updating_spack/testing/updating_mache.md#testing-an-unreleased-mache)).
+
+MALI rows need Spack environments with Albany ({ref}`dev-landice-albany`),
+which `deploy` deploys in the same checkout after the others.  MALI rows are
+set up with the Albany load script sourced, and their baseline uses the
+Albany load script of the checkout of `main`.
 
 To start, the requester asks an agent in a Polaris checkout on their
 computer something like:

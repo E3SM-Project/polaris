@@ -4,7 +4,9 @@ from pathlib import Path
 import polaris_update_setup
 import pr_test_setup
 import pytest
+from polaris_update_manifest import PolarisSide
 from update_fixtures import (
+    ALBANY_VIEW,
     git,
     load_env,
     make_tester,
@@ -223,6 +225,167 @@ def test_setup_wrong_environment(tester, monkeypatch):
         _setup(fixture, manifest, no_baseline='main cannot run')
 
 
+@pytest.fixture
+def mali_tester(tmp_path, monkeypatch):
+    return make_tester(tmp_path, monkeypatch, mali=True)
+
+
+def test_setup_mali_row_with_albany(mali_tester, tmp_path, monkeypatch):
+    fixture, manifest, calls = mali_tester
+    load_env(monkeypatch, fixture, 'chrysalis', 'gnu', 'openmpi', albany=True)
+    load_script = write_load_script(
+        tmp_path / 'load_main.sh', fixture.baseline_dir, view=ALBANY_VIEW
+    )
+
+    ((state, row_dir),) = _setup(
+        fixture, manifest, baseline_load_script=load_script
+    )
+
+    run_dir = Path(fixture.config.work_base) / manifest.run_name / 'shared'
+    assert Path(row_dir) == run_dir / 'chrysalis_gnu_mali'
+    assert (state.row, state.suite, state.model) == (
+        'chrysalis/gnu/mali',
+        'mali_pr',
+        'mali',
+    )
+    assert state.ctest_dir is None
+    jobs = [job['name'] for job in state.jobs]
+    assert jobs == ['baseline suite', 'PR suite']
+    baseline, pr = calls['suite']
+    # MALI builds from each checkout's MALI-Dev submodule
+    assert (baseline['model'], baseline['branch']) == ('mali', None)
+    assert baseline['polaris_dir'] == fixture.baseline_dir
+    assert '_mali-ddddddd' in baseline['work_dir']
+    assert (pr['model'], pr['suite'], pr['branch']) == (
+        'mali',
+        'mali_pr',
+        None,
+    )
+    assert pr['polaris_dir'] == fixture.polaris_dir
+    assert pr['baseline_work_dir'] == baseline['work_dir']
+
+
+def test_setup_without_albany_leaves_out_mali(mali_tester):
+    fixture, manifest, calls = mali_tester
+
+    states = _setup(fixture, manifest, no_baseline='main cannot run')
+
+    assert [state.row for state, _ in states] == [
+        'chrysalis/gnu/mpas-ocean',
+        'chrysalis/gnu/omega',
+    ]
+    with pytest.raises(pr_test_setup.SetupError, match='no mali row'):
+        _setup(fixture, manifest, no_baseline='main cannot run', model='mali')
+
+
+def test_setup_mali_needs_albany_baseline(mali_tester, tmp_path, monkeypatch):
+    fixture, manifest, _ = mali_tester
+    load_env(monkeypatch, fixture, 'chrysalis', 'gnu', 'openmpi', albany=True)
+    load_script = write_load_script(
+        tmp_path / 'load_main.sh', fixture.baseline_dir
+    )
+
+    with pytest.raises(pr_test_setup.SetupError, match='with Albany'):
+        _setup(fixture, manifest, baseline_load_script=load_script)
+
+
+def test_setup_mali_baseline_from_polaris_main(
+    mali_tester, tmp_path, monkeypatch
+):
+    fixture, manifest, calls = mali_tester
+    fixture.config.polaris_main = fixture.baseline_dir
+    baseline_dir = Path(fixture.baseline_dir)
+    write_load_script(
+        baseline_dir / 'load_polaris_chrysalis_gnu_openmpi.sh',
+        fixture.baseline_dir,
+    )
+    load_env(monkeypatch, fixture, 'chrysalis', 'gnu', 'openmpi', albany=True)
+
+    # main from before load scripts with Albany had their own name
+    with pytest.raises(pr_test_setup.SetupError, match='--no-baseline'):
+        _setup(fixture, manifest)
+
+    load_script = write_load_script(
+        baseline_dir / 'load_polaris_albany_chrysalis_gnu_openmpi.sh',
+        fixture.baseline_dir,
+        view=ALBANY_VIEW,
+    )
+
+    _setup(fixture, manifest)
+
+    baseline = calls['suite'][0]
+    assert (baseline['model'], baseline['load_script']) == (
+        'mali',
+        load_script,
+    )
+
+    # the other rows use the load script without Albany
+    load_env(monkeypatch, fixture, 'chrysalis', 'gnu', 'openmpi')
+    _setup(fixture, manifest, model='mpas-ocean')
+    assert calls['suite'][-2]['load_script'] == str(
+        baseline_dir / 'load_polaris_chrysalis_gnu_openmpi.sh'
+    )
+
+
+def test_setup_load_script_tests_albany_or_other_rows(tmp_path, monkeypatch):
+    fixture, manifest, _ = make_tester(
+        tmp_path,
+        monkeypatch,
+        mali=True,
+        row_names=['chrysalis/gnu/omega', 'pm-cpu/gnu/mali'],
+    )
+    load_env(monkeypatch, fixture, 'pm-cpu', 'gnu', 'mpich')
+    with pytest.raises(pr_test_setup.SetupError, match='only rows'):
+        _setup(fixture, manifest, no_baseline='main cannot run')
+
+    load_env(monkeypatch, fixture, 'chrysalis', 'gnu', 'openmpi', albany=True)
+    with pytest.raises(pr_test_setup.SetupError, match='no MALI row'):
+        _setup(fixture, manifest, no_baseline='main cannot run')
+
+
+def test_mali_baseline_needs_mali():
+    side = PolarisSide('a' * 40, '1.1.0', 'b' * 40, 'e' * 40)
+
+    with pytest.raises(pr_test_setup.SetupError, match='no-baseline'):
+        polaris_update_setup._get_mali_baseline_commit(side)
+
+
+def test_mali_builds_take_turns(tmp_path, monkeypatch):
+    calls = []
+    original = subprocess.run
+
+    def run(args, *other, **kwargs):
+        if args[0] != 'polaris':
+            return original(args, *other, **kwargs)
+        calls.append(args)
+
+    monkeypatch.setattr(subprocess, 'run', run)
+    tree = _polaris_checkout(tmp_path, 'MALI-Dev')
+
+    _suite(tmp_path, 'mali_pr', 'mali')
+
+    (args,) = calls
+    assert args[:8] == [
+        'polaris',
+        'suite',
+        '-c',
+        'landice',
+        '-t',
+        'mali_pr',
+        '--model',
+        'mali',
+    ]
+    assert '--branch' not in args
+    assert '--clean_build' in args
+
+    # another setup building in the same tree
+    Path(f'{tree}.lock').mkdir()
+    monkeypatch.setattr(pr_test_setup, 'TREE_LOCK_TIMEOUT', 0)
+    monkeypatch.setattr(pr_test_setup.time, 'sleep', lambda seconds: None)
+    with pytest.raises(pr_test_setup.SetupError, match='using'):
+        _suite(tmp_path, 'mali_pr', 'mali')
+
+
 def test_mpas_ocean_builds_take_turns(tmp_path, monkeypatch):
     calls = []
     original = subprocess.run
@@ -289,10 +452,10 @@ def test_mpas_ocean_refuses_polaris_clone_on_another_filesystem(
     assert len(calls) == 1
 
 
-def _polaris_checkout(tmp_path):
-    """A Polaris clone with an uninitialized E3SM-Project submodule"""
+def _polaris_checkout(tmp_path, submodule='E3SM-Project'):
+    """A Polaris clone with an uninitialized E3SM submodule"""
     polaris_dir = tmp_path / 'polaris'
-    tree = polaris_dir / 'e3sm_submodules' / 'E3SM-Project'
+    tree = polaris_dir / 'e3sm_submodules' / submodule
     tree.mkdir(parents=True)
     subprocess.run(['git', 'init', '--quiet', str(polaris_dir)], check=True)
     return tree
@@ -300,10 +463,15 @@ def _polaris_checkout(tmp_path):
 
 def _mpas_ocean_suite(tmp_path):
     """Set up mpaso_pr from a checkout's E3SM-Project submodule"""
+    _suite(tmp_path, 'mpaso_pr', 'mpas-ocean')
+
+
+def _suite(tmp_path, suite, model):
+    """Set up a suite from a checkout's submodule for the model"""
     pr_test_setup.polaris_suite(
         str(tmp_path / 'polaris'),
-        suite='mpaso_pr',
-        model='mpas-ocean',
+        suite=suite,
+        model=model,
         branch=None,
         build_dir=str(tmp_path / 'build'),
         work_dir=str(tmp_path / 'work'),

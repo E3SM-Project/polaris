@@ -1,3 +1,5 @@
+import re
+
 import polaris_update_init
 import pytest
 from polaris_update_manifest import (
@@ -6,7 +8,7 @@ from polaris_update_manifest import (
     fetch_manifest,
 )
 from pr_test_rows import Row
-from update_fixtures import E3SM_PIN, git, make_fixture
+from update_fixtures import E3SM_PIN, MALI_PIN, git, make_fixture
 
 
 @pytest.fixture
@@ -116,6 +118,45 @@ def test_init_rows(fixture):
 
     with pytest.raises(polaris_update_init.InitError, match='anvil/gnu'):
         _initiate(fixture, row_names=['anvil/gnu/omega'])
+
+
+def test_init_mali_rows(tmp_path, monkeypatch):
+    fixture = make_fixture(tmp_path, monkeypatch, mali=True)
+
+    result = _initiate(fixture, baseline_ref='main', push=True)
+
+    manifest = result.manifest
+    assert [row.name for row in manifest.rows] == [
+        'aurora/intel/omega',
+        'chrysalis/gnu/mpas-ocean',
+        'chrysalis/intel/omega',
+        'chrysalis/gnu/omega',
+        'chrysalis/gnu/mali',
+        'pm-cpu/gnu/omega',
+        'pm-cpu/gnu/mali',
+        'pm-gpu/gnugpu/omega',
+        'pm-gpu/gnugpu/mali',
+    ]
+    assert manifest.rows[4].label == 'chrysalis, gnu, openmpi (MALI)'
+    assert manifest.test.mali_commit == MALI_PIN
+    assert manifest.baseline is not None
+    assert manifest.baseline.mali_commit == MALI_PIN
+    assert fetch_manifest(
+        fixture.polaris_dir, fixture.fork, manifest.branch
+    ) == (manifest)
+    assert f'MALI-Dev {MALI_PIN}' in polaris_update_init.format_result(
+        result, fixture.polaris_dir
+    )
+
+
+def test_manifest_from_before_mali(fixture):
+    manifest = _initiate(fixture, baseline_ref='main').manifest
+    # a Polaris from before MALI has no MALI-Dev submodule
+    assert manifest.test.mali_commit is None
+    text = re.sub(r' *mali_commit:.*\n', '', manifest.to_yaml())
+
+    assert 'mali_commit' not in text
+    assert Manifest.from_yaml(text) == manifest
 
 
 def test_init_leaves_an_equivalent_branch(fixture):
