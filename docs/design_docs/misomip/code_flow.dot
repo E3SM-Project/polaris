@@ -74,6 +74,7 @@ digraph fanssie {
     d208 [label=<<b>#208</b>  E3SM master merged in (PCD 0.4.0, E3SM#9208)<br/><font color="#52514e">merged into FAnSSIE Dec 9 · pinned by polaris #980</font>>, fillcolor="#e3fcef"];
     d209 [label=<<b>#209, #210</b>  diagnostics fixes; time-series stats<br/>at a job's start; vertical-mixing fill<br/><font color="#52514e">merged into FAnSSIE Dec 10</font>>, fillcolor="#e3fcef"];
     d196 [label=<<b>#196</b>  MPAS-Ocean with inactive top layers<br/><font color="#52514e">draft</font>>, fillcolor="#e8e8e4"];
+    d211 [label=<<b>#211</b>  thin-film vertical viscosity (option, default off);<br/>replaces the capped inflow into thin films<br/><font color="#52514e">open · waits for Carolyn's review</font>>, fillcolor="#deebff"];
     fanssie [label=<<b>fanssie-ocn-glc-coupling</b><br/>shared FAnSSIE branch (since Oct 16)<br/><font color="#52514e">only gains commits · ledger in FANSSIE.md</font>>,
              fillcolor="#fff0b3", penwidth=2, color="#c98500", fontsize=12];
   }
@@ -89,7 +90,7 @@ digraph fanssie {
       <tr><td border="0" colspan="2"><font color="#898781">↓ then</font></td></tr>
       <tr><td port="p826" bgcolor="#deebff" colspan="2" style="rounded" cellpadding="6"><b>#826</b>  ISOMIP+ Ocean0–2 with E3SM's physics,<br/>partial bottom cells<br/><font color="#52514e">open · stacked on #980; reviewed with #844</font></td></tr>
       <tr><td border="0" colspan="2"><font color="#898781">↓ then</font></td></tr>
-      <tr><td port="p844" bgcolor="#deebff" colspan="2" style="rounded" cellpadding="6"><b>#844</b>  thin-film tasks: inception, wetting, drying<br/><font color="#52514e">open · Carolyn's review answered</font></td></tr>
+      <tr><td port="p844" bgcolor="#deebff" colspan="2" style="rounded" cellpadding="6"><b>#844</b>  thin-film tasks: wetting, drying<br/><font color="#52514e">open · Carolyn's review answered</font></td></tr>
       <tr><td border="0" colspan="2"><font color="#898781">↓ then</font></td></tr>
       <tr><td port="p861" bgcolor="#e8e8e4" colspan="2" style="rounded" cellpadding="6"><b>#861</b>  split-explicit ISOMIP+ variants<br/><font color="#52514e">draft · waits for #175</font></td></tr>
       <tr><td border="0" colspan="2"><font color="#898781">also after #842:</font></td></tr>
@@ -126,6 +127,7 @@ digraph fanssie {
   d208 -> fanssie;
   d209 -> fanssie;
   d196 -> fanssie [style=dashed];
+  d211 -> fanssie [style=dashed];
   e9125 -> d208 [label="merged in"];
   e9191 -> e9399 [label="its base"];
   fanssie -> e9399 [label="cherry-picked", style=dashed, constraint=false];
@@ -152,6 +154,6 @@ e3sm_submodules/FAnSSIE", penwidth=1.5];
   legend [shape=plaintext, style="", label=<
     <table border="0" cellborder="1" cellspacing="4" cellpadding="4" color="#c3c2b7">
       <tr><td bgcolor="#e3fcef">merged</td><td bgcolor="#deebff">open</td><td bgcolor="#e8e8e4">draft</td><td bgcolor="#ffffff">no PR yet</td></tr>
-      <tr><td colspan="4" border="0"><font point-size="10" color="#52514e">dashed: not merged yet · as of 2026-12-16</font></td></tr>
+      <tr><td colspan="4" border="0"><font point-size="10" color="#52514e">dashed: not merged yet · as of 2026-12-17</font></td></tr>
     </table>>];
 }
