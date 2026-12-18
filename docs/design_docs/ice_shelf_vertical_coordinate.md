@@ -15,12 +15,13 @@ blows up within 4 hours at a Totten front where an 847 m draft sits on a
 21 m column next to open water.
 
 This design starts each column under an ice shelf at a top depth and applies
-z-star to the reference column below it.  Each ice shelf takes its top depth
-from a percentile of the drafts along its calving front.  Cells at the front
-take their own draft, so their layers line up with the open ocean.  Cells
-whose neighbors would still be too steep take deeper top depths.  Reference
-levels entirely above a column's top depth are dropped, raising
-`minLevelCell`, and the level containing it becomes a partial top level,
+z-star to the reference column below it.  Each ice shelf has a top depth, a
+high percentile of the drafts along its calving front.  Each column starts
+at the shallower of its own draft and its shelf's top depth, so at most of
+the front its layers line up with the open ocean.  Cells whose neighbors
+would still be too steep take deeper top depths.  Reference levels entirely
+above a column's top depth are dropped, raising `minLevelCell`, and the
+level containing it becomes a partial top level,
 like a partial bottom cell upside down.  A top level that shares its level
 with fewer than two neighbors merges into the level below.  The coordinate
 is a function of the current geometry and the ice shelves of the initial
@@ -68,26 +69,30 @@ as such.  Everything else applies to both stages.
   MPAS-Ocean's 3-cell halo, and geometry evolving under MALI may need more.
   A small change in the draft can also merge or split off top levels in
   several neighboring columns at once.
-- **Steps against the draft behind deep calving fronts.**  A front cell
-  whose draft is deeper than its shelf's top depth starts at its own draft.
-  The cell behind it, under deeper ice, starts at the shelf's top depth, so
-  it has top levels the front cell lacks, and flow along the ice has to
-  descend around them.  On so12to30km, 814 edges under the ice have steps
-  against the draft taller than 5 m and 192 taller than 50 m, up to 185 m
-  behind the Filchner front.  Front cells cause 78% of those taller than
-  5 m, as at 103 km in the Filchner-Ronne front below.  Spreading top depths
-  inland until no column starts shallower than a neighbor under shallower
-  ice removes them, but it is not local.
-- **Steps against the draft from the rx1 search.**  A cell that the search
-  starts deeper can start below a neighbor under deeper ice whose own edges
-  are not steep.  This causes 12% of the steps taller than 5 m, as at
-  959 km in the Filchner-Ronne trough below.
+- **Z-level layers under ice shallower than its shelf's top depth.**  On
+  so12to30km, 3304 of 11919 floating columns start at their own draft.
+  Their layers are the flat reference levels, with steps at the top where
+  the partial top level changes, as in a z-level coordinate.  The decisions
+  below rejected that for a whole shelf.  Any rule that gives the columns
+  of a shelf one top depth for each draft does this wherever their drafts
+  are in the range of the front drafts that line up with the open ocean.
+  A rule that treats front cells differently puts steps against the draft
+  back (see the decisions).
+- **Steps against the draft from the rx1 search and thin columns.**  A
+  column has a step against the draft where it starts at a higher level
+  than a neighbor under shallower ice, so flow along the ice has to cross
+  it.  A cell that the search starts deeper can start below a neighbor
+  under deeper ice whose own edges are not steep, as at 959 km in the
+  Filchner-Ronne trough below.  A column under deeper ice that keeps
+  `min_vert_levels` levels can start higher than its neighbor.  On
+  so12to30km, 53 edges under the ice have steps against the draft taller
+  than 5 m, none taller than 50 m.
 - **Thin columns at calving fronts.**  A column too thin for
   `min_vert_levels` reference levels below its draft starts higher, and all
-  its levels are squeezed below the draft.  Its levels then lie 50 m below
-  those of the open water beside it at the median, and up to 226 m.  On
-  so12to30km, 150 front edges have shared top levels that do not overlap in
-  depth, 120 of them at columns thinner than 50 m, as at the Totten front
+  its levels are squeezed below the draft.  Its levels then lie 42 m below
+  those of the open water beside it at the median, and up to 143 m.  On
+  so12to30km, 132 front edges have shared top levels that do not overlap in
+  depth, 111 of them at columns thinner than 50 m, as at the Totten front
   below.
 
 ## Example
@@ -116,9 +121,10 @@ The ice draft and the transects.  Each starts at its dot, in open water.
 The Filchner-Ronne calving front.  z-star bends every level down from the
 surface, so its top layers are thin and slope steeply across the front.  The
 coordinate drops the reference levels above the draft, so the layers under
-the ice continue those of the open ocean.  At 103 km, the column under the
-deeper draft starts three levels higher than the front column, so the step
-between them runs against the draft.
+the ice continue those of the open ocean.  These drafts are shallower than
+the shelf's top depth, so each column starts at its own draft.  Its layers
+are the flat reference levels, and its partial top level steps down with the
+draft, as in a z-level coordinate.
 ```
 
 ```{figure} ice_shelf_vertical_coordinate/filchner_ronne_trough.jpg
@@ -127,11 +133,12 @@ between them runs against the draft.
 
 A deep trough near the Filchner-Ronne grounding line, where the draft
 deepens by about 800 m.  z-star's top layers are under 0.5 m thick.  The
-coordinate's are 3 to 17 m thick, but the draft lies far below the shelf's
-top depth, so they are squeezed to a quarter of their reference thicknesses
-or less.  At 959 km, the column under the deeper draft starts nine levels
-higher than its neighbor, so the step between them runs against the draft,
-and flow along the ice has to cross it.
+draft lies far below the shelf's top depth, so the coordinate starts each
+column there and squeezes its layers below the draft, to 4 to 12 m at the
+top, an eighth to a quarter of their reference thicknesses.  At 959 km, the
+rx1 search starts the column under the shallower draft two levels below its
+neighbor, so the step between them runs against the draft, and flow along
+the ice has to cross it.
 ```
 
 ```{figure} ice_shelf_vertical_coordinate/totten_front.jpg
@@ -139,13 +146,13 @@ and flow along the ice has to cross it.
 :width: 100%
 
 The Totten calving front, which ends on a cliff.  The cell from 139 to
-150 km is a 17 m column under a 375 m draft.  The coordinate starts it at
-level 31, whose reference top is 100 m above the draft, so its levels lie
-50 to 100 m below the open ocean's, which bend down toward it at the front.
-It shares no levels with the column beyond, so no flow crosses between
-them.  Under that column's 970 m draft, z-star squeezes all 47 of its levels
-into a 180 m column, with top layers 0.3 m thick.  The coordinate keeps 13
-levels there, at about a quarter of their reference thicknesses.
+150 km is a 17 m column under a 375 m draft.  To keep 3 levels, the
+coordinate starts it at level 32, whose reference top is 73 m above the
+draft, so its levels lie 50 to 75 m below the open ocean's.  It shares no
+levels with the column beyond, so no flow crosses between them.  Under that
+column's 970 m draft, z-star squeezes all 47 of its levels into a 180 m
+column, with top layers 0.3 m thick.  The coordinate keeps 12 levels there,
+at about a quarter of their reference thicknesses.
 ```
 
 ## Requirements
@@ -215,12 +222,18 @@ and continuous in time.
 
 ### Algorithm Design: Layers under ice shelves stay near their reference thicknesses
 
-Each ice shelf (see below) has a top depth $z_t$, the 20th percentile of
+Each ice shelf (see below) has a top depth $z_s$, the 80th percentile of
 the drafts of its front cells.  The percentile is weighted by each front's
-length (`dvEdge`) and its front weight (see below).  Floating cells of the
-shelf start at this depth, and film cells at the surface.  A shelf with no
-front that faces open water starts at the surface.  A column's top depth is
-no deeper than leaves it `min_vert_levels` levels.
+length (`dvEdge`) and its front weight (see below).  Each floating cell of
+the shelf, with draft $d$, starts at
+
+$$
+z_t = \min(d, z_s)
+$$
+
+and film cells start at the surface.  A shelf with no front that faces open
+water starts at the surface.  A column's top depth is no deeper than leaves
+it `min_vert_levels` levels.
 
 Reference levels lying entirely above $z_t$ are dropped.  With depths
 positive down, level $k$ spanning $z_k$ to $z_{k+1}$ and
@@ -248,10 +261,9 @@ so a layer under a draft near $z_t$ is close to its reference thickness.
 
 > **Rationale.**  With whole levels, the shallowest front draft let one
 > front cell with a draft of a few meters keep the Ross Ice Shelf at 3 to 4
-> dropped levels, with top layers 1.5–5 m thick.  The 10th and 20th
-> percentiles gave the same flow through a full so12to30km dynamic
-> adjustment, and the 20th needs fewer extra drops between cells inside a
-> shelf (1042 against 1392).
+> dropped levels, with top layers 1.5–5 m thick.  The top depth never gets
+> shallower as the draft deepens, so before the rx1 search and the merges,
+> no column starts at a higher level than a neighbor under shallower ice.
 
 ### Algorithm Design: Layers at calving fronts line up with the open ocean
 
@@ -261,24 +273,18 @@ draft by more than a film column: `min_vert_levels` times the film's layer
 thickness.  Each front has a weight, the product of two linear ramps from 0
 to 1: one as the open cell's bed goes from a film column below the draft to
 a film column plus the reference thickness at the draft, and one as the ice
-cell's column goes from one film column to two.  A front cell's top depth is its own
-draft $d$ blended with its shelf's top depth by its largest front weight
-$w$:
+cell's column goes from one film column to two.  The weights only weight
+the percentile.  A front cell no deeper than its shelf's top depth starts
+at its own draft, so its layers are the reference levels below its draft
+and face open water at the same depths.  A deeper front cell starts at its
+shelf's top depth, and the rx1 search limits how steeply its layers slope
+against the open water's.
 
-$$
-z_t = w\,d + (1 - w)\,z_{t,shelf}
-$$
-
-Where $w$ is 1, the cell's layers are the reference levels below its draft,
-so they face open water at the same depths, even where its draft is
-shallower than its shelf's top depth.
-
-> **Rationale.**  Ice that nearly reaches the bed may face open water whose
-> bed is above the draft.  Taking its own draft would leave its cell a thin
-> column of a few thick layers, which escape the wetting-and-drying velocity
-> ramp and burst against a thicker neighbor.  Such an edge is therefore not
-> a front.  The weight keeps a cell's top depth, and its shelf's, from
-> jumping when an edge becomes or stops being a front.
+> **Rationale.**  Open water whose bed is above the draft does not face the
+> ice's levels, so its edge is not a front.  The weight keeps the shelf's
+> top depth from jumping when an edge becomes or stops being a front.  At
+> the 80th percentile, 725 of 984 front cells on so12to30km start at their
+> own drafts.
 
 ### Algorithm Design: Neighboring columns are not too steep
 
@@ -290,14 +296,14 @@ r_{x1} = \max_k \frac{\left|z^{top}_{a,k} - z^{top}_{b,k}
 + z^{bot}_{a,k} - z^{bot}_{b,k}\right|}{h_{a,k} + h_{b,k}}
 $$
 
-After the shelf and front top depths, on each edge touching land ice with no
-film cell whose $r_{x1}$ exceeds the maximum (30 by default), the cell with
-the deeper draft takes the shallowest deeper top depth that brings the edge
-to the maximum, with its neighbor at its shelf or front top depth.  Where
-none does, it keeps only `min_vert_levels` levels.  A cell takes the deepest
-top depth over its edges.  Where both cells of an edge go deeper, $r_{x1}$
-can stay above the maximum, but rarely: with whole levels on so12to30km and
-the 20th percentile, the 99th percentile of $r_{x1}$ under the ice is 26.
+After the starting top depths, on each edge touching land ice with no film
+cell whose $r_{x1}$ exceeds the maximum (30 by default), the cell with the
+deeper draft takes the shallowest deeper top depth that brings the edge to
+the maximum, with its neighbor at its starting top depth.  Where none does,
+it keeps only `min_vert_levels` levels.  A cell takes the deepest top depth
+over its edges.  Where both cells of an edge go deeper, $r_{x1}$ can stay
+above the maximum, but rarely: on so12to30km, the 99th percentile of
+$r_{x1}$ under the ice is 20.
 
 ### Algorithm Design: Top layers under ice shelves connect to at least two neighbors
 
@@ -441,8 +447,9 @@ levels.  The options, in `[vertical_grid]`, are:
 ice_shelf_top_level = surface
 
 # the percentile of each shelf's calving-front drafts, weighted by the length
-# of front, that sets the shelf's top depth
-ice_shelf_front_percentile = 20.0
+# of front, that sets the shelf's top depth.  Columns under ice shallower
+# than this start at their own draft.
+ice_shelf_front_percentile = 80.0
 
 # the smallest fraction of its reference thickness that a partial top level
 # keeps before it merges into the level below
@@ -456,15 +463,15 @@ With `surface`, the function returns zeros.
 
 ### Implementation: Layers at calving fronts line up with the open ocean
 
-The front test, the front weights and each front cell's top depth are in the
-same function, with the film layer thickness passed by the caller from its
-own options, since each task with a film already has one.
+The front test and the front weights are in the same function, with the
+film layer thickness passed by the caller from its own options, since each
+task with a film already has one.
 
 ### Implementation: Neighboring columns are not too steep
 
 The deeper top depths use the layers of the z-star column at the initial
 `ssh`.  Only edges above the maximum are visited, each with a search over
-the top depths of its deeper cell, between its shelf or front top depth and
+the top depths of its deeper cell, between its starting top depth and
 the deepest one that leaves it `min_vert_levels` levels.
 
 ### Implementation: Top layers under ice shelves connect to at least two neighbors
@@ -544,9 +551,9 @@ synthetic mesh.
 
 ### Testing and Validation: Layers at calving fronts line up with the open ocean
 
-A unit test that a front cell takes its own draft as its top depth, that an
-edge facing a shallower bed is not a front, and that the weight ramps
-between them.
+Unit tests that each cell starts at the shallower of its draft and its
+shelf's top depth, that an edge facing a shallower bed is not a front, and
+that a front's weight scales its share of the percentile.
 
 ### Testing and Validation: Neighboring columns are not too steep
 
@@ -609,11 +616,34 @@ depths move and partial top levels merge and split.
 ## Decisions
 
 - **A percentile of the front drafts, not the shallowest.**  See the first
-  algorithm.  The 20th percentile is the default, and the option allows
+  algorithm.  The 80th percentile is the default, and the option allows
   others.
-- **Front cells take their own draft, not their shelf's.**  Taking the larger
-  of the two walled off open water below the ice by up to 106 m at the 20th
+- **Each column starts at the shallower of its draft and its shelf's top
+  depth.**  Starting front cells at their own draft and the rest at their
+  shelf's top depth puts a front cell deeper than that below the column
+  behind it, under deeper ice.  At the 20th percentile on so12to30km, 814
+  edges under the ice then have steps against the draft taller than 5 m, up
+  to 185 m, 78% of them behind fronts.  Starting columns at the deeper of
+  the two walls off open water below the ice, by up to 106 m at the 20th
   percentile.
+- **The 80th percentile, not the 20th or 50th.**  On so12to30km, 225, 480
+  and 725 of 984 front cells start at their own drafts at the 20th, 50th
+  and 80th percentiles, and the 90th percentile of $r_{x1}$ across fronts is
+  11, 6 and 1.5.  The cost is levels: the median floating column keeps 14,
+  12 and 10.
+- **Front cells follow the same rule as the rest.**  Starting other columns
+  at their shelf's top depth puts steps against the draft back wherever the
+  draft shallows inland of a front: 584 taller than 5 m on so12to30km at the
+  80th percentile.  Those columns' layers are also stretched, up to 4.3
+  times their reference thicknesses.  At the 50th percentile, 277 steps
+  remain, and front cells deeper than the shelf's top depth start well above
+  their drafts.
+- **No rule that passes top depths from cell to cell until they settle.**
+  Spreading top depths inland until no column starts shallower than a
+  neighbor under shallower ice removes nearly every step against the draft.
+  On so12to30km it took 67 passes and moved one column's top depth by 703 m,
+  so a column's layers would depend on geometry far away, as in a
+  Haney-number coordinate.
 - **Basins are fixed at init.**  Labels are not carried from step to step
   or inherited from neighbors at run time.
 - **Cells no shelf reaches have no basin, not one of their own.**  A basin
@@ -640,13 +670,13 @@ depths move and partial top levels merge and split.
   the geometry's history.  A partial top level lets the coordinate depend on
   the current geometry alone, and a merge or split moves one interface
   instead of the whole column.
-- **A partial top level at a shared top depth, not at each column's own
-  draft.**  Cells in a shelf share their top depth, so they share the
-  fraction of their partial level, and z-star spreads it smoothly.
-  Fractions differ only at fronts and steep edges, where levels already
-  jump.  A z-level coordinate with partial top cells at each column's own
-  draft was tried before, and its stair-steps at the ice–ocean interface
-  made flow and melt rates very noisy.
+- **A partial top level at a shared top depth under ice deeper than its
+  shelf's top depth.**  Cells there share their top depth, so they share
+  the fraction of their partial level, and z-star spreads it smoothly.
+  Under shallower ice, each column starts at its own draft (see the open
+  questions).  A z-level coordinate with partial top cells at each column's
+  own draft under whole shelves was tried before, and its stair-steps at the
+  ice–ocean interface made flow and melt rates very noisy.
 - **A minimum fraction of 0.1, as for partial bottom cells.**  A merged
   layer is at most $1 + f$ times its reference thickness, so a large
   minimum makes thick layers.  On so12to30km, minimums of 0.1, 0.25 and
