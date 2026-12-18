@@ -68,6 +68,27 @@ as such.  Everything else applies to both stages.
   MPAS-Ocean's 3-cell halo, and geometry evolving under MALI may need more.
   A small change in the draft can also merge or split off top levels in
   several neighboring columns at once.
+- **Steps against the draft behind deep calving fronts.**  A front cell
+  whose draft is deeper than its shelf's top depth starts at its own draft.
+  The cell behind it, under deeper ice, starts at the shelf's top depth, so
+  it has top levels the front cell lacks, and flow along the ice has to
+  descend around them.  On so12to30km, 814 edges under the ice have steps
+  against the draft taller than 5 m and 192 taller than 50 m, up to 185 m
+  behind the Filchner front.  Front cells cause 78% of those taller than
+  5 m, as at 103 km in the Filchner-Ronne front below.  Spreading top depths
+  inland until no column starts shallower than a neighbor under shallower
+  ice removes them, but it is not local.
+- **Steps against the draft from the rx1 search.**  A cell that the search
+  starts deeper can start below a neighbor under deeper ice whose own edges
+  are not steep.  This causes 12% of the steps taller than 5 m, as at
+  959 km in the Filchner-Ronne trough below.
+- **Thin columns at calving fronts.**  A column too thin for
+  `min_vert_levels` reference levels below its draft starts higher, and all
+  its levels are squeezed below the draft.  Its levels then lie 50 m below
+  those of the open water beside it at the median, and up to 226 m.  On
+  so12to30km, 150 front edges have shared top levels that do not overlap in
+  depth, 120 of them at columns thinner than 50 m, as at the Totten front
+  below.
 
 ## Example
 
