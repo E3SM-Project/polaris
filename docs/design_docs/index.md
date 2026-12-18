@@ -5,6 +5,7 @@
 ```{toctree}
 :titlesonly: true
 
+cfsr_initial_conditions
 e3sm_init_component_inputs
 e3sm_init_component_inputs_omega
 global_ocean_dynamic_adjustment
