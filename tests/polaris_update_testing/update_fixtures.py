@@ -20,8 +20,17 @@ SHARED_VIEW = (
     f'dev_polaris_1_2_0_gnu_openmpi/.spack-env/view'
 )
 
+#: a Spack view in the new version's shared environments with Albany
+ALBANY_VIEW = (
+    f'{SHARED_SPACK}/dev_polaris_1.2.0/var/spack/environments/'
+    f'spack_env_albany_gnu_openmpi/.spack-env/view'
+)
+
 #: the E3SM commit both Polaris commits pin
 E3SM_PIN = 'e' * 40
+
+#: the MALI-Dev commit both Polaris commits pin in a fixture with MALI
+MALI_PIN = 'd' * 40
 
 OLD_TABLE = """machines:
   - name: chrysalis
@@ -75,6 +84,66 @@ NEW_TABLE = """machines:
         mpas_target: null
 """
 
+#: the new table with MALI rows, as Polaris has them since its landice
+#: component
+MALI_TABLE = """machines:
+  - name: aurora
+    models:
+      - model: Omega
+        compiler: intel
+        mpi: mpich
+        mpas_target: null
+  - name: chrysalis
+    models:
+      - model: MPAS
+        compiler: gnu
+        mpi: openmpi
+        mpas_target: gfortran
+      - model: Omega
+        compiler: intel
+        mpi: openmpi
+        mpas_target: null
+      - model: Omega
+        compiler: gnu
+        mpi: openmpi
+        mpas_target: null
+      - model: MALI
+        compiler: gnu
+        mpi: openmpi
+        mpas_target: gfortran
+      - model: Omega
+        compiler: null
+        mpi: openmpi
+        mpas_target: null
+  - name: pm-cpu
+    models:
+      - model: Omega
+        compiler: gnu
+        mpi: mpich
+        mpas_target: null
+      - model: MALI
+        compiler: gnu
+        mpi: mpich
+        mpas_target: gnu-cray
+  - name: pm-gpu
+    models:
+      - model: Omega
+        compiler: gnugpu
+        mpi: mpich
+        mpas_target: null
+      - model: MALI
+        compiler: gnugpu
+        mpi: mpich
+        mpas_target: gnu-cray
+"""
+
+#: the PR's list of what Albany supports, which leaves out pm-gpu
+ALBANY_SUPPORTED = """# machine, compiler and mpi combinations for Albany
+
+chrysalis, gnu, openmpi
+pm-cpu, gnu, mpich
+"""
+
 MACHINE_CONFIGS = {
     'aurora': {'mpi_intel': 'mpich', 'mpi_intelgpu': 'mpich'},
     'chrysalis': {'mpi_intel': 'openmpi', 'mpi_gnu': 'openmpi'},
@@ -106,11 +175,12 @@ class Fixture:
     e3sm_head: str
 
 
-def make_fixture(tmp_path, monkeypatch):
+def make_fixture(tmp_path, monkeypatch, mali=False):
     """
     Local stand-ins for E3SM-Project/polaris with a version update PR,
     E3SM-Project/Omega, the requester's Polaris fork, and Polaris checkouts
-    of the PR and of main
+    of the PR and of main.  With ``mali``, both Polaris commits pin MALI-Dev
+    and the PR has MALI rows.
     """
     omega = tmp_path / 'omega-work'
     omega.mkdir()
@@ -160,16 +230,15 @@ def make_fixture(tmp_path, monkeypatch):
         lines = ['[deploy]', f'spack = {SHARED_SPACK}']
         lines += [f'{option} = {value}' for option, value in options.items()]
         files[f'polaris/machines/{machine}.cfg'] = '\n'.join(lines) + '\n'
-    main = _commit(work, files, 'Polaris 1.1.0-alpha.7', old_pin)
-    pr_head = _commit(
-        work,
-        {
-            'polaris/version.py': "__version__ = '1.2.0-alpha.1'\n",
-            'docs/developers_guide/supported_machines.yaml': NEW_TABLE,
-        },
-        'Update to 1.2.0-alpha.1',
-        new_pin,
-    )
+    main = _commit(work, files, 'Polaris 1.1.0-alpha.7', old_pin, mali)
+    pr_files = {
+        'polaris/version.py': "__version__ = '1.2.0-alpha.1'\n",
+        'docs/developers_guide/supported_machines.yaml': NEW_TABLE,
+    }
+    if mali:
+        pr_files['docs/developers_guide/supported_machines.yaml'] = MALI_TABLE
+        pr_files['deploy/albany_supported.txt'] = ALBANY_SUPPORTED
+    pr_head = _commit(work, pr_files, 'Update to 1.2.0-alpha.1', new_pin, mali)
     upstream = tmp_path / 'polaris.git'
     git(tmp_path, 'init', '-q', '--bare', str(upstream))
     git(
@@ -235,17 +304,25 @@ def mock_github(monkeypatch, head, state='OPEN'):
     monkeypatch.setattr(pr_test_github, 'get_requester', lambda fork: 'tester')
 
 
-def make_tester(tmp_path, monkeypatch, baseline='main', merge_omega_prs=()):
+def make_tester(
+    tmp_path,
+    monkeypatch,
+    baseline='main',
+    merge_omega_prs=(),
+    mali=False,
+    row_names=None,
+):
     """
     A pushed test branch, a loaded chrysalis/gnu environment with the
     shared Spack environments, and stand-ins for polaris suite, the CTest
     utility and the scheduler
     """
-    fixture = make_fixture(tmp_path, monkeypatch)
+    fixture = make_fixture(tmp_path, monkeypatch, mali=mali)
     manifest = polaris_update_init.initiate(
         config=fixture.config,
         pull_request=835,
         baseline_ref=baseline,
+        row_names=row_names,
         merge_omega_prs=merge_omega_prs,
         push=True,
         polaris_dir=fixture.polaris_dir,
@@ -270,18 +347,40 @@ def make_tester(tmp_path, monkeypatch, baseline='main', merge_omega_prs=()):
     return fixture, manifest, calls
 
 
-def load_env(monkeypatch, fixture, machine, compiler, mpi, view=SHARED_VIEW):
-    """What sourcing a load script of the PR's checkout sets"""
+def load_env(
+    monkeypatch,
+    fixture,
+    machine,
+    compiler,
+    mpi,
+    view=SHARED_VIEW,
+    albany=False,
+):
+    """
+    What sourcing a load script of the PR's checkout sets: with ``albany``,
+    its load script with Albany
+    """
+    if albany and view == SHARED_VIEW:
+        view = ALBANY_VIEW
     monkeypatch.setenv('POLARIS_MACHINE', machine)
     monkeypatch.setenv('POLARIS_COMPILER', compiler)
     monkeypatch.setenv('POLARIS_MPI', mpi)
     monkeypatch.setenv('POLARIS_BRANCH', fixture.polaris_dir)
     monkeypatch.setenv('POLARIS_VERSION', '1.2.0-alpha.1')
     monkeypatch.setenv('MACHE_DEPLOY_SPACK_LIBRARY_VIEW', view)
+    if albany:
+        monkeypatch.setenv('POLARIS_ALBANY_LINK_LIBS', '-lalbany')
+    else:
+        monkeypatch.delenv('POLARIS_ALBANY_LINK_LIBS', raising=False)
 
 
 def write_load_script(
-    path, polaris_dir, machine='chrysalis', compiler='gnu', mpi='openmpi'
+    path,
+    polaris_dir,
+    machine='chrysalis',
+    compiler='gnu',
+    mpi='openmpi',
+    view=SHARED_VIEW,
 ):
     """The exports of a load script for a checkout"""
     path.write_text(
@@ -289,22 +388,25 @@ def write_load_script(
         f'export POLARIS_BRANCH="{polaris_dir}"\n'
         f'export POLARIS_COMPILER="{compiler}"\n'
         f'export POLARIS_MPI="{mpi}"\n'
-        f'export MACHE_DEPLOY_SPACK_LIBRARY_VIEW="{SHARED_VIEW}"\n'
+        f'export MACHE_DEPLOY_SPACK_LIBRARY_VIEW="{view}"\n'
     )
     return str(path)
 
 
-def _commit(path, files, message, omega_pin=None):
+def _commit(path, files, message, omega_pin=None, mali=False):
     """Write files in a fixture repository, pin submodules and commit"""
     for filename, text in files.items():
         (Path(path) / filename).parent.mkdir(parents=True, exist_ok=True)
         (Path(path) / filename).write_text(text, encoding='utf-8')
         git(path, 'add', filename)
     if omega_pin is not None:
-        for submodule, pin in [
+        pins = [
             ('e3sm_submodules/Omega', omega_pin),
             ('e3sm_submodules/E3SM-Project', E3SM_PIN),
-        ]:
+        ]
+        if mali:
+            pins.append(('e3sm_submodules/MALI-Dev', MALI_PIN))
+        for submodule, pin in pins:
             git(
                 path,
                 'update-index',
