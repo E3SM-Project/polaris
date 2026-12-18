@@ -6,6 +6,7 @@ import polaris_update_deploy
 import pytest
 from pr_test_rows import Row
 from update_fixtures import (
+    ALBANY_VIEW,
     SHARED_SPACK,
     SHARED_VIEW,
     make_tester,
@@ -164,6 +165,138 @@ def test_deploy_failure(tester, monkeypatch):
 
     with pytest.raises(polaris_update_deploy.DeployError, match='failed'):
         _deploy(fixture, manifest, 'chrysalis', run=True)
+
+
+#: the rows of the PR with MALI that Albany supports
+MALI_ROWS = [
+    'aurora/intel/omega',
+    'chrysalis/gnu/mpas-ocean',
+    'chrysalis/gnu/omega',
+    'chrysalis/gnu/mali',
+    'pm-cpu/gnu/omega',
+    'pm-cpu/gnu/mali',
+    'pm-gpu/gnugpu/omega',
+]
+
+
+def test_deploy_albany_after_others(tmp_path, monkeypatch):
+    fixture, manifest, _ = make_tester(
+        tmp_path, monkeypatch, mali=True, row_names=MALI_ROWS
+    )
+    ran = _mock_run(monkeypatch)
+    polaris_dir = Path(fixture.polaris_dir)
+    write_load_script(
+        polaris_dir / 'load_polaris_chrysalis_gnu_openmpi.sh',
+        fixture.polaris_dir,
+    )
+    write_load_script(
+        polaris_dir / 'load_polaris_albany_chrysalis_gnu_openmpi.sh',
+        fixture.polaris_dir,
+        view=ALBANY_VIEW,
+    )
+
+    plain, albany = _deploy(fixture, manifest, 'chrysalis', run=True)
+
+    assert not plain.albany
+    assert '--with-albany' not in plain.command
+    assert albany.albany
+    # only the MALI rows' compilers, with Albany
+    assert albany.command == [
+        './deploy.py',
+        '--deploy-spack',
+        '--machine',
+        'chrysalis',
+        '--compiler',
+        'gnu',
+        '--mpi',
+        'openmpi',
+        '--with-albany',
+    ]
+    assert Path(albany.log).name == 'deploy_chrysalis_albany.log'
+    # both in the same checkout, the one with Albany second
+    assert ran == [
+        (
+            f'cd {fixture.polaris_dir} && {shlex.join(plain.command)}',
+            fixture.polaris_dir,
+        ),
+        (
+            f'cd {fixture.polaris_dir} && {shlex.join(albany.command)}',
+            fixture.polaris_dir,
+        ),
+    ]
+    assert plain.missing == []
+    assert albany.missing == []
+    text = polaris_update_deploy.format_deployments(
+        [plain, albany], fixture.polaris_dir
+    )
+    assert f'chrysalis with Albany, for MALI rows: {SHARED_PATH}' in text
+
+
+def test_deploy_albany_load_scripts(tmp_path, monkeypatch):
+    fixture, manifest, _ = make_tester(
+        tmp_path, monkeypatch, mali=True, row_names=MALI_ROWS
+    )
+    polaris_dir = Path(fixture.polaris_dir)
+    path = polaris_dir / 'load_polaris_chrysalis_gnu_openmpi.sh'
+    albany_path = polaris_dir / 'load_polaris_albany_chrysalis_gnu_openmpi.sh'
+
+    # only a load script with Albany, which the other rows cannot use
+    write_load_script(albany_path, fixture.polaris_dir, view=ALBANY_VIEW)
+    plain, albany = _deploy(fixture, manifest, 'chrysalis')
+    assert plain.missing == ['chrysalis/gnu']
+    assert albany.missing == []
+
+    # each kind of load script must use its kind of environment
+    write_load_script(path, fixture.polaris_dir, view=ALBANY_VIEW)
+    write_load_script(albany_path, fixture.polaris_dir)
+    plain, albany = _deploy(fixture, manifest, 'chrysalis')
+    assert plain.missing == ['chrysalis/gnu']
+    assert albany.missing == ['chrysalis/gnu']
+
+    write_load_script(path, fixture.polaris_dir)
+    albany_path.unlink()
+    plain, albany = _deploy(fixture, manifest, 'chrysalis')
+    assert plain.missing == []
+    assert albany.missing == ['chrysalis/gnu']
+
+
+def test_deploy_albany_only_where_supported(tmp_path, monkeypatch):
+    fixture, manifest, _ = make_tester(
+        tmp_path, monkeypatch, mali=True, row_names=MALI_ROWS
+    )
+
+    deployments = _deploy(fixture, manifest, 'pm-gpu')
+
+    # the PR lists a MALI row on pm-gpu, but Albany does not support it there
+    assert [(d.machine, d.albany) for d in deployments] == [
+        ('pm-cpu', False),
+        ('pm-cpu', True),
+        ('pm-gpu', False),
+    ]
+    assert deployments[1].command[4:9] == [
+        '--compiler',
+        'gnu',
+        '--mpi',
+        'mpich',
+        '--with-albany',
+    ]
+    # aurora has no MALI rows
+    (deployment,) = _deploy(fixture, manifest, 'aurora')
+    assert not deployment.albany
+
+
+def test_deploy_albany_refuses_unsupported_rows(tmp_path, monkeypatch):
+    fixture, manifest, _ = make_tester(tmp_path, monkeypatch, mali=True)
+
+    with pytest.raises(
+        polaris_update_deploy.DeployError, match='pm-gpu/gnugpu/mali'
+    ):
+        _deploy(fixture, manifest, 'pm-gpu')
+
+
+def test_albany_view():
+    assert polaris_update_deploy.is_albany_view(ALBANY_VIEW)
+    assert not polaris_update_deploy.is_albany_view(SHARED_VIEW)
 
 
 def test_spack_kind(tester):

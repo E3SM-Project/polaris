@@ -20,8 +20,11 @@ Below, `polaris_update_test.py` means
 
 - **Rows.** The rows are every machine, compiler and MPI library the PR's
   `docs/developers_guide/supported_machines.yaml` lists, for MPAS-Ocean
-  (`mpaso_pr`) and for Omega (the CTests and `omega_pr`).  A load script
-  can test two rows, one for each model.
+  (`mpaso_pr`), for Omega (the CTests and `omega_pr`) and for MALI
+  (`mali_pr`).  A load script can test an MPAS-Ocean and an Omega row.
+  MALI rows need Spack environments with Albany, and are tested with the
+  Albany load script, `load_polaris_albany_<machine>_<compiler>_<mpi>.sh`,
+  in the same checkout.
 - **The fork** is the requester's Polaris fork, `polaris_fork` in the
   settings.
 - **There is no lint step.**  Polaris's own CI checks the PR.
@@ -159,7 +162,11 @@ otherwise.
    `git submodule update --init jigsaw-python`, and run
    `./deploy.py --compiler ...` there, with no Spack flags, if a load
    script is missing or `jigsaw-python` moved.  `setup` refuses a
-   checkout whose `jigsaw-python` is not at its pin.  If the prompt says the baseline is another commit,
+   checkout whose `jigsaw-python` is not at its pin.  For MALI rows, it
+   also needs its Albany load script: run `./deploy.py --compiler ...
+   --with-albany` there too.  A `main` from before Albany load scripts had
+   their own names has none; ask the requester for a baseline load script
+   or permission to use `--no-baseline`.  If the prompt says the baseline is another commit,
    not `main`, make a worktree of that checkout at the commit instead,
    deploy it the same way, and pass `setup` its load script with
    `--baseline-load-script`.
@@ -167,7 +174,8 @@ otherwise.
    utility's AGENTS.md says, including that `omega_repo` is on the same
    filesystem as `work_base`.
 4. For MPAS-Ocean rows, the build initializes each checkout's
-   E3SM-Project submodule, and git keeps that clone, a gigabyte or more,
+   E3SM-Project submodule, and for MALI rows its MALI-Dev submodule, and
+   git keeps that clone, a gigabyte or more,
    in the Polaris clone the checkout belongs to.  So the PR's checkout and
    the one in `polaris_main` must belong to a Polaris clone on the same
    filesystem as `work_base` (scratch), not one in the home directory, or
@@ -191,7 +199,11 @@ polaris_update_test.py deploy --fork <fork> --branch <branch> \
     [--spack-path <test path on scratch>]
 ```
 
-If the requester named a mache branch, add `--mache-fork` and
+For the PR's MALI rows on the machine, `deploy` then runs `./deploy.py
+--with-albany` in the same checkout, for the pairs the PR's
+`deploy/albany_supported.txt` lists; it refuses a MALI row the list leaves
+out, so tell the requester.  If the requester named a mache branch, add
+`--mache-fork` and
 `--mache-branch` (see [An unreleased mache](#an-unreleased-mache)).  With
 permission, run it again with `--run`, under `nohup`, with its output in a
 log under the machine's `work_base`.  It takes hours.  On Perlmutter,
@@ -223,6 +235,8 @@ be submitted as soon as it is set up.
    The `setup`s for different compilers may run at the same time.
    MPAS-Ocean builds inside the checkout's E3SM-Project submodule, so a
    second MPAS-Ocean build waits for the first, and says so.
+   For MALI rows, run `setup` again with the Albany load script sourced;
+   MALI builds take turns in the MALI-Dev submodule the same way.
 2. When all of the machine's jobs have finished, write its comment, in a
    shell with one of the PR checkout's load scripts sourced:
    ```bash

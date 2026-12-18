@@ -2,8 +2,9 @@
 
 This utility runs the testing a Polaris version update asks for, such as
 E3SM-Project/polaris#835: it deploys the Spack environments, and runs the
-MPAS-Ocean `mpaso_pr` suite and the Omega CTests and `omega_pr` suite on
-each supported machine, compiler and MPI library.  It reports each
+MPAS-Ocean `mpaso_pr` suite, the Omega CTests and `omega_pr` suite, and the
+MALI `mali_pr` suite on each supported machine, compiler and MPI library.
+It reports each
 machine's rows in one `Testing` comment on the Polaris PR, for the test
 Spack environments and then for the shared ones.  It can be driven by a
 developer or by AI agents, who follow [AGENTS.md](AGENTS.md).  The design
@@ -15,8 +16,8 @@ machine, and its code in [utils/pr_testing](../pr_testing).
 
 ## How it works
 
-1. **`init`** (your computer) pins the PR's head, its Omega and E3SM
-   submodules and its rows in a manifest, committed on top of the head in
+1. **`init`** (your computer) pins the PR's head, its Omega, E3SM and
+   MALI-Dev submodules and its rows in a manifest, committed on top of the head in
    a branch on your Polaris fork.  With `--baseline main`, it pins the
    current `main` of E3SM-Project/polaris as the baseline.  With
    `--merge-omega-pr`, it merges an Omega PR, such as a fix still in
@@ -29,12 +30,16 @@ machine, and its code in [utils/pr_testing](../pr_testing).
    command for the compilers and MPI libraries of the machine's supported
    rows, with `--spack-path` for test environments, and with
    `--mache-fork` and `--mache-branch` for a mache branch that is not
-   released yet.  `--run` runs it.  Either way, it checks that each row
-   has a load script that uses the environments.
+   released yet.  For MALI rows, it then deploys Spack environments with
+   Albany in the same checkout, with `--with-albany`.  `--run` runs it.
+   Either way, it checks that each row has a load script that uses the
+   environments.
 3. **`setup`** (each machine, once per compiler) checks the checkout and
    the loaded load script against the manifest, finds or sets up the
    baseline from a checkout of `main`, and sets up the PR suites and
-   CTests for the rows the load script tests.  `--submit` submits the
+   CTests for the rows the load script tests: an Albany load script,
+   `load_polaris_albany_*.sh`, tests the MALI rows and any other the
+   MPAS-Ocean and Omega rows.  `--submit` submits the
    jobs.  The PR suites, and baselines it sets up, run their steps at the
    same time with `polaris parallel` unless `--serial` is given, which
    is only for when the maintainer asks for task-serial runs.
@@ -55,7 +60,8 @@ polaris_update_test.py init --pr 835 --baseline main --push
 # on each machine, or over ssh, in a checkout of the PR
 polaris_update_test.py deploy --fork git@github.com:me/polaris.git \
     --branch polaris-update-test/835-6db39cb --run
-# ...then, with each compiler's load script sourced
+# ...then, with each compiler's load script sourced, and each Albany load
+# script for MALI rows
 # (the baseline runs from the checkout of main that polaris_main names)
 polaris_update_test.py setup --fork git@github.com:me/polaris.git \
     --branch polaris-update-test/835-6db39cb --submit
@@ -74,6 +80,7 @@ polaris_update_test.py status --pr 835
   baselines/                      baselines, reused across PRs
   polaris-pr<N>-<head sha7>/
     deploy_<machine>.log
+    deploy_<machine>_albany.log   the environments with Albany
     shared/  test/                one for each kind of Spack environment
       report_<machine>.md         a machine's comment
       <machine>_<compiler>_<model>/
