@@ -60,6 +60,9 @@ class ConvergenceAnalysis(OceanIOStep):
     mesh_filename : str
         The name of the mesh file to use for calculating mesh metrics
         (i.e. cell area) needed for computing the error
+
+    init_filename : str
+        The name of the initial-condition file produced by each init step
     """
 
     def __init__(
@@ -70,6 +73,7 @@ class ConvergenceAnalysis(OceanIOStep):
         convergence_vars,
         refinement='both',
         mesh_filename='base_mesh.nc',
+        init_filename='init.nc',
     ):
         """
         Create the step
@@ -123,6 +127,9 @@ class ConvergenceAnalysis(OceanIOStep):
         mesh_filename : str
             The name of the mesh file to use for calculating mesh metrics
             (i.e. cell area) needed for computing the error
+
+        init_filename : str
+            The name of the initial-condition file produced by each init step
         """
         super().__init__(component=component, name='analysis', subdir=subdir)
 
@@ -130,6 +137,7 @@ class ConvergenceAnalysis(OceanIOStep):
         self.convergence_vars = convergence_vars
         self.refinement = refinement
         self.mesh_filename = mesh_filename
+        self.init_filename = init_filename
 
         for var in convergence_vars:
             self.add_output_file(f'convergence_{var["name"]}.png')
@@ -157,7 +165,7 @@ class ConvergenceAnalysis(OceanIOStep):
             )
             self.add_input_file(
                 filename=f'init_r{refinement_factor:02g}.nc',
-                work_dir_target=f'{init.path}/init.nc',
+                work_dir_target=f'{init.path}/{self.init_filename}',
             )
             self.add_vert_coord_input_file(
                 filename=f'vert_coord_r{refinement_factor:02g}.nc',
@@ -400,10 +408,12 @@ class ConvergenceAnalysis(OceanIOStep):
 
         # Only the L2 norm is area-weighted
         if error_type == 'l2':
-            area = np.asarray(area_for_field(ds_mesh, diff)).flatten()[mask]
+            area = area_for_field(ds_mesh, diff).broadcast_like(diff)
+            area = np.asarray(area.transpose(*diff.dims)).flatten()[mask]
             mean_area = area.mean()
-            diff_eval = diff_eval * area / mean_area
-            field_exact_eval = field_exact_eval * area / mean_area
+            sqrt_area = np.sqrt(area / mean_area)
+            diff_eval = diff_eval * sqrt_area
+            field_exact_eval = field_exact_eval * sqrt_area
 
         error = np.linalg.norm(diff_eval, ord=norm_type[error_type])
 

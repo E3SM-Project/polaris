@@ -64,6 +64,7 @@ class Decomp(Task):
                     damping_coeff=0.001,
                     coord_type=coord_type,
                     method=method,
+                    graph_target=f'{init.path}/culled_graph.info',
                 )
             )
             subdirs.append(name)

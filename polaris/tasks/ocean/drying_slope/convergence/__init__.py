@@ -111,9 +111,9 @@ class Convergence(Task):
                 )
                 forward_step.set_shared_config(config, link=config_filename)
             self.add_step(forward_step, symlink=symlink)
-            analysis_dependencies['mesh'][resolution] = init_step
-            analysis_dependencies['init'][resolution] = init_step
-            analysis_dependencies['forward'][resolution] = forward_step
+            analysis_dependencies['mesh'][refinement_factor] = init_step
+            analysis_dependencies['init'][refinement_factor] = init_step
+            analysis_dependencies['forward'][refinement_factor] = forward_step
 
         self.add_step(
             Analysis(

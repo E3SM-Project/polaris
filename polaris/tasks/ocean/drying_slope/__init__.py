@@ -33,9 +33,7 @@ def add_drying_slope_tasks(component):
                 '1',
                 comment='Number of vertical levels',
             )
-            config.set('vertical_grid', 'coord_type', 'z-level')
-        else:
-            config.set('vertical_grid', 'coord_type', 'sigma')
+        config.set('vertical_grid', 'coord_type', 'sigma')
 
         case_dir = f'{group_dir}/barotropic'
         for resolution in [0.25, 1.0]:

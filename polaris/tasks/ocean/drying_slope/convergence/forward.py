@@ -1,4 +1,5 @@
 import time
+from typing import Any, Dict
 
 from polaris.mesh.planar import compute_planar_hex_nx_ny
 from polaris.ocean.convergence import get_resolution_for_task
@@ -55,19 +56,19 @@ class Forward(ConvergenceForward):
         drag_type : str, optional
             The bottom drag type to apply as a namelist option
         """
-        options = dict()
+        options: Dict[str, Any] = dict()
         if coord_type == 'single_layer':
-            options['config_disable_thick_sflux'] = '.true.'
-            options['config_disable_vel_hmix'] = '.true.'
+            options['config_disable_thick_sflux'] = True
+            options['config_disable_vel_hmix'] = True
 
         if method == 'ramp':
-            options['config_zero_drying_velocity_ramp'] = '.true.'
+            options['config_zero_drying_velocity_ramp'] = True
 
         options['config_implicit_bottom_drag_type'] = drag_type
         # for drag types not specified here, defaults are used or given in
         # forward.yaml
         if drag_type == 'constant':
-            options['config_implicit_constant_bottom_drag_coeff'] = '3.0e-3'
+            options['config_implicit_constant_bottom_drag_coeff'] = 3.0e-3
         elif drag_type == 'constant_and_rayleigh':
             # update the damping coefficient to the requested value *after*
             # loading forward.yaml
@@ -81,24 +82,29 @@ class Forward(ConvergenceForward):
             refinement_factor=refinement_factor,
             mesh=init,
             init=init,
-            package='polaris.ocean.tasks.drying_slope',
+            package='polaris.tasks.ocean.drying_slope',
             yaml_filename='forward.yaml',
             graph_target=f'{init.path}/culled_graph.info',
             output_filename='output.nc',
+            init_filename='initial_state.nc',
             forcing=True,
-            options=options,
+            options={'mpas-ocean': options},
             validate_vars=['layerThickness', 'normalVelocity'],
+        )
+        self.add_input_file(
+            filename='initial_state.nc',
+            work_dir_target=f'{init.path}/initial_state.nc',
         )
 
     def setup(self):
         """
         TEMP: symlink initial condition to name hard-coded in Omega
         """
-        super().setup()
         config = self.config
         self.resolution = get_resolution_for_task(
             config, self.refinement_factor, refinement=self.refinement
         )
+        super().setup()
         model = config.get('ocean', 'model')
         # TODO: remove as soon as Omega no longer hard-codes this file
         if model == 'omega':
@@ -131,11 +137,18 @@ class Forward(ConvergenceForward):
             Whether this method is being run during setup of the step, as
             opposed to at runtime
         """
+        config = self.config
+        section = config['drying_slope_barotropic']
+        replacements = self.replacements or {}
+        replacements.update(
+            tidal_min=section.getfloat('right_bottom_depth') + 0.5,
+            tidal_baseline=section.getfloat('right_tidal_height'),
+        )
+        self.replacements = replacements
         super().dynamic_model_config(at_setup=at_setup)
         options = dict()
-        config = self.config
         section = config['drying_slope']
-        time_integrator = section.get('time_integrator')
+        time_integrator = config.get('convergence_forward', 'time_integrator')
         options['config_time_integrator'] = time_integrator
 
         if time_integrator == 'RK4':

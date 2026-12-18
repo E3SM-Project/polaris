@@ -115,6 +115,7 @@ class Barotropic(Task):
                 damping_coeff=1.0e-4,
                 baroclinic=False,
                 method=method,
+                graph_target=f'{init.path}/culled_graph.info',
             )
             self.add_step(forward_step)
         self.add_step(

@@ -4,6 +4,7 @@ import xarray as xr
 from scipy.interpolate import interp1d
 
 from polaris.ocean.convergence.analysis import ConvergenceAnalysis
+from polaris.tasks.ocean.drying_slope.analysis import get_shoreline_y
 
 
 class Analysis(ConvergenceAnalysis):
@@ -42,6 +43,8 @@ class Analysis(ConvergenceAnalysis):
             subdir=subdir,
             dependencies=dependencies,
             convergence_vars=convergence_vars,
+            mesh_filename='culled_mesh.nc',
+            init_filename='initial_state.nc',
         )
 
         # We won't use all of these files but we link them all just in case
@@ -52,14 +55,14 @@ class Analysis(ConvergenceAnalysis):
                 filename=filename, target=filename, database='drying_slope'
             )
 
-    def exact_solution(self, mesh_name, field_name, time, zidx=None):
+    def exact_solution(self, refinement_factor, field_name, time, zidx=None):
         """
         Get the exact solution
 
         Parameters
         ----------
-        mesh_name : str
-            The mesh name which is the prefix for the initial condition file
+        refinement_factor : float
+            The refinement factor identifying the initial condition file
 
         field_name : str
             The name of the variable of which we evaluate convergence
@@ -83,9 +86,10 @@ class Analysis(ConvergenceAnalysis):
             raise ValueError(f'{field_name} is not currently supported')
 
         # Get the MPAS cell locations
-        init = xr.open_dataset(f'{mesh_name}_init.nc')
-        y_min = init.yCell.min()
-        x_offset = y_min.values / 1000.0
+        init = xr.open_dataset(
+            f'init_r{refinement_factor:02g}.nc', decode_times=False
+        )
+        x_offset = get_shoreline_y(init, self.config)
         init = init.drop_vars(
             np.setdiff1d([j for j in init.variables], ['yCell', 'ssh'])
         )

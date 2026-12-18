@@ -156,13 +156,17 @@ class Init(Step):
         bottom_depth = -right_bottom_depth - (
             y_max - y_cell
         ) / drying_length * (-right_bottom_depth + left_bottom_depth)
+        min_column_thickness = thin_film_thickness * vert_levels
+        # MPAS ALE requires the resting thicknesses to sum to bottomDepth, so
+        # emergent cells are floored at the minimum column thickness
+        bottom_depth = np.maximum(bottom_depth, min_column_thickness)
         ds['bottomDepth'] = bottom_depth
 
         # SSH is constant except when it would result in a water column less
         # than the minimum thickness
         ds['ssh'] = np.maximum(
             right_tidal_height,
-            -bottom_depth + thin_film_thickness * vert_levels,
+            -bottom_depth + min_column_thickness,
         )
 
         init_vertical_coord(config, ds)
@@ -180,7 +184,8 @@ class Init(Step):
         temperature, _ = xr.broadcast(temperature, ds.refBottomDepth)
         ds['temperature'] = temperature.expand_dims(dim='Time', axis=0)
         if self.baroclinic:
-            salinity = right_salinity - (y_max - y_cell) / drying_length * (
+            ramp_fraction = np.minimum((y_max - y_cell) / drying_length, 1.0)
+            salinity = right_salinity - ramp_fraction * (
                 right_salinity - left_salinity
             )
             # Use a debug tracer for validation

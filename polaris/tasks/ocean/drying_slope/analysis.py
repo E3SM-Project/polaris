@@ -46,8 +46,7 @@ class Analysis(Step):
 
     def run(self):
         ds_mesh = xr.open_dataset('init.nc')
-        y_min = ds_mesh.yCell.min()
-        x_offset = y_min.values / 1000.0
+        x_offset = get_shoreline_y(ds_mesh, self.config)
         x_mpas = ds_mesh.yCell.values / 1000.0
 
         rows = []
@@ -110,3 +109,15 @@ class Analysis(Step):
 
         ds_mesh.close()
         pd.DataFrame(rows).to_csv('ssh_l2_norm.csv', index=False)
+
+
+def get_shoreline_y(ds_mesh, config):
+    """Return the mesh y coordinate (km) where the sloping bed reaches zero."""
+    section = config['drying_slope_barotropic']
+    length = section.getfloat('ly_analysis')
+    right = section.getfloat('right_bottom_depth')
+    left = section.getfloat('left_bottom_depth')
+    if right == left:
+        raise ValueError('A flat bed has no unique shoreline offset.')
+    y_max = ds_mesh.yCell.max().item() / 1000.0
+    return y_max - length * right / (right - left)

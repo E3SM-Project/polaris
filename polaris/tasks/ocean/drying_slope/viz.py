@@ -9,6 +9,7 @@ from mpas_tools.ocean.viz.transect import compute_transect, plot_transect
 
 from polaris import Step
 from polaris.ocean.model import get_time_since_start
+from polaris.tasks.ocean.drying_slope.analysis import get_shoreline_y
 from polaris.viz import mplstyle_context, plot_horiz_field
 
 
@@ -93,7 +94,7 @@ class Viz(Step):
             filename='init.nc', target='../init/initial_state.nc'
         )
         self.add_input_file(filename='forcing.nc', target='../init/forcing.nc')
-        if damping_coeffs is None:
+        if not damping_coeffs:
             self.add_input_file(
                 filename='output.nc', target='../forward/output.nc'
             )
@@ -128,7 +129,7 @@ class Viz(Step):
             ds_forcing=ds_forcing, forcing_type=self.forcing_type
         )
 
-        if not self.baroclinic:
+        if not self.baroclinic and self.damping_coeffs:
             self._plot_ssh_validation()
 
         ds_mesh = xr.load_dataset('init.nc')
@@ -161,7 +162,7 @@ class Viz(Step):
             for tidx in np.arange(0, nt, nt / 10, dtype=int):
                 # for tidx in np.arange(-10,0,1):
                 # for tidx in [-2]:
-                for zidx in [0, 9]:
+                for zidx in sorted({0, ds.sizes['nVertLevels'] - 1}):
                     plot_horiz_field(
                         ds_mesh,
                         ds.wettingVelocityFactor,
@@ -420,11 +421,12 @@ class Viz(Step):
         y = xr.DataArray(data=[y_min, y_max], dims=('nPoints',))
         ymin = -ds_mesh.bottomDepth.max()
 
-        drying_length = (
-            self.config.getfloat('drying_slope_barotropic', 'ly_analysis')
-            * 1000.0
+        drying_length = self.config.getfloat(
+            'drying_slope_barotropic', 'ly_analysis'
         )
-        x_offset = y_min.values / 1000.0
+        # Transect distance starts at y_min, not at the mesh origin.
+        y_shore = get_shoreline_y(ds_mesh, self.config)
+        x_offset = y_shore - y_min.item() / 1000.0
 
         for _, atime in enumerate(self.times):
             fig, axs = plt.subplots(
@@ -461,7 +463,7 @@ class Viz(Step):
                 )
 
                 ymax = ds.ssh.max()
-                axs[i].set_xlim([x_offset, drying_length / 1000.0 + x_offset])
+                axs[i].set_xlim([x_offset, x_offset + drying_length])
                 axs[i].set_ylim([ymin.values, ymax.values])
                 axs[i].spines['top'].set_visible(False)
                 axs[i].spines['right'].set_visible(False)
