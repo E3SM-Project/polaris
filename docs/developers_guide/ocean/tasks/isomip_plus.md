@@ -17,6 +17,8 @@ directory, shared with the steps the task adds itself. The task config
 includes `teos10.cfg` from `polaris.ocean.eos`, which MPAS-Ocean runs as its
 Jackett-McDougall equation of state, and the SSH-adjustment options from
 `polaris.ocean.ice_shelf`.
+The `wetting` and `drying` tasks add `thin_film.cfg`, which sets the forward
+run's duration and output interval.
 
 `VARIANTS` in the package maps each variant of the default tasks to the
 experiments it applies to. A variant adds a level to the task path,
@@ -27,9 +29,8 @@ the linear equation of state of the ISOMIP+ protocol.
 
 {py:class}`polaris.tasks.ocean.isomip_plus.IsomipPlusTest` is an
 {py:class}`polaris.ocean.ice_shelf.IceShelfTask`. Its `thin_film` attribute
-is set for the tasks with time-varying geometry (`wetting` and `drying`),
-which currently have only an `init` step. The `ocean0`, `ocean1` and
-`ocean2` tasks also have SSH-adjustment, `forward` and `viz` steps.
+is set for the tasks with time-varying geometry (`wetting` and `drying`).
+Every task has `init`, SSH-adjustment, `forward` and `viz` steps.
 
 The x and y coordinates of the ISOMIP+ domain come from a stereographic
 projection ({py:func}`polaris.tasks.ocean.isomip_plus.projection.get_projections()`)
@@ -127,8 +128,14 @@ from the last SSH-adjustment output with the settings in `physics.yaml` and
 baseline. `forward.yaml` turns on MPAS-Ocean's tidal forcing in its `direct`
 mode with zero amplitude. After each time step, it sets the layer thicknesses
 where `tidalInputMask` is 1 so that the SSH there is zero, leaving the tracer
-concentrations unchanged, so the meltwater leaves the domain in the restoring
-region.
+concentrations unchanged, so the meltwater, and with a thin film the water
+that the ice displaces, leaves the domain in the restoring region. With a
+thin film, the step also links `land_ice_forcing.nc` and adds
+`thin_film.yaml`, which turns on MPAS-Ocean's time-varying land-ice forcing.
+MPAS-Ocean finds the land-ice forcing records by their spacing, which the
+step reads from `land_ice_forcing.nc` at runtime with
+{py:func}`polaris.tasks.ocean.isomip_plus.xtime.get_record_times()`, since
+the file does not exist at setup.
 
 (dev-ocean-isomip-plus-viz)=
 
@@ -138,4 +145,7 @@ region.
 condition and the end of the forward run with
 {py:func}`polaris.viz.plot_horiz_field()` and the transect functions from
 `mpas_tools.ocean.viz.transect`, substituting the ISOMIP+ coordinates for the
-mesh coordinates.
+mesh coordinates. With a thin film, it also plots the water-column thickness
+at each output time, and time series of the area under the ice where the
+column is less than twice the thin film and of the mean SSH in the open
+ocean.
