@@ -72,6 +72,11 @@ The `seaice` task does **not** include the ocean steps.  Every sea-ice product
 is built from the culled mesh alone, so if you only need the sea-ice files,
 use that task rather than `all`.
 
+One more task, `e3sm/init/component_inputs/snow_capping_runoff_map`, is not
+tied to a Polaris mesh.  It builds the snow-capping runoff map for a mesh
+that is already in an inputdata directory (see
+{ref}`e3sm-init-component-inputs-snow-capping-runoff-map`).
+
 ## Mesh short names
 
 Each mesh needs an E3SM short name, which identifies a released mesh rather
@@ -223,6 +228,8 @@ provenance survives a copy or a rename.
 Only the `MOC Basins` group is built here.  The other mask groups are for
 MPAS-Analysis and post-processing, and these tasks do not produce them yet.
 
+(e3sm-init-component-inputs-copying)=
+
 ## Copying into inputdata
 
 The assembly step builds the tree but never writes outside its own work
@@ -318,6 +325,158 @@ Omega partitions its mesh at run time and does not yet read region masks, so
 no graph partitions or MOC masks are staged for it.  The culled ocean mesh in
 the shared mesh directory is made from MPAS-Ocean's initial state, so only
 the MPAS-Ocean tasks stage it.
+
+(e3sm-init-component-inputs-snow-capping-runoff-map)=
+
+## Snow-capping runoff map
+
+The `e3sm/init/component_inputs/snow_capping_runoff_map` task builds the map
+E3SM names in `ROF2OCN_ICE_RMAPNAME`, which carries snow-capping (ice) runoff
+from the land and river grid to the ocean.  River runoff keeps its own map.
+
+The existing maps put each outlet's ice runoff into the few ocean cells
+nearest it, where it can build sea ice tens of meters thick.  This map
+spreads it only as far as it must go to keep the runoff in each ocean cell
+under a limit:
+
+1. The glacier fraction of each land cell comes from the 3-arcminute dataset
+   that ELM's `PCT_GLACIER` is made from.  Each glaciated land cell is a
+   reference runoff, uniform per unit of glaciated area.
+2. The reference runoff follows MOSART's `dnID` downstream to the outlet of
+   its catchment, then enters the ocean at the coastal ocean cell nearest
+   that outlet.
+3. Every catchment spreads evenly by area over the ocean within
+   `min_footprint_radius_km` of where it enters.  A catchment too large for
+   that area then fills the nearest ocean cells, by distance through the
+   ocean, each up to `max_concentration` times its own area of glaciated
+   land.  All catchments fill together, so neighbors share the coastal
+   ocean between them.
+4. No footprint crosses `iceberg_removal_latitude`, south of which
+   MPAS-Ocean removes ice runoff when data icebergs are on.
+5. `smoothing_steps` diffusion steps, 0 by default, soften the edges of the
+   footprints.
+
+The task needs a mesh's files in an inputdata directory and its MOSART
+parameter file, which Polaris does not make, so it has no defaults for the
+mesh.  Give them in a user config file, for example for
+`u04-oi6to18-lr12p5`:
+
+```cfg
+[snow_capping_runoff_map]
+mesh_short_name = u04-oi6to18-lr12p5
+mesh_creation_date = 20261020
+mosart_parameter_file = rof/mosart/MOSART_u04-oi6to18-lr12p5.nc
+```
+
+and set it up with:
+
+```bash
+polaris setup -t e3sm/init/component_inputs/snow_capping_runoff_map \
+    -f u04.cfg -w <work dir>
+```
+
+The files are read from the machine's own inputdata directory unless you
+set `inputdata_dir`, so a mesh can be used before it reaches the public
+inputdata server.  The ocean mesh and land SCRIP file default to the staged
+files under `share/meshes/mpas/unified/<id>/` for the short name and date.
+A mesh whose files are staged elsewhere names them itself; u01's ocean mesh,
+for example, is only staged within its MPAS-Ocean initial condition:
+
+```cfg
+[snow_capping_runoff_map]
+mesh_short_name = u01-oi6to18-lr6to10
+mesh_creation_date = 20260811
+ocean_mesh_file = ocn/mpas-o/u01-oi6to18/mpaso.u01-oi6to18.rstFromG-chrysalis.20260825.nc
+mosart_parameter_file = rof/mosart/MOSART_u01-oi6to18-lr6to10_20260925.nc
+```
+
+The `map` step writes the map, the concentration factor on the ocean mesh
+in `snow_capping_runoff_concentration.nc`, and plots of it around each pole
+in `concentration_south.png` and `concentration_north.png`.  The step's log
+lists the 20 largest concentration factors, with the factor each cell would
+have had if its catchment had not spread.  Check these before using the map.
+
+The `assemble` step stages the map at
+`inputdata/cpl/cpl6/map_<land grid>_to_<grid>_snowcap.<date>.nc`, where
+`<land grid>` is the short name without its ocean part
+(`u04-lr12p5`) and `<grid>` the short name without its land part
+(`u04-oi6to18`).  `<date>` is `creation_date`, filled in at setup if left
+blank.  It symlinks the same `sync_to_inputdata.sh` as the other tasks (see
+{ref}`e3sm-init-component-inputs-copying`).
+
+The map step runs serially but needs the memory of a compute node.  On the
+finest mesh, u01, it takes about 4 minutes on a Perlmutter CPU node.
+
+```cfg
+# Options for the map that spreads snow-capping (ice) runoff into the ocean
+[snow_capping_runoff_map]
+
+# The E3SM short name of an existing unified mesh, such as u04-oi6to18-lr12p5,
+# and the creation date of its staged files, as YYYYMMDD.  Both are required.
+mesh_short_name =
+mesh_creation_date =
+
+# The inputdata directory the mesh's files are read from.  Empty means the
+# machine's own, [inputdata] base_path, which can hold meshes that are not
+# public yet.
+inputdata_dir =
+
+# The mesh's culled ocean mesh and the SCRIP file of its culled land mesh,
+# absolute or relative to inputdata_dir.  Empty means the staged files under
+# share/meshes/mpas/unified/, named for the mesh's short name and creation
+# date.  Any file with the full MPAS mesh will do as the ocean mesh, such as
+# an MPAS-Ocean initial condition.
+ocean_mesh_file =
+land_scrip_file =
+
+# The mesh's MOSART parameter file, absolute or relative to inputdata_dir.
+# Its dnID routes the reference runoff as MOSART routes ice runoff.  Required.
+mosart_parameter_file =
+
+# The raw 3-arcminute glacier dataset that ELM's PCT_GLACIER comes from,
+# absolute or relative to inputdata_dir
+glacier_file = lnd/clm2/rawdata/mksrf_glacier_3x3min_simyr2000.c120926.nc
+
+# The creation date to stamp the staged map with, as YYYYMMDD.  Empty means
+# the date of the first setup.
+creation_date =
+
+# The largest concentration factor any ocean cell may receive: the
+# glaciated land area whose runoff enters the cell, per unit of its own area
+max_concentration = 20.
+
+# The number of diffusion steps that soften the edges of footprints.  Each
+# step reaches about one more cell, at any resolution.  0, the fill alone,
+# passed a coupled test, and 4 steps nearly double the size of the map.
+smoothing_steps = 0
+
+# The ocean distance (km) within which every glaciated catchment spreads
+# evenly by area, however small, matching the 50 km cutoff of today's maps.
+# Larger catchments go on to fill the nearest capacity beyond it.
+min_footprint_radius_km = 50.
+
+# The latitude south of which MPAS-Ocean removes ice runoff when data icebergs
+# are on.  No footprint crosses it.
+iceberg_removal_latitude = -57.
+
+# The latitude south of which every land cell is its own outlet, as in MOSART,
+# so the reference runoff is not routed.  Used only by Polaris's own routing,
+# without a MOSART file.
+unrouted_latitude = -60.
+
+
+# Options for plots of the snow-capping runoff concentration factor
+[snow_capping_runoff_concentration_viz]
+
+# colormap options
+colormap_name = cmo.amp
+
+# the type of norm used in the colormap
+norm_type = log
+
+# A dictionary with keywords for the norm
+norm_args = {'vmin': 0.1, 'vmax': 1000.}
+```
 
 (e3sm-init-component-inputs-config)=
 

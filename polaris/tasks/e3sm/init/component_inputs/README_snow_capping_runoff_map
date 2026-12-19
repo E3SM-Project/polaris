@@ -1,0 +1,11 @@
+This directory holds the snow-capping (ice) runoff map for one unified mesh,
+staged by Polaris' `e3sm/init` `component_inputs/snow_capping_runoff_map`
+task.
+
+The map carries snow-capping runoff from the land and river grid to the
+ocean.  E3SM reads it as `ROF2OCN_ICE_RMAPNAME`.  River runoff keeps its own
+map, `ROF2OCN_LIQ_RMAPNAME`, which Polaris does not make.
+
+The layout under `inputdata/` mirrors where the file belongs in E3SM's
+inputdata tree.  Copy it across only after checking the concentration plots
+and the hot spots in the map step's log.
