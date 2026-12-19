@@ -7,6 +7,7 @@ from polaris.tasks.ocean.customizable_viz import add_customizable_viz_tasks
 from polaris.tasks.ocean.external_gravity_wave import (
     add_external_gravity_wave_tasks as add_external_gravity_wave_tasks,
 )
+from polaris.tasks.ocean.drying_slope import add_drying_slope_tasks
 from polaris.tasks.ocean.feature_masks import add_feature_mask_tasks
 from polaris.tasks.ocean.geostrophic import add_geostrophic_tasks
 from polaris.tasks.ocean.horiz_press_grad import add_horiz_press_grad_tasks
@@ -43,6 +44,7 @@ def add_ocean_tasks(component):
     add_baroclinic_channel_tasks(component=component)
     add_barotropic_channel_tasks(component=component)
     add_barotropic_gyre_tasks(component=component)
+    add_drying_slope_tasks(component=component)
     add_horiz_press_grad_tasks(component=component)
     add_ice_shelf_2d_tasks(component=component)
     add_inertial_gravity_wave_tasks(component=component)

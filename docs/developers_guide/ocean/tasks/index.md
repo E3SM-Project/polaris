@@ -11,6 +11,7 @@ barotropic_gyre
 correlated_tracers_2d
 cosine_bell
 customizable_viz
+drying_slope
 external_gravity_wave
 feature_masks
 geostrophic
