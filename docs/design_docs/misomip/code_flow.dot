@@ -29,9 +29,10 @@ digraph fanssie {
     labeljust=l; fontsize=12; color="#c3c2b7"; style="rounded";
     e8047 [label=<<b>E3SM#8047</b>  new land-ice melt equations<br/><font color="#52514e">Carolyn · merged into master Dec 4</font>>, fillcolor="#e3fcef"];
     e8661 [label=<<b>E3SM#8661</b>  two-way land-ice coupling, MOAB<br/><font color="#52514e">Rob Jacob · merged into master Nov 3</font>>, fillcolor="#e3fcef"];
-    e8887 [label=<<b>E3SM#8887</b>  ocean–MALI melt coupling (MCT)<br/><font color="#52514e">Xylar · merged into master Dec 8;<br/>its MOAB port: E3SM#9355, draft</font>>, fillcolor="#e3fcef"];
+    e8887 [label=<<b>E3SM#8887</b>  ocean–MALI melt coupling (MCT)<br/><font color="#52514e">Xylar · merged into master Dec 8;<br/>its MOAB port: E3SM#9355, approved</font>>, fillcolor="#e3fcef"];
     e9125 [label=<<b>E3SM#9125, #9208</b>  PCD 0.4.0 (ice-shelf seawater density);<br/>MPAS-Ocean's constants from E3SM's shared constants<br/><font color="#52514e">merged into master Nov 16, Dec 3</font>>, fillcolor="#e3fcef"];
-    e9191 [label=<<b>E3SM#9191</b>  <i>jm</i> at each layer's actual depth (option)<br/><font color="#52514e">Xylar · merged into master Dec 16</font>>, fillcolor="#e3fcef"];
+    e9191 [label=<<b>E3SM#9191</b>  <i>jm</i> at each layer's actual depth<br/><font color="#52514e">Xylar · merged into master Dec 16</font>>, fillcolor="#e3fcef"];
+    e9223 [label=<<b>E3SM#9275, #9223</b>  MALI's FE-grid pruning, calving and<br/>restart fixes; MALI's constants from E3SM's shared constants<br/><font color="#52514e">merged into master Dec 10, Dec 18 · not in FAnSSIE yet</font>>, fillcolor="#e3fcef"];
     e9399 [label=<<b>E3SM#9399</b>  FAnSSIE's fixes for edge cases<br/>under ice shelves and in thin columns<br/><font color="#52514e">draft · B-case comparison running</font>>, fillcolor="#e8e8e4"];
   }
 
@@ -74,7 +75,7 @@ digraph fanssie {
     d208 [label=<<b>#208</b>  E3SM master merged in (PCD 0.4.0, E3SM#9208)<br/><font color="#52514e">merged into FAnSSIE Dec 9 · pinned by polaris #980</font>>, fillcolor="#e3fcef"];
     d209 [label=<<b>#209, #210</b>  diagnostics fixes; time-series stats<br/>at a job's start; vertical-mixing fill<br/><font color="#52514e">merged into FAnSSIE Dec 10</font>>, fillcolor="#e3fcef"];
     d196 [label=<<b>#196</b>  MPAS-Ocean with inactive top layers<br/><font color="#52514e">draft</font>>, fillcolor="#e8e8e4"];
-    d211 [label=<<b>#211</b>  thin-film vertical viscosity (option, default off);<br/>replaces the capped inflow into thin films<br/><font color="#52514e">open · waits for Carolyn's review</font>>, fillcolor="#deebff"];
+    d211 [label=<<b>#211</b>  thin-film vertical viscosity, on with wetting and drying;<br/>replaces the capped inflow into thin films<br/><font color="#52514e">open · waits for Carolyn's review</font>>, fillcolor="#deebff"];
     fanssie [label=<<b>fanssie-ocn-glc-coupling</b><br/>shared FAnSSIE branch (since Oct 16)<br/><font color="#52514e">only gains commits · ledger in FANSSIE.md</font>>,
              fillcolor="#fff0b3", penwidth=2, color="#c98500", fontsize=12];
   }
@@ -129,6 +130,7 @@ digraph fanssie {
   d196 -> fanssie [style=dashed];
   d211 -> fanssie [style=dashed];
   e9125 -> d208 [label="merged in"];
+  e9223 -> fanssie [style=dashed];
   e9191 -> e9399 [label="its base"];
   fanssie -> e9399 [label="cherry-picked", style=dashed, constraint=false];
   m211 -> malidev;
@@ -154,6 +156,6 @@ e3sm_submodules/FAnSSIE", penwidth=1.5];
   legend [shape=plaintext, style="", label=<
     <table border="0" cellborder="1" cellspacing="4" cellpadding="4" color="#c3c2b7">
       <tr><td bgcolor="#e3fcef">merged</td><td bgcolor="#deebff">open</td><td bgcolor="#e8e8e4">draft</td><td bgcolor="#ffffff">no PR yet</td></tr>
-      <tr><td colspan="4" border="0"><font point-size="10" color="#52514e">dashed: not merged yet · as of 2026-12-17</font></td></tr>
+      <tr><td colspan="4" border="0"><font point-size="10" color="#52514e">dashed: not merged yet · as of 2026-12-18</font></td></tr>
     </table>>];
 }
