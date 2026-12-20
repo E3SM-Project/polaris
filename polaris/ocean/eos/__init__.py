@@ -5,6 +5,10 @@ from polaris.attrs import set_attrs
 from polaris.config import PolarisConfigParser
 
 from .constant import compute_constant_ct_freezing, compute_constant_density
+from .jm import compute_jm_density as compute_jm_density
+from .jm import (
+    compute_jm_pressure_from_depth as compute_jm_pressure_from_depth,
+)
 from .linear import compute_linear_ct_freezing, compute_linear_density
 from .teos10 import TRACER_ATTRS as TRACER_ATTRS
 from .teos10 import TRACER_CONVENTIONS as TRACER_CONVENTIONS

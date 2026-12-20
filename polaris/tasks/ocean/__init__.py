@@ -880,6 +880,23 @@ class Ocean(Component):
         )
         return ds
 
+    @staticmethod
+    def get_land_ice_vars():
+        """
+        Get the land-ice variables that MPAS-Ocean writes in tasks with
+        ice-shelf cavities
+
+        Returns
+        -------
+        land_ice_vars : list of str
+            The MPAS-Ocean names of the land-ice variables
+        """
+        package = 'polaris.ocean.model'
+        filename = 'variables.yaml'
+        text = imp_res.files(package).joinpath(filename).read_text()
+        nested_dict = YAML(typ='rt').load(text)
+        return list(nested_dict['mpas-ocean']['land_ice_variables'])
+
     def _add_cf_metadata(self, ds):
         """
         Fill in ``units`` and ``long_name`` for the mesh, vertical-coordinate,
