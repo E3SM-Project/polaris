@@ -14,6 +14,7 @@
    Ocean.map_from_native_model_vars
    Ocean.map_var_list_from_native_model
    Ocean.open_model_dataset
+   Ocean.get_land_ice_vars
 
    add_tasks.add_ocean_tasks
 ```
@@ -425,6 +426,58 @@
 
    viz.Viz
    viz.Viz.run
+```
+
+### isomip_plus
+
+```{eval-rst}
+.. currentmodule:: polaris.tasks.ocean.isomip_plus
+
+.. autosummary::
+   :toctree: generated/
+
+   add_isomip_plus_tasks
+
+   IsomipPlusTest
+
+   cell_count.estimate_cell_count
+
+   forward.Forward
+   forward.Forward.compute_cell_count
+   forward.Forward.dynamic_model_config
+
+   init.Init
+   init.Init.setup
+   init.Init.run
+
+   mesh.CullMesh
+   mesh.CullMesh.run
+   mesh.PlanarMesh
+   mesh.PlanarMesh.run
+   mesh.xy.add_isomip_plus_xy
+
+   physics.get_physics_replacements
+   physics.add_com_physics_yaml
+
+   projection.get_projection_string
+   projection.get_projections
+
+   ssh_forward.SshForward
+   ssh_forward.SshForward.compute_cell_count
+   ssh_forward.SshForward.dynamic_model_config
+
+   topo.TopoMap
+   topo.TopoMap.run
+   topo.TopoRemap
+   topo.TopoRemap.run
+   topo.TopoScale
+   topo.TopoScale.run
+   topo.calving.calve_thin_ice
+
+   viz.Viz
+   viz.Viz.run
+
+   xtime.get_record_times
 ```
 
 ### frazil
@@ -1221,7 +1274,6 @@
    :toctree: generated/
 
    IceShelfTask
-   IceShelfTask.configure
    IceShelfTask.setup_ssh_adjustment_steps
 
    SshAdjustment
@@ -1230,6 +1282,11 @@
    SshForward
    SshForward.compute_cell_count
    SshForward.dynamic_model_config
+
+   compute_freezing_temperature
+   compute_land_ice_draft_from_pressure
+   compute_land_ice_pressure_from_draft
+   compute_land_ice_pressure_from_thickness
 ```
 
 ### Ocean Model
@@ -1290,6 +1347,8 @@
    :toctree: generated/
 
    compute_density
+   compute_jm_density
+   compute_jm_pressure_from_depth
    compute_specvol
    convert_tracer_pair
    convert_tracers
