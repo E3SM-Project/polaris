@@ -158,6 +158,9 @@
 
    default.Default
 
+   btr_halo.BtrHalo
+   btr_halo.BtrHalo.configure
+
    decomp.Decomp
 
    restart.Restart
