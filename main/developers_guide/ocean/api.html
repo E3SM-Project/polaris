@@ -488,6 +488,12 @@
 <tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.tasks.ocean.baroclinic_channel.default.Default.html#polaris.tasks.ocean.baroclinic_channel.default.Default" title="polaris.tasks.ocean.baroclinic_channel.default.Default"><code class="xref py py-obj docutils literal notranslate"><span class="pre">default.Default</span></code></a>(component, resolution, ...)</p></td>
 <td><p>The default baroclinic channel test case simply creates the mesh and initial condition, then performs a short forward run on 4 cores.</p></td>
 </tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.tasks.ocean.baroclinic_channel.btr_halo.BtrHalo.html#polaris.tasks.ocean.baroclinic_channel.btr_halo.BtrHalo" title="polaris.tasks.ocean.baroclinic_channel.btr_halo.BtrHalo"><code class="xref py py-obj docutils literal notranslate"><span class="pre">btr_halo.BtrHalo</span></code></a>(component, resolution, ...)</p></td>
+<td><p>A baroclinic channel barotropic halo task, which makes sure Omega's split-explicit time stepper produces identical results when the barotropic decomposition has the same halo width as the 3D decomposition and when its halo is wider.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/polaris.tasks.ocean.baroclinic_channel.btr_halo.BtrHalo.configure.html#polaris.tasks.ocean.baroclinic_channel.btr_halo.BtrHalo.configure" title="polaris.tasks.ocean.baroclinic_channel.btr_halo.BtrHalo.configure"><code class="xref py py-obj docutils literal notranslate"><span class="pre">btr_halo.BtrHalo.configure</span></code></a>()</p></td>
+<td><p>Leave the task out for MPAS-Ocean, which has no barotropic decomposition, and run each step on 2 GPUs when Omega runs on GPUs</p></td>
+</tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/polaris.tasks.ocean.baroclinic_channel.decomp.Decomp.html#polaris.tasks.ocean.baroclinic_channel.decomp.Decomp" title="polaris.tasks.ocean.baroclinic_channel.decomp.Decomp"><code class="xref py py-obj docutils literal notranslate"><span class="pre">decomp.Decomp</span></code></a>(component, resolution, indir, init)</p></td>
 <td><p>A baroclinic channel decomposition task, which makes sure the model produces identical results on 4 and 8 cores, or on 1 and 2 GPUs when Omega runs on GPUs.</p></td>
 </tr>

@@ -61,7 +61,7 @@
 <li class="toctree-l3"><a class="reference internal" href="analysis.html">analysis</a></li>
 <li class="toctree-l3 current"><a class="current reference internal" href="#">baroclinic channel</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="#description">description</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#suppported-models">suppported models</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#supported-models">supported models</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#mesh">mesh</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#vertical-grid">vertical grid</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#initial-conditions">initial conditions</a></li>
@@ -70,6 +70,7 @@
 <li class="toctree-l4"><a class="reference internal" href="#config-options">config options</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#default">default</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#decomp">decomp</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#btr-halo">btr_halo</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#threads">threads</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#restart">restart</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#rpe">rpe</a></li>
@@ -186,11 +187,14 @@ can be run side by side, the <code class="docutils literal notranslate"><span cl
 available at 10 km under <code class="docutils literal notranslate"><span class="pre">ocean/planar/baroclinic_channel/split_explicit</span></code>,
 identical to those under <code class="docutils literal notranslate"><span class="pre">ocean/planar/baroclinic_channel/10km</span></code>, and under
 <code class="docutils literal notranslate"><span class="pre">ocean/planar/baroclinic_channel/rk4</span></code> with the RK4 time stepper, whose stages
-and halo exchanges differ from those of the split-explicit stepper.</p>
+and halo exchanges differ from those of the split-explicit stepper.  The
+Omega-only <code class="docutils literal notranslate"><span class="pre">btr_halo</span></code> test is available at 10 km under
+<code class="docutils literal notranslate"><span class="pre">ocean/planar/baroclinic_channel/split_explicit</span></code>.</p>
 </section>
-<section id="suppported-models">
-<h2>suppported models<a class="headerlink" href="#suppported-models" title="Link to this heading"></a></h2>
-<p>These tasks support both Omega and MPAS-Ocean.</p>
+<section id="supported-models">
+<h2>supported models<a class="headerlink" href="#supported-models" title="Link to this heading"></a></h2>
+<p>These tasks support both Omega and MPAS-Ocean, except for the  <code class="docutils literal notranslate"><span class="pre">btr_halo</span></code>
+task that is only supported by Omega.</p>
 </section>
 <section id="mesh">
 <h2>mesh<a class="headerlink" href="#mesh" title="Link to this heading"></a></h2>
@@ -461,18 +465,19 @@ steps.</p>
 step.  When Omega runs on GPUs, the steps run on 1 and 2 GPUs instead.</p>
 </section>
 </section>
-<section id="threads">
-<h2>threads<a class="headerlink" href="#threads" title="Link to this heading"></a></h2>
+<section id="btr-halo">
+<span id="btr_halo"></span><h2>btr_halo<a class="headerlink" href="#btr-halo" title="Link to this heading"></a></h2>
 <section id="id16">
 <h3>description<a class="headerlink" href="#id16" title="Link to this heading"></a></h3>
-<p><code class="docutils literal notranslate"><span class="pre">ocean/planar/baroclinic_channel/10km/threads</span></code> runs a short (3 time step)
-integration of the model forward in time on 1 thread per processor (<code class="docutils literal notranslate"><span class="pre">1thread</span></code>
-step) and then on 2 threads (<code class="docutils literal notranslate"><span class="pre">2thread</span></code> step) to make sure the resulting
-prognostic variables are bit-for-bit identical between the two runs.
-<code class="docutils literal notranslate"><span class="pre">ocean/planar/baroclinic_channel/split_explicit/10km/threads</span></code> is the same test,
-and <code class="docutils literal notranslate"><span class="pre">ocean/planar/baroclinic_channel/rk4/10km/threads</span></code> repeats it with the RK4
-time stepper.  The task is skipped when Omega runs on GPUs, where OpenMP
-threads are not used.</p>
+<p><code class="docutils literal notranslate"><span class="pre">ocean/planar/baroclinic_channel/split_explicit/10km/btr_halo</span></code> runs a short
+(3 time step) integration of Omega forward in time with the barotropic
+decomposition’s halo width (<code class="docutils literal notranslate"><span class="pre">BarotropicHaloWidth</span></code>) set to the 3D
+decomposition’s <code class="docutils literal notranslate"><span class="pre">HaloWidth</span></code> (<code class="docutils literal notranslate"><span class="pre">btr_halo1x</span></code> step), and then to 3 times
+<code class="docutils literal notranslate"><span class="pre">HaloWidth</span></code> (<code class="docutils literal notranslate"><span class="pre">btr_halo3x</span></code> step), so that several barotropic subcycles run
+between halo exchanges.  The 3D decomposition is the same in both runs.  The
+test makes sure the resulting prognostic variables are bit-for-bit identical
+between the two runs.  It is skipped for MPAS-Ocean, which has no separate
+barotropic decomposition.</p>
 </section>
 <section id="id17">
 <h3>mesh<a class="headerlink" href="#id17" title="Link to this heading"></a></h3>
@@ -502,23 +507,21 @@ steps.</p>
 </section>
 <section id="id23">
 <h3>cores<a class="headerlink" href="#id23" title="Link to this heading"></a></h3>
-<p>The model steps are run on 4 cores. The <code class="docutils literal notranslate"><span class="pre">1thread</span></code> step is run on 1 thread
-per processor and the <code class="docutils literal notranslate"><span class="pre">2thread</span></code> step is run on 2 threads per processor.</p>
+<p>Both model steps are run on 4 cores, or on 2 GPUs when Omega runs on GPUs.</p>
 </section>
 </section>
-<section id="restart">
-<h2>restart<a class="headerlink" href="#restart" title="Link to this heading"></a></h2>
+<section id="threads">
+<h2>threads<a class="headerlink" href="#threads" title="Link to this heading"></a></h2>
 <section id="id24">
 <h3>description<a class="headerlink" href="#id24" title="Link to this heading"></a></h3>
-<p><code class="docutils literal notranslate"><span class="pre">ocean/planar/baroclinic_channel/10km/restart</span></code> runs a short (2 time step)
-integration of the model forward in time (<code class="docutils literal notranslate"><span class="pre">full_run</span></code> step), saving a restart
-file after every time step.  Then, a second run (<code class="docutils literal notranslate"><span class="pre">restart_run</span></code> step) is
-performed from the restart file one time step into the simulation and
-prognostic variables are compared between the “full” and “restart” runs at
-the end of the second time step to make sure they are bit-for-bit identical.
-<code class="docutils literal notranslate"><span class="pre">ocean/planar/baroclinic_channel/split_explicit/10km/restart</span></code> is the same test,
-and <code class="docutils literal notranslate"><span class="pre">ocean/planar/baroclinic_channel/rk4/10km/restart</span></code> repeats it with the RK4
-time stepper.</p>
+<p><code class="docutils literal notranslate"><span class="pre">ocean/planar/baroclinic_channel/10km/threads</span></code> runs a short (3 time step)
+integration of the model forward in time on 1 thread per processor (<code class="docutils literal notranslate"><span class="pre">1thread</span></code>
+step) and then on 2 threads (<code class="docutils literal notranslate"><span class="pre">2thread</span></code> step) to make sure the resulting
+prognostic variables are bit-for-bit identical between the two runs.
+<code class="docutils literal notranslate"><span class="pre">ocean/planar/baroclinic_channel/split_explicit/10km/threads</span></code> is the same test,
+and <code class="docutils literal notranslate"><span class="pre">ocean/planar/baroclinic_channel/rk4/10km/threads</span></code> repeats it with the RK4
+time stepper.  The task is skipped when Omega runs on GPUs, where OpenMP
+threads are not used.</p>
 </section>
 <section id="id25">
 <h3>mesh<a class="headerlink" href="#id25" title="Link to this heading"></a></h3>
@@ -539,8 +542,8 @@ resolution is supported.</p>
 </section>
 <section id="id29">
 <h3>time step and run duration<a class="headerlink" href="#id29" title="Link to this heading"></a></h3>
-<p>See <a class="reference internal" href="#ocean-baroclinic-channel"><span class="std std-ref">baroclinic channel</span></a> for time step. The full run is two time
-steps and the restart run is one time step long.</p>
+<p>See <a class="reference internal" href="#ocean-baroclinic-channel"><span class="std std-ref">baroclinic channel</span></a> for time step. The run duration is 3 time
+steps.</p>
 </section>
 <section id="id30">
 <h3>config options<a class="headerlink" href="#id30" title="Link to this heading"></a></h3>
@@ -548,6 +551,52 @@ steps and the restart run is one time step long.</p>
 </section>
 <section id="id31">
 <h3>cores<a class="headerlink" href="#id31" title="Link to this heading"></a></h3>
+<p>The model steps are run on 4 cores. The <code class="docutils literal notranslate"><span class="pre">1thread</span></code> step is run on 1 thread
+per processor and the <code class="docutils literal notranslate"><span class="pre">2thread</span></code> step is run on 2 threads per processor.</p>
+</section>
+</section>
+<section id="restart">
+<h2>restart<a class="headerlink" href="#restart" title="Link to this heading"></a></h2>
+<section id="id32">
+<h3>description<a class="headerlink" href="#id32" title="Link to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">ocean/planar/baroclinic_channel/10km/restart</span></code> runs a short (2 time step)
+integration of the model forward in time (<code class="docutils literal notranslate"><span class="pre">full_run</span></code> step), saving a restart
+file after every time step.  Then, a second run (<code class="docutils literal notranslate"><span class="pre">restart_run</span></code> step) is
+performed from the restart file one time step into the simulation and
+prognostic variables are compared between the “full” and “restart” runs at
+the end of the second time step to make sure they are bit-for-bit identical.
+<code class="docutils literal notranslate"><span class="pre">ocean/planar/baroclinic_channel/split_explicit/10km/restart</span></code> is the same test,
+and <code class="docutils literal notranslate"><span class="pre">ocean/planar/baroclinic_channel/rk4/10km/restart</span></code> repeats it with the RK4
+time stepper.</p>
+</section>
+<section id="id33">
+<h3>mesh<a class="headerlink" href="#id33" title="Link to this heading"></a></h3>
+<p>See <a class="reference internal" href="#ocean-baroclinic-channel"><span class="std std-ref">baroclinic channel</span></a>. Currently, only 10-km horizontal
+resolution is supported.</p>
+</section>
+<section id="id34">
+<h3>vertical grid<a class="headerlink" href="#id34" title="Link to this heading"></a></h3>
+<p>See <a class="reference internal" href="#ocean-baroclinic-channel"><span class="std std-ref">baroclinic channel</span></a>.</p>
+</section>
+<section id="id35">
+<h3>initial conditions<a class="headerlink" href="#id35" title="Link to this heading"></a></h3>
+<p>See <a class="reference internal" href="#ocean-baroclinic-channel"><span class="std std-ref">baroclinic channel</span></a>.</p>
+</section>
+<section id="id36">
+<h3>forcing<a class="headerlink" href="#id36" title="Link to this heading"></a></h3>
+<p>See <a class="reference internal" href="#ocean-baroclinic-channel"><span class="std std-ref">baroclinic channel</span></a>.</p>
+</section>
+<section id="id37">
+<h3>time step and run duration<a class="headerlink" href="#id37" title="Link to this heading"></a></h3>
+<p>See <a class="reference internal" href="#ocean-baroclinic-channel"><span class="std std-ref">baroclinic channel</span></a> for time step. The full run is two time
+steps and the restart run is one time step long.</p>
+</section>
+<section id="id38">
+<h3>config options<a class="headerlink" href="#id38" title="Link to this heading"></a></h3>
+<p>See <a class="reference internal" href="#ocean-baroclinic-channel"><span class="std std-ref">baroclinic channel</span></a>.</p>
+</section>
+<section id="id39">
+<h3>cores<a class="headerlink" href="#id39" title="Link to this heading"></a></h3>
 <p>The number of processors is hard-coded to be 4 for this case.</p>
 </section>
 </section>
@@ -562,28 +611,28 @@ horizontal resolutions (1, 4 and 10 km).  Results of these tests have been used
 to show that MPAS-Ocean has lower spurious dissipation of reference potential
 energy (RPE) than POP, MOM and MITgcm models
 (<a class="reference external" href="https://doi.org/10.1016/j.ocemod.2014.12.004">Petersen et al. 2015</a>).</p>
-<section id="id32">
-<h3>mesh<a class="headerlink" href="#id32" title="Link to this heading"></a></h3>
+<section id="id40">
+<h3>mesh<a class="headerlink" href="#id40" title="Link to this heading"></a></h3>
 <p>See <a class="reference internal" href="#ocean-baroclinic-channel"><span class="std std-ref">baroclinic channel</span></a>.</p>
 </section>
-<section id="id33">
-<h3>vertical grid<a class="headerlink" href="#id33" title="Link to this heading"></a></h3>
+<section id="id41">
+<h3>vertical grid<a class="headerlink" href="#id41" title="Link to this heading"></a></h3>
 <p>See <a class="reference internal" href="#ocean-baroclinic-channel"><span class="std std-ref">baroclinic channel</span></a>.</p>
 </section>
-<section id="id34">
-<h3>initial conditions<a class="headerlink" href="#id34" title="Link to this heading"></a></h3>
+<section id="id42">
+<h3>initial conditions<a class="headerlink" href="#id42" title="Link to this heading"></a></h3>
 <p>See <a class="reference internal" href="#ocean-baroclinic-channel"><span class="std std-ref">baroclinic channel</span></a>.</p>
 </section>
-<section id="id35">
-<h3>forcing<a class="headerlink" href="#id35" title="Link to this heading"></a></h3>
+<section id="id43">
+<h3>forcing<a class="headerlink" href="#id43" title="Link to this heading"></a></h3>
 <p>See <a class="reference internal" href="#ocean-baroclinic-channel"><span class="std std-ref">baroclinic channel</span></a>.</p>
 </section>
-<section id="id36">
-<h3>time step and run duration<a class="headerlink" href="#id36" title="Link to this heading"></a></h3>
+<section id="id44">
+<h3>time step and run duration<a class="headerlink" href="#id44" title="Link to this heading"></a></h3>
 <p>See <a class="reference internal" href="#ocean-baroclinic-channel"><span class="std std-ref">baroclinic channel</span></a> for time step. Each run lasts 20 days.</p>
 </section>
-<section id="id37">
-<h3>config options<a class="headerlink" href="#id37" title="Link to this heading"></a></h3>
+<section id="id45">
+<h3>config options<a class="headerlink" href="#id45" title="Link to this heading"></a></h3>
 <p>See <a class="reference internal" href="#ocean-baroclinic-channel"><span class="std std-ref">baroclinic channel</span></a>. The config option that is specific to
 this case is:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="c1"># Viscosity values to test for rpe test case</span>
@@ -591,8 +640,8 @@ this case is:</p>
 </pre></div>
 </div>
 </section>
-<section id="id38">
-<h3>cores<a class="headerlink" href="#id38" title="Link to this heading"></a></h3>
+<section id="id46">
+<h3>cores<a class="headerlink" href="#id46" title="Link to this heading"></a></h3>
 <p>The number of cores is dynamically computed based on the number of cells. See
 <a class="reference internal" href="../../../developers_guide/ocean/framework.html#dev-ocean-model"><span class="std std-ref">Model</span></a>.</p>
 </section>

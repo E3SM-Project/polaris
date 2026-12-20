@@ -169,7 +169,8 @@ we describe the 5 test cases and their shared framework.</p>
 step, so that a suite can run the two time steppers side by side.  The
 <code class="docutils literal notranslate"><span class="pre">split_explicit</span></code> tasks are identical to those at <code class="docutils literal notranslate"><span class="pre">10km</span></code>; the <code class="docutils literal notranslate"><span class="pre">rk4</span></code> tasks also
 read the overrides in <code class="docutils literal notranslate"><span class="pre">baroclinic_channel_rk4.cfg</span></code>, which switch the time
-integrator to RK4.</p>
+integrator to RK4.  The <code class="docutils literal notranslate"><span class="pre">btr_halo</span></code> test is added only under
+<code class="docutils literal notranslate"><span class="pre">split_explicit</span></code>.</p>
 <p>Additionally, the tests share a <code class="docutils literal notranslate"><span class="pre">forward.yaml</span></code> file with a few common model
 config options related to run duration and default horizontal  and vertical
 momentum and tracer diffusion, as well as defining <code class="docutils literal notranslate"><span class="pre">mesh</span></code>, <code class="docutils literal notranslate"><span class="pre">input</span></code>, <code class="docutils literal notranslate"><span class="pre">restart</span></code>,
@@ -234,6 +235,15 @@ a <code class="docutils literal notranslate"><span class="pre">long_forward</spa
 <p>The <a class="reference internal" href="../generated/polaris.tasks.ocean.baroclinic_channel.decomp.Decomp.html#polaris.tasks.ocean.baroclinic_channel.decomp.Decomp" title="polaris.tasks.ocean.baroclinic_channel.decomp.Decomp"><code class="xref py py-class docutils literal notranslate"><span class="pre">polaris.tasks.ocean.baroclinic_channel.decomp.Decomp</span></code></a>
 performs a 15-minute run once on 4 cores and once on 8 cores. The
 <code class="docutils literal notranslate"><span class="pre">validate</span></code> step ensures that the two runs produce identical results.</p>
+</section>
+<section id="dev-ocean-baroclinic-channel-btr-halo-test">
+<span id="btr-halo"></span><span id="btr_halo"></span><h2>btr_halo<a class="headerlink" href="#dev-ocean-baroclinic-channel-btr-halo-test" title="Link to this heading"></a></h2>
+<p>The <a class="reference internal" href="../generated/polaris.tasks.ocean.baroclinic_channel.btr_halo.BtrHalo.html#polaris.tasks.ocean.baroclinic_channel.btr_halo.BtrHalo" title="polaris.tasks.ocean.baroclinic_channel.btr_halo.BtrHalo"><code class="xref py py-class docutils literal notranslate"><span class="pre">polaris.tasks.ocean.baroclinic_channel.btr_halo.BtrHalo</span></code></a>
+performs a 3-time-step Omega run on 4 cores (2 GPUs when Omega runs on GPUs)
+once with <code class="docutils literal notranslate"><span class="pre">BarotropicHaloWidth</span></code> equal to the 3D decomposition’s <code class="docutils literal notranslate"><span class="pre">HaloWidth</span></code>
+and once with 3 times <code class="docutils literal notranslate"><span class="pre">HaloWidth</span></code>, set through the <code class="docutils literal notranslate"><span class="pre">btr_halo_factor</span></code> argument
+to <code class="docutils literal notranslate"><span class="pre">Forward</span></code>. The <code class="docutils literal notranslate"><span class="pre">validate</span></code> step ensures that the two runs produce identical
+results.  The task is skipped for MPAS-Ocean.</p>
 </section>
 <section id="dev-ocean-baroclinic-channel-restart-test">
 <span id="restart"></span><h2>restart<a class="headerlink" href="#dev-ocean-baroclinic-channel-restart-test" title="Link to this heading"></a></h2>

@@ -480,6 +480,7 @@ window.runMermaid = runMermaid;</script>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">polaris.mesh.planar</span><span class="w"> </span><span class="kn">import</span> <span class="n">compute_planar_hex_nx_ny</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">polaris.ocean.model</span><span class="w"> </span><span class="kn">import</span> <span class="n">OceanModelStep</span><span class="p">,</span> <span class="n">get_time_interval_string</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">polaris.yaml</span><span class="w"> </span><span class="kn">import</span> <span class="n">PolarisYaml</span>
 
 
 <div class="viewcode-block" id="Forward">
@@ -502,6 +503,11 @@ window.runMermaid = runMermaid;</script>
 
 <span class="sd">    run_time_steps : int or None</span>
 <span class="sd">        Number of time steps to run for</span>
+
+<span class="sd">    btr_halo_factor : int or None</span>
+<span class="sd">        The width of the halo for Omega's barotropic decomposition as a</span>
+<span class="sd">        multiple of the 3D decomposition's ``HaloWidth``, or ``None`` to use</span>
+<span class="sd">        Omega's default</span>
 <span class="sd">    """</span>
 
 <div class="viewcode-block" id="Forward.__init__">
@@ -522,6 +528,7 @@ window.runMermaid = runMermaid;</script>
         <span class="n">start_time_steps</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
         <span class="n">restart_time_steps</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
         <span class="n">graph_target</span><span class="o">=</span><span class="s1">'culled_graph.info'</span><span class="p">,</span>
+        <span class="n">btr_halo_factor</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
     <span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Create a new task</span>
@@ -572,6 +579,11 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        graph_target : str, optional</span>
 <span class="sd">            The graph file name (relative to the base work directory).</span>
 <span class="sd">            If none, it will be created.</span>
+
+<span class="sd">        btr_halo_factor : int, optional</span>
+<span class="sd">            The width of the halo for Omega's barotropic decomposition</span>
+<span class="sd">            (``BarotropicHaloWidth``) as a multiple of the 3D</span>
+<span class="sd">            decomposition's ``HaloWidth``.  By default, Omega chooses it.</span>
 <span class="sd">        """</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">nu</span> <span class="o">=</span> <span class="n">nu</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">nu</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -586,6 +598,7 @@ window.runMermaid = runMermaid;</script>
         <span class="k">else</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">do_restart</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">restart_time_steps</span> <span class="o">=</span> <span class="n">restart_time_steps</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">btr_halo_factor</span> <span class="o">=</span> <span class="n">btr_halo_factor</span>
 
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
             <span class="n">component</span><span class="o">=</span><span class="n">component</span><span class="p">,</span>
@@ -815,8 +828,27 @@ window.runMermaid = runMermaid;</script>
             <span class="s1">'polaris.tasks.ocean.baroclinic_channel'</span><span class="p">,</span>
             <span class="s1">'forward.yaml'</span><span class="p">,</span>
             <span class="n">template_replacements</span><span class="o">=</span><span class="n">replacements</span><span class="p">,</span>
-        <span class="p">)</span></div>
-</div>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">btr_halo_factor</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">model</span> <span class="o">==</span> <span class="s1">'omega'</span><span class="p">:</span>
+            <span class="n">btr_halo_width</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">btr_halo_factor</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_halo_width</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">add_model_config_options</span><span class="p">(</span>
+                <span class="n">options</span><span class="o">=</span><span class="p">{</span><span class="s1">'BarotropicHaloWidth'</span><span class="p">:</span> <span class="n">btr_halo_width</span><span class="p">},</span>
+                <span class="n">config_model</span><span class="o">=</span><span class="s1">'Omega'</span><span class="p">,</span>
+            <span class="p">)</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_halo_width</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get Omega's 3D ``HaloWidth``, from the step's own yaml file at</span>
+<span class="sd">        runtime (so any overrides are included) or from Omega's defaults at</span>
+<span class="sd">        setup</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_yaml</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">configs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_yaml</span><span class="o">.</span><span class="n">configs</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">defaults</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'model_config'</span><span class="p">,</span> <span class="s1">'defaults'</span><span class="p">)</span>
+            <span class="n">configs</span> <span class="o">=</span> <span class="n">PolarisYaml</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">defaults</span><span class="p">)</span><span class="o">.</span><span class="n">configs</span>
+        <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">configs</span><span class="p">[</span><span class="s1">'Decomp'</span><span class="p">][</span><span class="s1">'HaloWidth'</span><span class="p">])</span></div>
 
 </pre></div>
 
