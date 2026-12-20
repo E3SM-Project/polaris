@@ -1689,7 +1689,7 @@ Rejected:
 
 ### D31: The ocean ramps MALI's load over a coupling interval
 
-Date last modified: 2026/12/04
+Date last modified: 2026/12/20
 
 Contributors: Xylar Asay-Davis, Carolyn Begeman, Claude
 
@@ -1700,10 +1700,6 @@ late. The land-ice fractions follow MALI at once, as before, so the fluxes
 exchanged with MALI are computed exactly as without the ramp. The land-ice
 mask stays fixed ([D36](#decisions)).
 The ramp's starting pressure is always kept in the ocean's restart files.
-This is a first try. Next to try is a ramp over a time scale shorter than
-the coupling interval, which puts more of the adjustment early and
-shortens the lag, to find the shortest time scale that sets off no
-transients.
 
 ```{admonition} Rationale
 Abrupt changes in MALI's geometry set off transients in the ocean. After
@@ -1715,6 +1711,13 @@ With the fractions on MALI's geometry, the ocean's floating area still
 covers MALI's, so melt sent to MALI and MALI's conductive heat stay exact.
 For one interval, a cell can carry load without ice or ice without its
 full load.
+
+A shorter ramp would shorten the ocean's lag behind MALI, but brings back
+the transients. After a 1.15 Gt calving event in IceOcean1r at 2 km, the
+range of open-ocean SSH, 0.085 m before the event, peaked at 0.87 m with
+no ramp, 0.73 m with a 1-hour ramp, 0.35 m with 3 hours, 0.18 m with 6
+hours and 0.105 m with one day. Peak speeds and melt hardly changed, and
+every run was stable.
 ```
 
 Rejected:
@@ -1724,7 +1727,11 @@ Rejected:
   conductive heat where the overlap is small;
 - interpolating MALI's data-mode records in time inside MALI, for now,
   since the ramp serves coupled and data-mode runs alike;
-- no ramp, given the transients.
+- no ramp, or one shorter than the coupling interval, given the
+  transients;
+- an exponential ramp, which would apply more of the change early. It was
+  not tested, but is expected to bring back transients as a shorter linear
+  ramp does.
 
 ### D32: MALI restores its calving front
 
