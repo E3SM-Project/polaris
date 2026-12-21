@@ -174,3 +174,37 @@ Graph partitions are the exception to declaring outputs: which core counts
 exist follows from a cell count that is not known until the graph file has
 been written, so they cannot be named at setup.  The assembly step lists what
 the partition step produced and raises if it produced nothing.
+
+## The snow-capping runoff map
+
+The map is built in three modules, split the same way as the rest of the
+package:
+
+- `snow_capping_runoff.py` — the algorithm.  Like the leaf modules, it takes
+  and returns arrays and datasets and opens no file, so it is unit tested on
+  small synthetic meshes.  All areas are in steradians and all distances in
+  radians, on the unit sphere.
+- `snow_capping_runoff_map.py` — `SnowCappingRunoffMapStep`, which reads the
+  files, calls the algorithm and writes the map and its diagnostics.
+- `snow_capping_runoff_task.py` — `SnowCappingRunoffMapTask` and its assembly
+  step.
+
+The step reads its inputs under fixed local names, such as
+`culled_ocean_mesh.nc` and `mosart_parameters.nc`, and does not know where
+they come from.  By default, `setup()` links them from the inputdata
+directory that `inputdata_inputs()` resolves from
+`[snow_capping_runoff_map]`.  A task that builds a mesh can instead pass
+`mesh_inputs`, the work-directory paths of its own steps' outputs, so moving
+the map into the end-to-end mesh workflow changes only the task.
+
+The reference runoff is routed along MOSART's `dnID` whenever
+`mosart_parameters.nc` is present.  Without it, the step routes by
+priority-flood over the surface elevation of the base mesh, which needs the
+inputs in `ROUTING_FILENAMES`.  Only a task that builds the mesh has those,
+so the inputdata task always links a MOSART file.
+
+The map is written as NETCDF4 and converted with `ncks -6`, since the runoff
+maps E3SM reads are 64-bit offset files and xarray writes those far more
+slowly.  The assembly step descends from `AssembleStep`, so the map is
+staged and copied into inputdata the same way as the other component
+inputs.

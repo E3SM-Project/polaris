@@ -30,6 +30,9 @@ from polaris.tasks.e3sm.init.component_inputs.base_mesh import (
 from polaris.tasks.e3sm.init.component_inputs.scrip import (
     ScripStep as ScripStep,
 )
+from polaris.tasks.e3sm.init.component_inputs.snow_capping_runoff_task import (
+    SnowCappingRunoffMapTask as SnowCappingRunoffMapTask,
+)
 from polaris.tasks.e3sm.init.component_inputs.steps import (
     get_component_inputs_steps as get_component_inputs_steps,
 )

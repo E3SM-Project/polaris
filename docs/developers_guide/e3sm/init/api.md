@@ -275,6 +275,44 @@
    seaice_graph_partition.SeaiceGraphPartitionStep.run
 ```
 
+#### snow-capping runoff map
+
+```{eval-rst}
+.. currentmodule:: polaris.tasks.e3sm.init.component_inputs
+
+.. autosummary::
+   :toctree: generated/
+
+   SnowCappingRunoffMapTask
+   SnowCappingRunoffMapTask.configure
+
+   snow_capping_runoff_task.SnowCappingRunoffMapAssembleStep
+   snow_capping_runoff_task.SnowCappingRunoffMapAssembleStep.run
+
+   snow_capping_runoff_map.SnowCappingRunoffMapStep
+   snow_capping_runoff_map.SnowCappingRunoffMapStep.setup
+   snow_capping_runoff_map.SnowCappingRunoffMapStep.run
+   snow_capping_runoff_map.inputdata_inputs
+
+   snow_capping_runoff.OceanGraph
+   snow_capping_runoff.Footprint
+   snow_capping_runoff.SnowCappingMap
+   snow_capping_runoff.ocean_graph_from_mpas
+   snow_capping_runoff.build_ocean_graph
+   snow_capping_runoff.glaciated_area
+   snow_capping_runoff.find_entry_cells
+   snow_capping_runoff.build_snow_capping_map
+   snow_capping_runoff.route_to_outlets
+   snow_capping_runoff.outlets_from_network
+   snow_capping_runoff.fill_footprints
+   snow_capping_runoff.smoothing_matrix
+   snow_capping_runoff.smoothing_region
+   snow_capping_runoff.assemble_matrix
+   snow_capping_runoff.conservation_error
+   snow_capping_runoff.map_dataset
+   snow_capping_runoff.lon_lat_to_xyz
+```
+
 #### leaf modules
 
 ```{eval-rst}
@@ -290,6 +328,8 @@
    names.ocean_scrip_path
    names.culled_mesh_path
    names.ocean_moc_masks_path
+   names.land_grid_name
+   names.snow_capping_runoff_map_path
 
    maps.map_base_to_culled
    maps.base_to_culled_maps
