@@ -9,54 +9,18 @@ from polaris.tasks.e3sm.init.component_inputs.steps import (
     get_component_inputs_config,
     get_component_inputs_steps,
 )
+from polaris.tasks.ocean.realistic_global.init.steps import (
+    get_configured_hydrography,
+)
+from polaris.tasks.ocean.realistic_global.models import replace_steps
 
 
 class ComponentInputsTask(Task):
     """
     A task for staging the E3SM component input files for one mesh.
-
-    Per mesh, there is a task for the sea-ice products, and a task for the
-    ocean products and one for both for each ocean model.  They share most of
-    their steps, which is why the tasks live under ``component_inputs/tasks/``
-    -- a task subdirectory could otherwise collide with a step subdirectory of
-    the same name.
-
-    A task for an ocean model is set up with that model, like an E3SM
-    configuration, and keeps its task directory apart from the other model's,
-    so both can be set up in one work directory.
-
-    Attributes
-    ----------
-    mesh_name : str
-        The name of the base mesh.
-
-    target : {'ocean', 'seaice', 'all'}
-        Which products this task stages.
-
-    model : {'mpas-ocean', 'omega'} or None
-        The ocean model whose products this task stages, or ``None`` for the
-        sea-ice products alone.
     """
 
     def __init__(self, component, mesh_name, target, model=None):
-        """
-        Create the task.
-
-        Parameters
-        ----------
-        component : polaris.Component
-            The component the task belongs to.
-
-        mesh_name : str
-            The name of the base mesh.
-
-        target : {'ocean', 'seaice', 'all'}
-            Which products to stage.
-
-        model : {'mpas-ocean', 'omega'}, optional
-            The ocean model whose products to stage, for the ``ocean`` and
-            ``all`` targets.
-        """
         base_subdir = component_inputs_subdir(mesh_name)
         if model is None:
             name = f'{mesh_name}_component_inputs_{target}'
@@ -68,29 +32,45 @@ class ComponentInputsTask(Task):
         self.mesh_name = mesh_name
         self.target = target
         self.model = model
+        self.hydrography = 'woa23'
 
         steps, config = get_component_inputs_steps(
-            mesh_name=mesh_name, target=target, model=model
+            mesh_name=mesh_name,
+            target=target,
+            model=model,
+            hydrography=self.hydrography,
         )
         self.set_shared_config(config, link=CONFIG_FILENAME)
+        self._steps = steps
 
-        # the factory built only what this target needs, so everything it
-        # returned belongs here
         for symlink, step in steps.items():
             self.add_step(step, symlink=symlink)
 
     def configure(self):
         """
-        Check the ocean model and fill in the creation dates, so they land in
-        the work directory's config files.
-
-        Doing this at setup rather than at run time is what keeps a re-run
-        from renaming every staged file to today's date.  The mesh's date is
-        recorded in the config file of the model-neutral steps, which every
-        task's setup writes, so a task for the other model picks it up rather
-        than stamping the shared products with a second date.
+        Check the ocean model, swap to the direct CFSR initial-state chain if
+        configured, and fill in the creation dates.
         """
         super().configure()
+        if self.model is not None:
+            hydrography = get_configured_hydrography(
+                self.config, self.hydrography
+            )
+            if hydrography != self.hydrography:
+                prior_config = self.config
+                steps, new_config = get_component_inputs_steps(
+                    mesh_name=self.mesh_name,
+                    target=self.target,
+                    model=self.model,
+                    hydrography=hydrography,
+                )
+                new_config.prepend(prior_config)
+                new_config.combine()
+                replace_steps(self, self._steps, steps)
+                self.set_shared_config(new_config, link=CONFIG_FILENAME)
+                self._steps = steps
+                self.hydrography = hydrography
+
         neutral_config = get_component_inputs_config(self.mesh_name)
         mesh_date = set_creation_date(
             self.config,

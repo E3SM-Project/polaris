@@ -918,6 +918,47 @@
    Woa23VizStep.run
 ```
 
+### realistic_global.hydrography.cfsr
+
+```{eval-rst}
+.. currentmodule:: polaris.tasks.ocean.realistic_global.hydrography.cfsr
+
+.. autosummary::
+   :toctree: generated/
+
+   Cfsr
+   get_cfsr_steps
+
+   PrepareStep
+   PrepareStep.setup
+   PrepareStep.process_inputs_and_outputs
+   PrepareStep.run
+
+   ExtrapolateStep
+   ExtrapolateStep.setup
+   ExtrapolateStep.run
+
+   CfsrVizStep
+   CfsrVizStep.setup
+   CfsrVizStep.run
+```
+
+### realistic_global.cfsr_patch
+
+```{eval-rst}
+.. currentmodule:: polaris.tasks.ocean.realistic_global.cfsr_patch
+
+.. autosummary::
+   :toctree: generated/
+
+   CfsrPatch
+
+   CfsrPatchStep
+   CfsrPatchStep.setup
+   CfsrPatchStep.process_inputs_and_outputs
+   CfsrPatchStep.run
+```
+
 ### realistic_global.init
 
 ```{eval-rst}
@@ -931,6 +972,7 @@
    task.RealisticGlobalInit
    task.RealisticGlobalInit.configure
 
+   steps.get_configured_hydrography
    steps.get_realistic_init_steps
    steps.init_subdir
 
@@ -948,6 +990,13 @@
    remap_woa23.RemapWoa23Step
    remap_woa23.RemapWoa23Step.setup
    remap_woa23.RemapWoa23Step.run
+
+   cfsr_map.CfsrMapStep
+   cfsr_map.CfsrMapStep.setup
+
+   remap_cfsr.RemapCfsrStep
+   remap_cfsr.RemapCfsrStep.setup
+   remap_cfsr.RemapCfsrStep.run
 
    jra55_map.Jra55MapStep
 
@@ -1137,6 +1186,41 @@
 ```
 
 ## Ocean Framework
+
+### CFSR hydrography and patching
+
+```{eval-rst}
+.. currentmodule:: polaris.ocean.cfsr
+
+.. autosummary::
+   :toctree: generated/
+
+   get_cfsr_year_month
+   validate_cfsr_year_month
+   format_cfsr_cycle
+   get_cfsr_database_filename
+   build_cfsr_sources
+   validate_cfsr_grib
+   resolve_cfsr_file
+   stage_cfsr_input_at_setup
+   open_cfsr_dataset
+   read_cfsr_ts
+   read_cfsr_ssh_grid
+   horizontal_interpolate_levels
+   vertical_interpolate_and_extrapolate
+   apply_bounds
+   remove_ssh_mean
+   read_steric_reference
+   compute_steric_ssh
+   mpas_geometry
+   replace_mpas_ssh
+   diagnose_omega_ssh
+   solve_omega_column_state
+   detect_ocean_model
+   resolve_versioned_output_path
+   patch_initial_condition
+   zero_velocity_fields
+```
 
 ### Analysis plots
 

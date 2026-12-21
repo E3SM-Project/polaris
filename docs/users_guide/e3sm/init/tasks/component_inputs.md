@@ -33,16 +33,23 @@ where `<model>` is `mpas-ocean` or `omega`.  For example, for `u-oi30-lr10`:
 
 - `e3sm/init/u-oi30-lr10/component_inputs/tasks/mpas-ocean/all`
 
-The supported unified mesh names are those listed in
-{ref}`users-mesh-unified-base-mesh`.
+The supported mesh names include all unified meshes
+({ref}`users-mesh-unified-base-mesh`) as well as spherical base meshes
+({ref}`mesh-base-mesh-task`) when `[component_inputs] mesh_short_name` is
+supplied.
 
 Each task includes every step it depends on, from the base mesh onward, so
-there is no need to set up any other task first.  The `ocean` and `all` tasks
-include the realistic-global initial condition and dynamic adjustment,
-because the ocean initial condition is the restart from the final adjustment
-stage, not the interpolated initial state.  The adjustment is a multi-hour
-model run on the finer meshes, run by the task's ocean model.  Either point
-`--ocean_path` at an existing build of that model (`-p` does not apply, since
+there is no need to set up any other task first.  With the default
+`[component_inputs] hydrography = woa23`, the `ocean` and `all` tasks include
+the realistic-global initial condition and dynamic adjustment, because the
+climatological ocean initial condition is the restart from the final adjustment
+stage.  When `[component_inputs] hydrography = cfsr` is selected instead,
+dynamic adjustment is skipped so the synoptic CFSR/CFSv2 state is preserved,
+and the tasks package `initial_state` directly into staged E3SM `inputdata`
+files without building or running an ocean model executable.
+
+For WOA23 runs (which execute dynamic adjustment), either point `--ocean_path`
+at an existing build of that model (`-p` does not apply, since
 the `e3sm/init` component has no model of its own):
 
 ```bash
