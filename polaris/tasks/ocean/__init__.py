@@ -96,7 +96,7 @@ class Ocean(Component):
         section = config['ocean']
         model = section.get('model')
         has_ocean_io_steps, has_ocean_model_steps = (
-            self._has_ocean_io_model_steps(steps)
+            self._has_ocean_io_model_steps(steps, config=config)
         )
         if not (has_ocean_model_steps or has_ocean_io_steps):
             # No ocean I/O or model steps, so no model detection or build
@@ -1013,7 +1013,9 @@ class Ocean(Component):
                 'missing from the dataset: ' + ', '.join(missing)
             )
 
-    def _has_ocean_io_model_steps(self, steps) -> Tuple[bool, bool]:
+    def _has_ocean_io_model_steps(
+        self, steps, config=None
+    ) -> Tuple[bool, bool]:
         """
         Determine if any of the steps descend from OceanIOStep or
         OceanModelStep
@@ -1022,8 +1024,24 @@ class Ocean(Component):
         from polaris.ocean.model.ocean_io_step import OceanIOStep
         from polaris.ocean.model.ocean_model_step import OceanModelStep
 
+        skip_dyn_adj = False
+        if config is not None:
+            for sec in ('component_inputs', 'realistic_global_init'):
+                if (
+                    config.has_option(sec, 'hydrography')
+                    and config.get(sec, 'hydrography').strip().lower()
+                    == 'cfsr'
+                ):
+                    skip_dyn_adj = True
+                    break
+
+        model_steps = [
+            step
+            for step in steps
+            if not (skip_dyn_adj and 'dynamic_adjustment' in step.subdir)
+        ]
         has_ocean_model_steps = any(
-            isinstance(step, OceanModelStep) for step in steps
+            isinstance(step, OceanModelStep) for step in model_steps
         )
         has_ocean_io_steps = any(
             isinstance(step, OceanIOStep) for step in steps
