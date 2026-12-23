@@ -1203,6 +1203,7 @@
    validate_cfsr_grib
    resolve_cfsr_file
    stage_cfsr_input_at_setup
+   cleanup_staged_cfsr_input
    open_cfsr_dataset
    read_cfsr_ts
    read_cfsr_ssh_grid

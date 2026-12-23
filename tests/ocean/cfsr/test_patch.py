@@ -325,8 +325,86 @@ def test_cfsr_patch_task_and_cli_produce_identical_output(
             np.testing.assert_allclose(ds_cli[var].values, ds_task[var].values)
 
 
+def test_cli_year_month_uses_temp_dir_unless_download_dir_set(
+    tmp_path, monkeypatch
+):
+    cfsr_nc = tmp_path / 'cfsr.nc'
+    _write_cfsr_source(cfsr_nc)
+    omega_in, _, _, _ = _write_omega_ic(tmp_path / 'src', split=False)
+    recorder = _FakeResolveCfsr(cfsr_nc)
+    monkeypatch.setattr(cli_module, 'resolve_cfsr_file', recorder)
+
+    run_cwd = tmp_path / 'cwd'
+    run_cwd.mkdir()
+    monkeypatch.chdir(run_cwd)
+
+    temp_out = tmp_path / 'temp_patched.nc'
+    rc = cli_module.main(
+        [
+            '--input',
+            str(omega_in),
+            '--output',
+            str(temp_out),
+            '--year',
+            '2024',
+            '--month',
+            '8',
+            '--ssh-mode',
+            'zero',
+        ]
+    )
+    assert rc == 0
+    assert temp_out.is_file()
+    assert len(recorder.dirs) == 1
+    # Temporary download directory is removed once patching completes
+    assert not Path(recorder.dirs[0]).exists()
+    assert list(run_cwd.iterdir()) == []
+
+    explicit_cache = tmp_path / 'explicit_cache'
+    cached_out = tmp_path / 'cached_patched.nc'
+    rc = cli_module.main(
+        [
+            '--input',
+            str(omega_in),
+            '--output',
+            str(cached_out),
+            '--year',
+            '2024',
+            '--month',
+            '8',
+            '--download-dir',
+            str(explicit_cache),
+            '--ssh-mode',
+            'zero',
+        ]
+    )
+    assert rc == 0
+    assert cached_out.is_file()
+    assert (explicit_cache / 'staged.nc').is_file()
+
+
 def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+class _FakeResolveCfsr:
+    def __init__(self, source_nc: Path):
+        self.source_nc = source_nc
+        self.dirs: list[str] = []
+
+    def __call__(
+        self,
+        year: int,
+        month: int,
+        download_dir: str,
+        force: bool = False,
+        archive: str = 'auto',
+    ) -> tuple[str, bool]:
+        self.dirs.append(download_dir)
+        os.makedirs(download_dir, exist_ok=True)
+        dest = Path(download_dir) / 'staged.nc'
+        dest.write_bytes(self.source_nc.read_bytes())
+        return str(dest), True
 
 
 def _write_cfsr_source(path: Path, hot_spot: float | None = None) -> None:

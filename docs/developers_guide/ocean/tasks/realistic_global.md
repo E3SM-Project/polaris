@@ -816,9 +816,11 @@ cycles, sharing the extrapolation kernels in
 
 - **Setup-time GRIB2 staging:** {py:func}`polaris.ocean.cfsr.cycle.stage_cfsr_input_at_setup`
   runs inside `process_inputs_and_outputs()` during `polaris setup`, validating
-  and caching cycle-unique GRIB2 files under
-  `<database_root>/ocean/initial_condition_database/cfsr/` (with NCEI-to-GDEX
-  `.tar` streaming fallback) so `run()` performs no network I/O.
+  and staging cycle-unique GRIB2 files directly into `step.work_dir` (or
+  `[cfsr] download_dir` when set, with NCEI-to-GDEX `.tar` streaming fallback)
+  so `run()` performs no network I/O and `[paths] database_root` stays untouched.
+  Setting `[cfsr] keep_source_file = False` removes any work-directory source
+  file after `run()` via {py:func}`polaris.ocean.cfsr.cycle.cleanup_staged_cfsr_input`.
 - **Topography coarsening and optional SSH:** `ExtrapolateStep` coarsens the
   cached 0.25-degree `e3sm/init` topography by $2 \times 2$ area-weighted
   averaging onto the 0.5-degree CFSR grid, extrapolates `ct_an` and `sa_an` (and

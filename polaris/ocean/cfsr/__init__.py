@@ -2,6 +2,9 @@ from polaris.ocean.cfsr.cycle import (
     build_cfsr_sources as build_cfsr_sources,
 )
 from polaris.ocean.cfsr.cycle import (
+    cleanup_staged_cfsr_input as cleanup_staged_cfsr_input,
+)
+from polaris.ocean.cfsr.cycle import (
     format_cfsr_cycle as format_cfsr_cycle,
 )
 from polaris.ocean.cfsr.cycle import (

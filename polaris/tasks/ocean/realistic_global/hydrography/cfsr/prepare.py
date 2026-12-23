@@ -8,6 +8,7 @@ from mpas_tools.io import write_netcdf
 from polaris import Step
 from polaris.cf import add_cf_conventions, drop_dangling_references
 from polaris.ocean.cfsr.cycle import (
+    cleanup_staged_cfsr_input,
     format_cfsr_cycle,
     get_cfsr_year_month,
     stage_cfsr_input_at_setup,
@@ -147,6 +148,7 @@ class PrepareStep(Step):
 
         ds_out = add_cf_conventions(drop_dangling_references(ds_out))
         write_netcdf(ds_out, self.output_filename)
+        cleanup_staged_cfsr_input(self, local_filename=self._source_filename)
         logger.info(f'Wrote {self.output_filename}')
 
     def _find_staged_source(self) -> str:

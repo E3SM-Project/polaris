@@ -244,9 +244,10 @@ polaris setup -t ocean/spherical/realistic_global/hydrography/cfsr ...
 ```
 
 During `polaris setup`, the source GRIB2 file is downloaded and validated on
-the login node into `<database_root>/ocean/initial_condition_database/cfsr/`
-(falling back from NCEI to NCAR GDEX daily `.tar` archives for CFSv2 when
-`archive = auto`), so compute-node jobs need no outbound network access.
+the login node directly into the step's work directory (or `[cfsr] download_dir`
+when set, falling back from NCEI to NCAR GDEX daily `.tar` archives for CFSv2
+when `archive = auto`), so compute-node jobs need no outbound network access
+and the shared Polaris database is never modified.
 
 ### description
 
@@ -271,6 +272,8 @@ year = 2000
 month = 1
 archive = auto
 cfsr_file =
+download_dir =
+keep_source_file = True
 include_ssh = True
 extrap_threshold = 0.01
 ```

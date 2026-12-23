@@ -417,8 +417,8 @@ Create `polaris/ocean/cfsr/` with shared cycle, download, and source utilities:
 
 - `cycle.py`: `get_cfsr_year_month(config)`, `format_cfsr_cycle(year, month)`
   (`YYYYMM`), URL/filename builders for CFSR and CFSv2 (NCEI and GDEX tar
-  extraction), `validate_cfsr_grib()`, `resolve_cfsr_file()`, and
-  `stage_cfsr_input_at_setup()`.
+  extraction), `validate_cfsr_grib()`, `resolve_cfsr_file()`,
+  `stage_cfsr_input_at_setup()`, and `cleanup_staged_cfsr_input()`.
 - `source.py`: `open_cfsr_dataset()`, `read_cfsr_ts()`, and `read_cfsr_ssh()`.
 
 **Setup-time download flow:** Standard `Step._process_input` fetches a single
@@ -430,18 +430,19 @@ the login node:
 
 1. If `[cfsr] cfsr_file` sets an explicit local path, register it as an input
    symlink and skip downloading.
-2. Otherwise compute the cycle-unique database path
-   `<database_root>/ocean/initial_condition_database/cfsr/<canonical_grib_name>`.
+2. Otherwise resolve the target directory from `[cfsr] download_dir` if set, or
+   `step.work_dir` by default (never writing into `[paths] database_root`), and
+   compute the cycle-unique `<canonical_grib_name>`.
 3. If that file already exists and passes `validate_cfsr_grib()`, reuse it.
 4. If it is missing and `[download] download` is `True`, download from NCEI
    (falling back to streaming `cdas1.t00z.ocngrbh01.grib2` out of the GDEX
    daily `.tar` archive when `archive` is `auto` or `gdex`), validate with
-   `validate_cfsr_grib()`, atomically move into the database directory, apply
-   group permissions when `[paths] group` is set, and let
+   `validate_cfsr_grib()`, atomically move into the target directory, and let
    `super().process_inputs_and_outputs()` symlink `cfsr_source.grib2` into the
-   step's work directory.
+   step's work directory. When `[cfsr] keep_source_file = False`, `run()`
+   removes any staged source file inside `step.work_dir` after writing output.
 5. If it is missing and `[download] download` is `False`, fail during
-   `polaris setup` with the expected database path.
+   `polaris setup` with the expected local path.
 
 Extract the generic lat-lon extrapolation kernels from
 `polaris/tasks/ocean/realistic_global/hydrography/woa23/extrapolate.py` into
@@ -456,6 +457,8 @@ year = 2000
 month = 1
 archive = auto
 cfsr_file =
+download_dir =
+keep_source_file = True
 include_ssh = True
 extrap_threshold = 0.01
 ```
@@ -559,10 +562,10 @@ Expose two thin front ends over `patch_initial_condition()`:
 
 1. **CLI utility**: `utils/ocean/patch_cfsr_ic.py` with `--input`, `--output`,
    `--horiz-mesh`, `--vert-coord`, `--year`, `--month`, `--cfsr-file`,
-   `--download-dir` (defaulting to `<database_root>/ocean/initial_condition_database/cfsr`
-   when a Polaris machine config is active, or `.`), `--download-only` (for
-   staging on a login node before an offline job), `--ssh-mode` (default
-   `cfsr`), `--eos-type`, `--steric-reference-file`, `--zero-velocities`,
+   `--download-dir` (defaulting to a temporary directory cleaned up after
+   patching, or `.` with `--download-only`), `--download-only` (for staging on
+   a login node before an offline job), `--ssh-mode` (default `cfsr`),
+   `--eos-type`, `--steric-reference-file`, `--zero-velocities`,
    `--prepare-hybrid-ic`, `--ic-date`, `--cavity-mode`, and `--clip`.
 2. **Polaris task**: `polaris/tasks/ocean/realistic_global/cfsr_patch/`
    registered as `ocean/spherical/realistic_global/cfsr_patch`, containing a
@@ -642,10 +645,12 @@ caller-chosen `year` and `month` values per `tests/AGENTS.md`) verify:
   through `2011-03` and cycle-unique CFSv2
   (`cdas1.t00z.ocngrbh01.<YYYYMM>01.grib2` with GDEX tar fallback) from
   `2011-04`.
-- `stage_cfsr_input_at_setup()` stages and validates GRIB2 files into
-  `<database_root>/ocean/initial_condition_database/cfsr/` during `setup`,
-  reuses valid cached files without network calls, and fails at setup when
-  `download = False` and the file is absent.
+- `stage_cfsr_input_at_setup()` stages and validates GRIB2 files directly into
+  `step.work_dir` (or `[cfsr] download_dir` when set, leaving
+  `[paths] database_root` untouched) during `setup`, reuses valid local files
+  without network calls, fails at setup when `download = False` and the file is
+  absent, and honors `[cfsr] keep_source_file` via
+  `cleanup_staged_cfsr_input()`.
 - GRIB validation rejects HTML/truncated payloads, wrong dates, non-`00Z`
   cycles, non-`0-1` hour averages for CFSv2, and mismatched `avg_pt`/`s` levels.
 - `PrepareStep` and `ExtrapolateStep` wire `<yyyymm>` into output filenames,

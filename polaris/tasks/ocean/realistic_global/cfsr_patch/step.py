@@ -4,6 +4,7 @@ import shutil
 from polaris import Step
 from polaris.e3sm.init.inputdata import get_nonempty_option
 from polaris.ocean.cfsr.cycle import (
+    cleanup_staged_cfsr_input,
     get_cfsr_year_month,
     stage_cfsr_input_at_setup,
 )
@@ -107,7 +108,7 @@ class CfsrPatchStep(Step):
 
     def process_inputs_and_outputs(self):
         """
-        Stage the CFSR GRIB2 file into the Polaris database during setup.
+        Stage the CFSR GRIB2 file during setup.
         """
         velocities_only = self.config.getboolean(
             'cfsr_patch', 'velocities_only'
@@ -165,6 +166,10 @@ class CfsrPatchStep(Step):
         ) != os.path.abspath(out_spec):
             os.makedirs(os.path.dirname(out_spec), exist_ok=True)
             shutil.copy2(local_out, out_spec)
+        if not velocities_only:
+            cleanup_staged_cfsr_input(
+                self, local_filename=self._source_filename
+            )
         self.logger.info(
             f'Wrote patched initial condition: {stats["output_file"]}'
         )

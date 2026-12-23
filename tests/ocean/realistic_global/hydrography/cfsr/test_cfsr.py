@@ -9,6 +9,7 @@ import xarray as xr
 
 from polaris.ocean.cfsr.cycle import (
     build_cfsr_sources,
+    cleanup_staged_cfsr_input,
     format_cfsr_cycle,
     get_cfsr_database_filename,
     get_cfsr_year_month,
@@ -92,10 +93,10 @@ def test_grib_validation_checks_framing_cycle_and_levels(tmp_path):
         validate_cfsr_grib(str(mismatched), 2000, 1)
 
 
-def test_stage_cfsr_input_at_setup_uses_cache_tar_and_download_flag(
+def test_stage_cfsr_input_at_setup_uses_work_dir_and_optional_cleanup(
     tmp_path, monkeypatch
 ):
-    component, steps = _get_steps(year=2024, month=8)
+    _, steps = _get_steps(year=2024, month=8)
     step = steps['cfsr_prepare']
     db_root = tmp_path / 'db'
     work_dir = tmp_path / 'work'
@@ -116,22 +117,9 @@ def test_stage_cfsr_input_at_setup_uses_cache_tar_and_download_flag(
     tar_bytes = io.BytesIO()
     with tarfile.open(fileobj=tar_bytes, mode='w') as tar:
         tar.add(str(grib_src), arcname='nested/cdas1.t00z.ocngrbh01.grib2')
-    raw_tar = tar_bytes.getvalue()
+    opener = _FakeTarOpener(tar_bytes.getvalue())
 
-    calls = []
-
-    class _FakeResponse(io.BytesIO):
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *args):
-            self.close()
-
-    def _fake_urlopen(url, timeout=60):
-        calls.append(url)
-        return _FakeResponse(raw_tar)
-
-    monkeypatch.setattr('urllib.request.urlopen', _fake_urlopen)
+    monkeypatch.setattr('urllib.request.urlopen', opener)
     step.config.set('download', 'download', 'True')
     step.setup()
     assert step.cf_check
@@ -139,24 +127,40 @@ def test_stage_cfsr_input_at_setup_uses_cache_tar_and_download_flag(
     step.cf_check = False
     step.process_inputs_and_outputs()
 
-    assert len(calls) == 1
-    expected_cached = (
-        db_root
-        / 'ocean'
-        / 'initial_condition_database'
-        / 'cfsr'
-        / 'cdas1.t00z.ocngrbh01.20240801.grib2'
+    assert len(opener.calls) == 1
+    assert not db_root.exists()
+    expected_work_grib = (
+        work_dir / step.subdir / 'cdas1.t00z.ocngrbh01.20240801.grib2'
     )
-    assert expected_cached.is_file()
-    assert os.path.islink(os.path.join(step.work_dir, 'cfsr_source.grib2'))
+    assert expected_work_grib.is_file()
+    link_path = work_dir / step.subdir / 'cfsr_source.grib2'
+    assert link_path.is_symlink()
 
-    # Second call reuses validated cache with zero network traffic
+    # Second call in the same work_dir reuses the validated file offline
     resolved, downloaded = resolve_cfsr_file(
-        2024, 8, str(expected_cached.parent), allow_download=False
+        2024, 8, str(expected_work_grib.parent), allow_download=False
     )
     assert not downloaded
-    assert resolved == str(expected_cached)
-    assert len(calls) == 1
+    assert resolved == str(expected_work_grib)
+    assert len(opener.calls) == 1
+
+    # keep_source_file=False removes both symlink and work_dir download
+    step.config.set('cfsr', 'keep_source_file', 'False')
+    cleanup_staged_cfsr_input(step)
+    assert not link_path.exists()
+    assert not expected_work_grib.exists()
+
+    # Explicit download_dir is preserved even when keep_source_file=False
+    cache_dir = tmp_path / 'user_cache'
+    step.inputs = []
+    step.config.set('cfsr', 'download_dir', str(cache_dir))
+    step.process_inputs_and_outputs()
+    cached_grib = cache_dir / 'cdas1.t00z.ocngrbh01.20240801.grib2'
+    assert cached_grib.is_file()
+    assert link_path.is_symlink()
+    cleanup_staged_cfsr_input(step)
+    assert not link_path.exists()
+    assert cached_grib.is_file()
 
 
 @pytest.mark.parametrize('include_ssh', [True, False])
@@ -262,6 +266,24 @@ def _get_steps(year: int, month: int):
     config.set('cfsr', 'year', str(year))
     config.set('cfsr', 'month', str(month))
     return component, steps
+
+
+class _FakeResponse(io.BytesIO):
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        self.close()
+
+
+class _FakeTarOpener:
+    def __init__(self, payload: bytes):
+        self.payload = payload
+        self.calls: list[str] = []
+
+    def __call__(self, url: str, timeout: int = 60) -> _FakeResponse:
+        self.calls.append(url)
+        return _FakeResponse(self.payload)
 
 
 def _write_synthetic_grib(

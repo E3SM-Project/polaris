@@ -6,10 +6,10 @@ writing a new versioned NetCDF file.
 """
 
 import argparse
-import os
+import contextlib
 import sys
+import tempfile
 
-from polaris.config import PolarisConfigParser
 from polaris.ocean.cfsr.cycle import (
     resolve_cfsr_file,
     validate_cfsr_year_month,
@@ -47,9 +47,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         '--download-dir',
         default=None,
         help=(
-            'Directory for cached/downloaded CFSR GRIB2 files (defaults to '
-            '<database_root>/ocean/initial_condition_database/cfsr if a '
-            'Polaris machine is active, otherwise cwd).'
+            'Directory to cache downloaded CFSR GRIB2 files (defaults to a '
+            'temporary directory removed after patching, or cwd with '
+            '--download-only).'
         ),
     )
     parser.add_argument(
@@ -208,9 +208,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
-    download_dir = args.download_dir or _default_download_dir()
 
     if args.download_only:
+        download_dir = args.download_dir or '.'
         path, _ = resolve_cfsr_file(
             year=args.year,
             month=args.month,
@@ -220,16 +220,6 @@ def main(argv: list[str] | None = None) -> int:
         )
         print(f'CFSR file ready: {path}')
         return 0
-
-    cfsr_file = args.cfsr_file
-    if not args.velocities_only and cfsr_file is None:
-        cfsr_file, _ = resolve_cfsr_file(
-            year=args.year,
-            month=args.month,
-            download_dir=download_dir,
-            force=args.force_download,
-            archive=args.archive,
-        )
 
     vel_override = (
         [v.strip() for v in args.velocity_vars.split(',') if v.strip()]
@@ -248,39 +238,55 @@ def main(argv: list[str] | None = None) -> int:
         'time_index': args.steric_reference_time_index,
     }
 
-    stats = patch_initial_condition(
-        input_file=args.input_file,
-        output_file=args.output_file,
-        cfsr_file=cfsr_file,
-        year=args.year,
-        month=args.month,
-        horiz_mesh_file=args.horiz_mesh,
-        vert_coord_file=args.vert_coord,
-        model=args.model,
-        ssh_mode='preserve' if args.velocities_only else args.ssh_mode,
-        eos_type=args.eos_type,
-        steric_reference_file=args.steric_reference_file,
-        steric_options=steric_options,
-        zero_velocities=args.zero_velocities or args.velocities_only,
-        velocity_vars=vel_override,
-        velocities_only=args.velocities_only,
-        prepare_hybrid_ic=args.prepare_hybrid_ic,
-        ic_date=args.ic_date,
-        cavity_mode=args.cavity_mode,
-        merge_inactive_resting_layers=args.merge_inactive_resting_layers,
-        temp_var_src=args.temp_var_src,
-        salt_var_src=args.salt_var_src,
-        ssh_var_src=args.ssh_var_src,
-        time_index=args.time_index,
-        restart_time_index=args.restart_time_index,
-        temp_min=args.temp_min,
-        temp_max=args.temp_max,
-        salt_min=args.salt_min,
-        salt_max=args.salt_max,
-        clip=args.clip,
-        creation_date=args.creation_date,
-        overwrite=args.overwrite,
-    )
+    with contextlib.ExitStack() as stack:
+        cfsr_file = args.cfsr_file
+        if not args.velocities_only and cfsr_file is None:
+            download_dir = (
+                args.download_dir
+                if args.download_dir is not None
+                else stack.enter_context(tempfile.TemporaryDirectory())
+            )
+            cfsr_file, _ = resolve_cfsr_file(
+                year=args.year,
+                month=args.month,
+                download_dir=download_dir,
+                force=args.force_download,
+                archive=args.archive,
+            )
+
+        stats = patch_initial_condition(
+            input_file=args.input_file,
+            output_file=args.output_file,
+            cfsr_file=cfsr_file,
+            year=args.year,
+            month=args.month,
+            horiz_mesh_file=args.horiz_mesh,
+            vert_coord_file=args.vert_coord,
+            model=args.model,
+            ssh_mode='preserve' if args.velocities_only else args.ssh_mode,
+            eos_type=args.eos_type,
+            steric_reference_file=args.steric_reference_file,
+            steric_options=steric_options,
+            zero_velocities=args.zero_velocities or args.velocities_only,
+            velocity_vars=vel_override,
+            velocities_only=args.velocities_only,
+            prepare_hybrid_ic=args.prepare_hybrid_ic,
+            ic_date=args.ic_date,
+            cavity_mode=args.cavity_mode,
+            merge_inactive_resting_layers=args.merge_inactive_resting_layers,
+            temp_var_src=args.temp_var_src,
+            salt_var_src=args.salt_var_src,
+            ssh_var_src=args.ssh_var_src,
+            time_index=args.time_index,
+            restart_time_index=args.restart_time_index,
+            temp_min=args.temp_min,
+            temp_max=args.temp_max,
+            salt_min=args.salt_min,
+            salt_max=args.salt_max,
+            clip=args.clip,
+            creation_date=args.creation_date,
+            overwrite=args.overwrite,
+        )
     print(f'Wrote {stats["output_file"]} ({stats["model"]})')
     return 0
 
@@ -309,27 +315,6 @@ def _validate_cli_args(
         parser.error(
             'Provide --cfsr-file or --year/--month, or use --velocities-only.'
         )
-
-
-def _default_download_dir() -> str:
-    machine = os.environ.get('POLARIS_MACHINE')
-    if not machine:
-        return '.'
-    config = PolarisConfigParser()
-    config.add_from_package('polaris', 'default.cfg')
-    config.add_from_package(
-        'mache.machines', f'{machine}.cfg', exception=False
-    )
-    config.add_from_package(
-        'polaris.machines', f'{machine}.cfg', exception=False
-    )
-    if config.has_option('paths', 'database_root'):
-        db_root = config.get('paths', 'database_root').strip()
-        if db_root:
-            return os.path.join(
-                db_root, 'ocean', 'initial_condition_database', 'cfsr'
-            )
-    return '.'
 
 
 if __name__ == '__main__':

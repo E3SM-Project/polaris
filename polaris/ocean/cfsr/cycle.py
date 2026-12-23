@@ -7,7 +7,6 @@ import urllib.request
 from typing import TYPE_CHECKING
 
 import eccodes
-from mache.permissions import update_permissions
 
 from polaris.config import PolarisConfigParser
 
@@ -221,9 +220,10 @@ def stage_cfsr_input_at_setup(
     Stage and validate a step's CFSR source file during ``polaris setup``.
 
     When ``[cfsr] cfsr_file`` is unset, resolves the cycle-unique GRIB2 file
-    into ``<database_root>/<component>/initial_condition_database/cfsr/`` on
-    the login node and registers a symlink into the step work directory so
-    compute-node ``run()`` requires no network access.
+    into ``[cfsr] download_dir`` (if configured) or directly into
+    ``step.work_dir`` on the login node and registers an input link so
+    compute-node ``run()`` requires no network access without writing into the
+    shared Polaris database.
     """
     config = step.config
     explicit = (
@@ -233,8 +233,11 @@ def stage_cfsr_input_at_setup(
     )
     if explicit:
         target = os.path.abspath(explicit)
-        step.add_input_file(filename=local_filename, target=target)
-        return target
+        ext = os.path.splitext(target)[1]
+        if local_filename == 'cfsr_source.grib2' and ext.lower() == '.nc':
+            local_filename = 'cfsr_source.nc'
+        _register_step_input(step, local_filename, target)
+        return local_filename
 
     year, month = get_cfsr_year_month(config, section=section)
     archive = (
@@ -247,38 +250,92 @@ def stage_cfsr_input_at_setup(
         if config.has_option('download', 'download')
         else True
     )
-    database_root = config.get('paths', 'database_root')
-    component_dir = os.path.join(database_root, step.component.name)
-    ic_db_dir = os.path.join(component_dir, 'initial_condition_database')
-    cfsr_db_dir = os.path.join(ic_db_dir, 'cfsr')
+    configured_dir = (
+        config.get(section, 'download_dir').strip()
+        if config.has_option(section, 'download_dir')
+        else ''
+    )
+    download_dir = (
+        os.path.abspath(configured_dir)
+        if configured_dir
+        else os.path.abspath(step.work_dir)
+    )
 
-    existed_dirs = {
-        path
-        for path in (database_root, component_dir, ic_db_dir, cfsr_db_dir)
-        if os.path.exists(path)
-    }
-    resolved, downloaded = resolve_cfsr_file(
+    resolved, _ = resolve_cfsr_file(
         year=year,
         month=month,
-        download_dir=cfsr_db_dir,
+        download_dir=download_dir,
         force=False,
         archive=archive,
         allow_download=allow_download,
     )
-    if downloaded and config.has_option('e3sm_unified', 'group'):
-        group = config.get('e3sm_unified', 'group')
-        to_update = {
-            path
-            for path in (database_root, component_dir, ic_db_dir, cfsr_db_dir)
-            if path not in existed_dirs
-        } | {cfsr_db_dir}
-        update_permissions(to_update, group, group_writable=True)
 
     ext = os.path.splitext(resolved)[1] or '.grib2'
     if local_filename == 'cfsr_source.grib2' and ext.lower() == '.nc':
         local_filename = 'cfsr_source.nc'
-    step.add_input_file(filename=local_filename, target=resolved)
+    _register_step_input(step, local_filename, resolved)
     return local_filename
+
+
+def cleanup_staged_cfsr_input(
+    step: 'Step',
+    section: str = 'cfsr',
+    local_filename: str = 'cfsr_source.grib2',
+) -> None:
+    """
+    Remove a step's staged CFSR source file after ``run()`` when
+    ``[cfsr] keep_source_file`` is ``False``.
+
+    Files outside ``step.work_dir`` (such as an explicit ``cfsr_file`` or a
+    shared ``download_dir``) are never deleted; only the step's local symlink
+    and any downloaded source file inside ``step.work_dir`` are removed.
+    """
+    config = step.config
+    keep_source = (
+        config.getboolean(section, 'keep_source_file')
+        if config.has_option(section, 'keep_source_file')
+        else True
+    )
+    if keep_source:
+        return
+
+    explicit = (
+        config.get(section, 'cfsr_file').strip()
+        if config.has_option(section, 'cfsr_file')
+        else ''
+    )
+    explicit_real = os.path.realpath(explicit) if explicit else None
+    work_real = os.path.realpath(step.work_dir)
+    link_path = os.path.join(step.work_dir, local_filename)
+    target_real = (
+        os.path.realpath(link_path) if os.path.exists(link_path) else None
+    )
+
+    if os.path.islink(link_path):
+        os.unlink(link_path)
+    elif (
+        os.path.isfile(link_path)
+        and os.path.realpath(link_path) != explicit_real
+    ):
+        os.remove(link_path)
+
+    if (
+        target_real is not None
+        and os.path.isfile(target_real)
+        and os.path.commonpath([work_real, target_real]) == work_real
+        and target_real != explicit_real
+    ):
+        os.remove(target_real)
+
+
+def _register_step_input(
+    step: 'Step', local_filename: str, target: str
+) -> None:
+    dest_in_work = os.path.abspath(os.path.join(step.work_dir, local_filename))
+    if os.path.abspath(target) == dest_in_work:
+        step.add_input_file(filename=local_filename)
+    else:
+        step.add_input_file(filename=local_filename, target=target)
 
 
 def _cfsr_local_filenames(year: int, month: int) -> list[str]:
