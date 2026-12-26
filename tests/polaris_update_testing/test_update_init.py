@@ -138,6 +138,7 @@ def test_init_mali_rows(tmp_path, monkeypatch):
         'chrysalis/intel/omega',
         'chrysalis/gnu/omega',
         'chrysalis/gnu/mali',
+        'pm-cpu/gnu/mpas-ocean',
         'pm-cpu/gnu/omega',
         'pm-cpu/gnu/mali',
         'pm-gpu/gnugpu/omega',
@@ -161,7 +162,8 @@ def test_init_fanssie_rows(tmp_path, monkeypatch):
     result = _initiate(fixture, baseline_ref='main', push=True)
 
     manifest = result.manifest
-    # a FAnSSIE row follows each MALI row, though the table lists none
+    # a FAnSSIE row follows each MALI row that has an MPAS-Ocean row, though
+    # the table lists none
     assert [row.name for row in manifest.rows] == [
         'aurora/intel/omega',
         'chrysalis/gnu/mpas-ocean',
@@ -169,12 +171,12 @@ def test_init_fanssie_rows(tmp_path, monkeypatch):
         'chrysalis/gnu/omega',
         'chrysalis/gnu/mali',
         'chrysalis/gnu/fanssie',
+        'pm-cpu/gnu/mpas-ocean',
         'pm-cpu/gnu/omega',
         'pm-cpu/gnu/mali',
         'pm-cpu/gnu/fanssie',
         'pm-gpu/gnugpu/omega',
         'pm-gpu/gnugpu/mali',
-        'pm-gpu/gnugpu/fanssie',
     ]
     assert manifest.rows[5].label == 'chrysalis, gnu, openmpi (FAnSSIE)'
     assert manifest.test.fanssie_commit == FANSSIE_PIN

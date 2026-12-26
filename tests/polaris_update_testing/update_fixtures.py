@@ -123,6 +123,10 @@ MALI_TABLE = """machines:
         mpas_target: null
   - name: pm-cpu
     models:
+      - model: MPAS
+        compiler: gnu
+        mpi: mpich
+        mpas_target: gnu-cray
       - model: Omega
         compiler: gnu
         mpi: mpich

@@ -238,24 +238,37 @@ def read_rows(polaris_dir: str, commit: str) -> List[Row]:
     rows : list of pr_test_rows.Row
         A row for each machine, compiler and model, MPAS-Ocean first on
         each machine, as the table lists them, with a FAnSSIE row after
-        each MALI row if the commit has FAnSSIE rows
+        each MALI row that has an MPAS-Ocean row with the same compiler
+        and MPI library, if the commit has FAnSSIE rows
     """
     text = git_tools.show_file(polaris_dir, commit, SUPPORTED_MACHINES)
     table = _yaml().load(text)
     fanssie = _has_fanssie_rows(polaris_dir, commit)
     rows = []
     for machine in table['machines']:
-        for entry in machine['models']:
-            if entry.get('compiler') is None:
-                continue
-            row = Row(
+        machine_rows = [
+            Row(
                 machine=str(machine['name']),
                 compiler=str(entry['compiler']),
                 mpi=str(entry['mpi']),
                 model=_MODELS[str(entry['model'])],
             )
+            for entry in machine['models']
+            if entry.get('compiler') is not None
+        ]
+        ocean = {
+            (row.compiler, row.mpi)
+            for row in machine_rows
+            if row.model == 'mpas-ocean'
+        }
+        for row in machine_rows:
             rows.append(row)
-            if fanssie and row.model == 'mali':
+            # FAnSSIE runs MPAS-Ocean and MALI, so it needs both
+            if (
+                fanssie
+                and row.model == 'mali'
+                and (row.compiler, row.mpi) in ocean
+            ):
                 rows.append(replace(row, model='fanssie'))
     return rows
 

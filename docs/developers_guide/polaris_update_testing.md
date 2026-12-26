@@ -26,12 +26,13 @@ says the `mache` came from a branch (see
 
 MALI rows need Spack environments with Albany ({ref}`dev-landice-albany`),
 which `deploy` deploys in the same checkout after the others.  So do the
-FAnSSIE rows, one for each MALI row, since `fanssie_pr` builds MALI as well
-as MPAS-Ocean.  On `pm-gpu`, a login node runs out of memory building
-Albany, so those are built in a batch job first, as
-`utils/polaris_update_testing/AGENTS.md` describes.  These rows are set up
-with the Albany load script sourced, and their baseline uses the Albany load
-script of the checkout of `main`.
+FAnSSIE rows, since `fanssie_pr` builds MALI as well as MPAS-Ocean.  There
+is one for each MALI row with an MPAS-Ocean row for the same compiler and
+MPI library, so none on `pm-gpu`.  There, a login node runs out of memory
+building Albany, so the MALI rows' environments are built in a batch job
+first, as `utils/polaris_update_testing/AGENTS.md` describes.  These rows
+are set up with the Albany load script sourced, and their baseline uses the
+Albany load script of the checkout of `main`.
 
 To start, the requester asks an agent in a Polaris checkout on their
 computer something like:

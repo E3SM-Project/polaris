@@ -369,15 +369,16 @@ def test_deploy_albany_for_fanssie_rows(tmp_path, monkeypatch):
     ]
     assert albany.missing == ['chrysalis/gnu']
 
-    # every row, with one on pm-gpu, where Albany is not supported
+    # every row: pm-gpu, where Albany is not supported, has a MALI row but
+    # no FAnSSIE row, since it has no MPAS-Ocean row
     (tmp_path / 'all').mkdir()
     fixture, manifest, _ = make_tester(
         tmp_path / 'all', monkeypatch, fanssie=True
     )
-    with pytest.raises(
-        polaris_update_deploy.DeployError, match='pm-gpu/gnugpu/fanssie'
-    ):
+    with pytest.raises(polaris_update_deploy.DeployError) as error:
         _deploy(fixture, manifest, 'pm-gpu')
+    assert 'pm-gpu/gnugpu/mali' in str(error.value)
+    assert 'pm-gpu/gnugpu/fanssie' not in str(error.value)
 
 
 def test_albany_view():

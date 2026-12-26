@@ -21,8 +21,9 @@ Below, `polaris_update_test.py` means
 - **Rows.** The rows are every machine, compiler and MPI library the PR's
   `docs/developers_guide/supported_machines.yaml` lists, for MPAS-Ocean
   (`mpaso_pr`), for Omega (the CTests and `omega_pr`) and for MALI
-  (`mali_pr`), and a FAnSSIE row (`fanssie_pr`) for each MALI row, which
-  the table does not list.  A FAnSSIE row builds MPAS-Ocean and MALI from
+  (`mali_pr`), and a FAnSSIE row (`fanssie_pr`), which the table does
+  not list, for each MALI row with an MPAS-Ocean row for the same
+  compiler and MPI library.  A FAnSSIE row builds MPAS-Ocean and MALI from
   the checkout's FAnSSIE submodule.  A load script can test an MPAS-Ocean
   and an Omega row.  MALI and FAnSSIE rows need Spack environments with
   Albany, and are tested with the Albany load script,

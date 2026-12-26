@@ -4,8 +4,9 @@ This utility runs the testing a Polaris version update asks for, such as
 E3SM-Project/polaris#835: it deploys the Spack environments, and runs the
 MPAS-Ocean `mpaso_pr` suite, the Omega CTests and `omega_pr` suite, the
 MALI `mali_pr` suite and the FAnSSIE `fanssie_pr` suite on each supported
-machine, compiler and MPI library.  FAnSSIE rows, one for each MALI row,
-build MPAS-Ocean and MALI from the FAnSSIE submodule.
+machine, compiler and MPI library.  FAnSSIE rows, one for each MALI row
+with an MPAS-Ocean row for the same compiler and MPI library, build
+MPAS-Ocean and MALI from the FAnSSIE submodule.
 It reports each
 machine's rows in one `Testing` comment on the Polaris PR, for the test
 Spack environments and then for the shared ones.  It can be driven by a
