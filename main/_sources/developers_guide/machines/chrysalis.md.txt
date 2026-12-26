@@ -21,6 +21,12 @@ If you've set things up for this compiler, you should be able to:
 source load_polaris_chrysalis_gnu_openmpi.sh
 ```
 
+or, if you deployed with `--with-albany` (see {ref}`dev-landice-albany`):
+
+```bash
+source load_polaris_albany_chrysalis_gnu_openmpi.sh
+```
+
 Then, you can build the MPAS model with
 
 ```bash

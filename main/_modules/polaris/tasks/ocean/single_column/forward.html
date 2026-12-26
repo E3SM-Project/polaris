@@ -478,7 +478,6 @@ window.runMermaid = runMermaid;</script>
   <h1>Source code for polaris.tasks.ocean.single_column.forward</h1><div class="highlight"><pre>
 <span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">polaris.constants</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_constant</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">polaris.ocean.model</span><span class="w"> </span><span class="kn">import</span> <span class="n">OceanModelStep</span><span class="p">,</span> <span class="n">get_time_interval_string</span>
 
 
@@ -930,13 +929,6 @@ window.runMermaid = runMermaid;</script>
         <span class="n">replacements</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span>
             <span class="n">output_interval</span><span class="o">=</span><span class="n">output_interval_str</span><span class="p">,</span>
             <span class="n">output_freq</span><span class="o">=</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">output_interval_seconds</span><span class="p">)</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span>
-            <span class="n">RhoSw</span><span class="o">=</span><span class="n">get_constant</span><span class="p">(</span><span class="s1">'seawater_density_reference'</span><span class="p">),</span>
-            <span class="n">sea_ice_reference_salinity</span><span class="o">=</span><span class="n">get_constant</span><span class="p">(</span>
-                <span class="s1">'sea_ice_reference_salinity'</span>
-            <span class="p">),</span>
-            <span class="n">latent_heat_of_fusion</span><span class="o">=</span><span class="n">get_constant</span><span class="p">(</span>
-                <span class="s1">'latent_heat_of_fusion_reference'</span>
-            <span class="p">),</span>
         <span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">task_name</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'frazil'</span><span class="p">,</span> <span class="s1">'frazil_melting_short'</span><span class="p">):</span>
             <span class="n">replacements</span><span class="p">[</span><span class="s1">'frazil_maximum_depth'</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">getfloat</span><span class="p">(</span>

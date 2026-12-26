@@ -256,26 +256,28 @@ The tasks in this suite include:</p>
 ocean/planar/baroclinic_channel/10km/threads
 ocean/planar/baroclinic_channel/10km/decomp
 ocean/planar/baroclinic_channel/10km/restart
+ocean/planar/ice_shelf_2d/5km/z-star/default/with_restart
+ocean/planar/ice_shelf_2d/5km/z-level/default/with_restart
 ocean/planar/inertial_gravity_wave/convergence_both
 ocean/planar/internal_wave/standard/default
 ocean/planar/internal_wave/vlr/default
-# ocean/planar/manufactured_solution/convergence_both
-ocean/single_column/cvmix
-ocean/single_column/ideal_age
+ocean/planar/manufactured_solution/convergence_both/default
+ocean/column/vmix_stable
 ocean/spherical/icos/cosine_bell/decomp
 ocean/spherical/icos/cosine_bell/restart
 
 ## viz
 ocean/planar/baroclinic_channel/10km/default
+ocean/planar/ice_shelf_2d/5km/z-star/default/with_viz
 ocean/spherical/icos/rotation_2d/with_viz
 </pre></div>
 </div>
 </section>
 <section id="ocean-suite-fanssie-pr">
 <span id="fanssie-pr-suite"></span><span id="fanssie_pr-suite"></span><h2>fanssie_pr suite<a class="headerlink" href="#ocean-suite-fanssie-pr" title="Link to this heading"></a></h2>
-<p>The <code class="docutils literal notranslate"><span class="pre">fanssie_pr</span></code> suite holds the tasks that need MPAS-Ocean from the FAnSSIE
-branch rather than from E3SM-Project, including all the ice-shelf tasks.  It
-also holds the <a class="reference internal" href="../landice/suites.html#landice-suite-mali-pr"><span class="std std-ref">mali_pr suite</span></a> tasks, since FAnSSIE carries MALI
+<p>The <code class="docutils literal notranslate"><span class="pre">fanssie_pr</span></code> suite holds the ice-shelf tasks, including <code class="docutils literal notranslate"><span class="pre">isomip_plus</span></code>,
+which needs MPAS-Ocean from the FAnSSIE branch rather than from E3SM-Project.
+It also holds the <a class="reference internal" href="../landice/suites.html#landice-suite-mali-pr"><span class="std std-ref">mali_pr suite</span></a> tasks, since FAnSSIE carries MALI
 changes for coupled ocean–ice-sheet work.  It must be run with MPAS-Ocean and
 MALI both built from the <code class="docutils literal notranslate"><span class="pre">e3sm_submodules/FAnSSIE</span></code> submodule (see
 <a class="reference internal" href="../../developers_guide/ocean/index.html#dev-ocean-fanssie"><span class="std std-ref">FAnSSIE</span></a>), in a Polaris environment with Albany (see

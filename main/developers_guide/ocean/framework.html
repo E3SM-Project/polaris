@@ -868,15 +868,6 @@ the evaluation time specified by the <code class="docutils literal notranslate">
 <p>The <a class="reference internal" href="generated/polaris.ocean.ice_shelf.IceShelfTask.html#polaris.ocean.ice_shelf.IceShelfTask" title="polaris.ocean.ice_shelf.IceShelfTask"><code class="xref py py-class docutils literal notranslate"><span class="pre">polaris.ocean.ice_shelf.IceShelfTask</span></code></a> class can serve as a
 parent class for ice shelf tests, such as
 <a class="reference internal" href="generated/polaris.tasks.ocean.ice_shelf_2d.default.Default.html#polaris.tasks.ocean.ice_shelf_2d.default.Default" title="polaris.tasks.ocean.ice_shelf_2d.default.Default"><code class="xref py py-class docutils literal notranslate"><span class="pre">polaris.tasks.ocean.ice_shelf_2d.default.Default</span></code></a>.</p>
-<p><a class="reference internal" href="generated/polaris.ocean.ice_shelf.IceShelfTask.configure.html#polaris.ocean.ice_shelf.IceShelfTask.configure" title="polaris.ocean.ice_shelf.IceShelfTask.configure"><code class="xref py py-meth docutils literal notranslate"><span class="pre">polaris.ocean.ice_shelf.IceShelfTask.configure()</span></code></a> refuses to set up
-the task if MPAS-Ocean has no <code class="docutils literal notranslate"><span class="pre">config_use_land_ice_pressure</span></code> option, which
-comes from
-<a class="reference external" href="https://github.com/E3SM-Project/E3SM/pull/8047">E3SM-Project/E3SM#8047</a> and
-is on the FAnSSIE branch but not yet in E3SM-Project (see
-<a class="reference internal" href="index.html#dev-ocean-fanssie"><span class="std std-ref">FAnSSIE</span></a>).  Without the option, MPAS-Ocean would ignore the
-land-ice pressure with only a printed warning and then abort on an unknown
-land-ice flux mode.  A task that overrides <code class="docutils literal notranslate"><span class="pre">configure()</span></code> must call
-<code class="docutils literal notranslate"><span class="pre">super().configure()</span></code> to keep this check.</p>
 <p>The <a class="reference internal" href="generated/polaris.ocean.ice_shelf.IceShelfTask.setup_ssh_adjustment_steps.html#polaris.ocean.ice_shelf.IceShelfTask.setup_ssh_adjustment_steps" title="polaris.ocean.ice_shelf.IceShelfTask.setup_ssh_adjustment_steps"><code class="xref py py-meth docutils literal notranslate"><span class="pre">polaris.ocean.ice_shelf.IceShelfTask.setup_ssh_adjustment_steps()</span></code></a>
 sets up <code class="docutils literal notranslate"><span class="pre">ssh_forward</span></code> and <code class="docutils literal notranslate"><span class="pre">ssh_adjustment</span></code> steps from the classes
 <a class="reference internal" href="generated/polaris.ocean.ice_shelf.SshForward.html#polaris.ocean.ice_shelf.SshForward" title="polaris.ocean.ice_shelf.ssh_forward.SshForward"><code class="xref py py-class docutils literal notranslate"><span class="pre">polaris.ocean.ice_shelf.ssh_forward.SshForward</span></code></a>

@@ -146,6 +146,10 @@ script similar to:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nb">source</span><span class="w"> </span>load_polaris_pm-cpu_gnu_mpich.sh
 </pre></div>
 </div>
+<p>or, if you deployed with <code class="docutils literal notranslate"><span class="pre">--with-albany</span></code> (see <a class="reference internal" href="../landice/index.html#dev-landice-albany"><span class="std std-ref">Albany</span></a>):</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nb">source</span><span class="w"> </span>load_polaris_albany_pm-cpu_gnu_mpich.sh
+</pre></div>
+</div>
 <p>Then, you can build the MPAS model with</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>make<span class="w"> </span><span class="o">[</span><span class="nv">DEBUG</span><span class="o">=</span>true<span class="o">]</span><span class="w"> </span><span class="o">[</span><span class="nv">ALBANY</span><span class="o">=</span>true<span class="o">]</span><span class="w"> </span>gnu-cray
 </pre></div>
@@ -168,7 +172,7 @@ load scrip will look something like:</p>
 <p>MALI is supported on Perlmutter’s GPU nodes with a GPU build of Albany
 (see <a class="reference internal" href="../landice/index.html#dev-landice-albany"><span class="std std-ref">Albany</span></a>).  Deploy with <code class="docutils literal notranslate"><span class="pre">--machine</span> <span class="pre">pm-gpu</span></code> and
 <code class="docutils literal notranslate"><span class="pre">--with-albany</span></code>, then source a load script similar to:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nb">source</span><span class="w"> </span>load_polaris_pm-gpu_gnugpu_mpich.sh
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nb">source</span><span class="w"> </span>load_polaris_albany_pm-gpu_gnugpu_mpich.sh
 </pre></div>
 </div>
 <p>Then, you can build MALI with</p>

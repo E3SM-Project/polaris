@@ -231,7 +231,7 @@ feature branches and E3SM <code class="docutils literal notranslate"><span class
 <code class="docutils literal notranslate"><span class="pre">FANSSIE.md</span></code> at the root of the branch gives its rules and a ledger of each
 change and its upstream status.</p>
 <p>E3SM-Project remains the default MPAS-Ocean source.  Tasks that need FAnSSIE,
-including all the ice-shelf tasks, are not in the regular suites.  To run them,
+such as <code class="docutils literal notranslate"><span class="pre">isomip_plus</span></code>, are not in the regular suites.  To run them,
 initialize the submodule and point the build to it:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>git<span class="w"> </span>submodule<span class="w"> </span>update<span class="w"> </span>--init<span class="w"> </span>e3sm_submodules/FAnSSIE
 polaris<span class="w"> </span>suite<span class="w"> </span>-c<span class="w"> </span>ocean<span class="w"> </span>-t<span class="w"> </span>fanssie_pr<span class="w"> </span>--model<span class="w"> </span>mpas-ocean<span class="w"> </span><span class="se">\</span>

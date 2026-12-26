@@ -116,7 +116,7 @@ feature branches and E3SM `master` are merged in, and nothing is rewritten.
 change and its upstream status.
 
 E3SM-Project remains the default MPAS-Ocean source.  Tasks that need FAnSSIE,
-including all the ice-shelf tasks, are not in the regular suites.  To run them,
+such as `isomip_plus`, are not in the regular suites.  To run them,
 initialize the submodule and point the build to it:
 
 ```bash

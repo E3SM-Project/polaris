@@ -173,13 +173,14 @@ that have Albany.</p>
 <p>The first deployment takes a while, since it installs pixi and builds the
 environment.  Do not add <code class="docutils literal notranslate"><span class="pre">--deploy-spack</span></code>: that rebuilds the Spack
 environments rather than using the shared ones, which takes hours.</p>
-<p>When it is done, you have a load script in the root of your clone.  Source it
-whenever you start a new shell to work with Polaris:</p>
+<p>When it is done, you have a load script in the root of your clone, with
+<code class="docutils literal notranslate"><span class="pre">albany</span></code> in its name.  Source it whenever you start a new shell to work with
+Polaris:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># pm-cpu</span>
-<span class="nb">source</span><span class="w"> </span>load_polaris_pm-cpu_gnu_mpich.sh
+<span class="nb">source</span><span class="w"> </span>load_polaris_albany_pm-cpu_gnu_mpich.sh
 
 <span class="c1"># pm-gpu</span>
-<span class="nb">source</span><span class="w"> </span>load_polaris_pm-gpu_gnugpu_mpich.sh
+<span class="nb">source</span><span class="w"> </span>load_polaris_albany_pm-gpu_gnugpu_mpich.sh
 </pre></div>
 </div>
 <p><a class="reference internal" href="../developers_guide/quick_start.html#dev-conda-env"><span class="std std-ref">Polaris pixi and spack environments, compilers and system modules</span></a> says more about deployment and its options.</p>

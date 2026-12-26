@@ -186,8 +186,10 @@ built with Trilinos in a Polaris Spack library environment deployed with
 </pre></div>
 </div>
 <p>Albany has its own library environments, named
-<code class="docutils literal notranslate"><span class="pre">spack_env_albany_&lt;compiler&gt;_&lt;mpi&gt;</span></code>, and its own software environment,
-<code class="docutils literal notranslate"><span class="pre">polaris_albany_software</span></code>, so environments without it are not modified.
+<code class="docutils literal notranslate"><span class="pre">spack_env_albany_&lt;compiler&gt;_&lt;mpi&gt;</span></code>, and its own load scripts, named
+<code class="docutils literal notranslate"><span class="pre">load_polaris_albany_&lt;machine&gt;_&lt;compiler&gt;_&lt;mpi&gt;.sh</span></code>, so environments and load
+scripts without it are not modified.  The Spack software environment has no
+Albany, so both kinds of load script share it.
 Add <code class="docutils literal notranslate"><span class="pre">--deploy-spack</span></code> to build these environments rather than load existing
 ones.  <code class="docutils literal notranslate"><span class="pre">deploy/albany_supported.txt</span></code> lists the machines, compilers
 and MPI libraries that support Albany, and <code class="docutils literal notranslate"><span class="pre">deploy/pins.cfg</span></code> pins Albany and

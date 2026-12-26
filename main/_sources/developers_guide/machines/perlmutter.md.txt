@@ -9,6 +9,12 @@ script similar to:
 source load_polaris_pm-cpu_gnu_mpich.sh
 ```
 
+or, if you deployed with `--with-albany` (see {ref}`dev-landice-albany`):
+
+```bash
+source load_polaris_albany_pm-cpu_gnu_mpich.sh
+```
+
 Then, you can build the MPAS model with
 
 ```bash
@@ -37,7 +43,7 @@ MALI is supported on Perlmutter's GPU nodes with a GPU build of Albany
 `--with-albany`, then source a load script similar to:
 
 ```bash
-source load_polaris_pm-gpu_gnugpu_mpich.sh
+source load_polaris_albany_pm-gpu_gnugpu_mpich.sh
 ```
 
 Then, you can build MALI with

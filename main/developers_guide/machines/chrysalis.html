@@ -153,6 +153,10 @@ been set up properly (see <a class="reference internal" href="../quick_start.htm
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nb">source</span><span class="w"> </span>load_polaris_chrysalis_gnu_openmpi.sh
 </pre></div>
 </div>
+<p>or, if you deployed with <code class="docutils literal notranslate"><span class="pre">--with-albany</span></code> (see <a class="reference internal" href="../landice/index.html#dev-landice-albany"><span class="std std-ref">Albany</span></a>):</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nb">source</span><span class="w"> </span>load_polaris_albany_chrysalis_gnu_openmpi.sh
+</pre></div>
+</div>
 <p>Then, you can build the MPAS model with</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>make<span class="w"> </span><span class="o">[</span><span class="nv">DEBUG</span><span class="o">=</span>true<span class="o">]</span><span class="w"> </span><span class="o">[</span><span class="nv">OPENMP</span><span class="o">=</span>true<span class="o">]</span><span class="w"> </span><span class="o">[</span><span class="nv">ALBANY</span><span class="o">=</span>true<span class="o">]</span><span class="w"> </span>gfortran
 </pre></div>

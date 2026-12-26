@@ -493,7 +493,6 @@ window.runMermaid = runMermaid;</script>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">ruamel.yaml</span><span class="w"> </span><span class="kn">import</span> <span class="n">YAML</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">polaris.constants</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_constant</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">polaris.model_step</span><span class="w"> </span><span class="kn">import</span> <span class="n">ModelStep</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">polaris.ocean.conservation</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">TRACERS_TO_CHECK</span><span class="p">,</span>
@@ -871,18 +870,6 @@ window.runMermaid = runMermaid;</script>
             <span class="s1">'model_inputs.yaml'</span><span class="p">,</span>
             <span class="n">template_replacements</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_get_model_input_replacements</span><span class="p">(),</span>
         <span class="p">)</span>
-
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'ocean'</span><span class="p">,</span> <span class="s1">'model'</span><span class="p">)</span> <span class="o">==</span> <span class="s1">'mpas-ocean'</span><span class="p">:</span>
-            <span class="c1"># Omega takes RhoSw from the Physical Constants Dictionary, so</span>
-            <span class="c1"># keep MPAS-Ocean's reference density consistent with it</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">add_model_config_options</span><span class="p">(</span>
-                <span class="n">options</span><span class="o">=</span><span class="p">{</span>
-                    <span class="s1">'config_density0'</span><span class="p">:</span> <span class="n">get_constant</span><span class="p">(</span>
-                        <span class="s1">'seawater_density_reference'</span>
-                    <span class="p">)</span>
-                <span class="p">},</span>
-                <span class="n">config_model</span><span class="o">=</span><span class="s1">'mpas-ocean'</span><span class="p">,</span>
-            <span class="p">)</span>
 
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">update_eos</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">update_namelist_eos</span><span class="p">()</span>

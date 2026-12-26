@@ -140,12 +140,6 @@
 <p>The framework defines an <code class="docutils literal notranslate"><span class="pre">IceShelfTask</span></code> class that provides methods common
 to tasks that feature ice shelf cavities.  It sets up ssh adjustment steps,
 described in <a class="reference internal" href="#ocean-ssh-adjustment"><span class="std std-ref">SSH adjustment steps</span></a>.</p>
-<p>Ice-shelf tasks need the land-ice options in MPAS-Ocean from
-<a class="reference external" href="https://github.com/E3SM-Project/E3SM/pull/8047">E3SM-Project/E3SM#8047</a>,
-which are on the FAnSSIE branch but not yet in E3SM-Project.  Setting up an
-ice-shelf task with an MPAS-Ocean build that lacks them fails with an error
-that says to build MPAS-Ocean from the <code class="docutils literal notranslate"><span class="pre">e3sm_submodules/FAnSSIE</span></code> submodule
-(see <a class="reference internal" href="../../../developers_guide/ocean/index.html#dev-ocean-fanssie"><span class="std std-ref">FAnSSIE</span></a>).</p>
 <section id="ocean-ssh-adjustment">
 <span id="ssh-adjustment-steps"></span><h2>SSH adjustment steps<a class="headerlink" href="#ocean-ssh-adjustment" title="Link to this heading"></a></h2>
 <p>For tasks that feature ice shelf cavities, a series of forward simulations is
