@@ -5,13 +5,13 @@ update, and the rows the new version supports
 
 import io
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Dict, List, Optional
 
 import pr_test_git as git_tools
 from pr_test_git import OMEGA_SUBMODULE, REF_PREFIX
 from pr_test_rows import Row
-from pr_test_setup import E3SM_SUBMODULE, MALI_SUBMODULE
+from pr_test_setup import E3SM_SUBMODULE, FANSSIE_SUBMODULE, MALI_SUBMODULE
 from ruamel.yaml import YAML
 
 SCHEMA_VERSION = 1
@@ -26,7 +26,17 @@ UPSTREAM = 'E3SM-Project/polaris'
 MARKER_PREFIX = 'polaris-update-test'
 
 #: the suite each model's rows run
-SUITES = {'omega': 'omega_pr', 'mpas-ocean': 'mpaso_pr', 'mali': 'mali_pr'}
+SUITES = {
+    'omega': 'omega_pr',
+    'mpas-ocean': 'mpaso_pr',
+    'mali': 'mali_pr',
+    'fanssie': 'fanssie_pr',
+}
+
+#: the file whose presence in a Polaris commit means it has FAnSSIE rows,
+#: which the table of supported machines does not list: one for each MALI
+#: row, since the suite builds MALI as well as MPAS-Ocean, with Albany
+FANSSIE_SUITE_FILE = 'polaris/suites/ocean/fanssie_pr.txt'
 
 #: the table of the machines, compilers and MPI libraries Polaris supports
 SUPPORTED_MACHINES = 'docs/developers_guide/supported_machines.yaml'
@@ -66,6 +76,10 @@ class PolarisSide:
     mali_commit : str, optional
         The MALI-Dev commit it pins, which MALI is built from, or ``None``
         if it has no MALI-Dev submodule
+
+    fanssie_commit : str, optional
+        The FAnSSIE commit it pins, which FAnSSIE rows build MPAS-Ocean and
+        MALI from, or ``None`` if it has no FAnSSIE submodule
     """
 
     polaris_commit: str
@@ -73,6 +87,7 @@ class PolarisSide:
     omega_commit: str
     e3sm_commit: str
     mali_commit: Optional[str] = None
+    fanssie_commit: Optional[str] = None
 
     def to_dict(self) -> Dict[str, Optional[str]]:
         """The side as it is written in the manifest"""
@@ -82,12 +97,14 @@ class PolarisSide:
             'omega_commit': self.omega_commit,
             'e3sm_commit': self.e3sm_commit,
             'mali_commit': self.mali_commit,
+            'fanssie_commit': self.fanssie_commit,
         }
 
     @classmethod
     def from_dict(cls, contents: Dict[str, Any]) -> 'PolarisSide':
         """Read the side as it is written in the manifest"""
         mali_commit = contents.get('mali_commit')
+        fanssie_commit = contents.get('fanssie_commit')
         return cls(
             polaris_commit=str(contents['polaris_commit']),
             polaris_version=str(contents['polaris_version']),
@@ -95,6 +112,10 @@ class PolarisSide:
             e3sm_commit=str(contents['e3sm_commit']),
             # manifests from before MALI rows have no MALI-Dev commit
             mali_commit=None if mali_commit is None else str(mali_commit),
+            # and those from before FAnSSIE rows no FAnSSIE commit
+            fanssie_commit=(
+                None if fanssie_commit is None else str(fanssie_commit)
+            ),
         )
 
 
@@ -194,7 +215,8 @@ def read_side(polaris_dir: str, commit: str) -> PolarisSide:
         e3sm_commit=git_tools.submodule_pin(
             polaris_dir, commit, E3SM_SUBMODULE
         ),
-        mali_commit=_get_mali_pin(polaris_dir, commit),
+        mali_commit=_get_pin(polaris_dir, commit, MALI_SUBMODULE),
+        fanssie_commit=_get_pin(polaris_dir, commit, FANSSIE_SUBMODULE),
     )
 
 
@@ -215,23 +237,26 @@ def read_rows(polaris_dir: str, commit: str) -> List[Row]:
     -------
     rows : list of pr_test_rows.Row
         A row for each machine, compiler and model, MPAS-Ocean first on
-        each machine, as the table lists them
+        each machine, as the table lists them, with a FAnSSIE row after
+        each MALI row if the commit has FAnSSIE rows
     """
     text = git_tools.show_file(polaris_dir, commit, SUPPORTED_MACHINES)
     table = _yaml().load(text)
+    fanssie = _has_fanssie_rows(polaris_dir, commit)
     rows = []
     for machine in table['machines']:
         for entry in machine['models']:
             if entry.get('compiler') is None:
                 continue
-            rows.append(
-                Row(
-                    machine=str(machine['name']),
-                    compiler=str(entry['compiler']),
-                    mpi=str(entry['mpi']),
-                    model=_MODELS[str(entry['model'])],
-                )
+            row = Row(
+                machine=str(machine['name']),
+                compiler=str(entry['compiler']),
+                mpi=str(entry['mpi']),
+                model=_MODELS[str(entry['model'])],
             )
+            rows.append(row)
+            if fanssie and row.model == 'mali':
+                rows.append(replace(row, model='fanssie'))
     return rows
 
 
@@ -335,6 +360,7 @@ class Manifest:
             'omega_commit': self.test.omega_commit,
             'e3sm_commit': self.test.e3sm_commit,
             'mali_commit': self.test.mali_commit,
+            'fanssie_commit': self.test.fanssie_commit,
             'omega_merge': (
                 None
                 if self.omega_merge is None
@@ -466,15 +492,24 @@ def fetch_manifest(polaris_dir: str, fork: str, branch: str) -> Manifest:
     return manifest
 
 
-def _get_mali_pin(polaris_dir, commit):
+def _get_pin(polaris_dir, commit, submodule):
     """
-    The MALI-Dev commit a Polaris commit pins, or ``None`` for a Polaris
-    from before it had MALI
+    The commit a Polaris commit pins a submodule to, or ``None`` for a
+    Polaris from before it had the submodule
     """
     try:
-        return git_tools.submodule_pin(polaris_dir, commit, MALI_SUBMODULE)
+        return git_tools.submodule_pin(polaris_dir, commit, submodule)
     except git_tools.GitError:
         return None
+
+
+def _has_fanssie_rows(polaris_dir, commit):
+    """Whether a Polaris commit has the suite that FAnSSIE rows run"""
+    try:
+        git_tools.show_file(polaris_dir, commit, FANSSIE_SUITE_FILE)
+    except git_tools.GitError:
+        return False
+    return True
 
 
 def _yaml():

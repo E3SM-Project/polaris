@@ -3,8 +3,8 @@ The tester's setup: check the checkout and loaded environment against the
 manifest, then, for each row the load script tests, find or set up a
 baseline, set up the PR suite and any CTests, and submit or print the jobs
 
-A load script with Albany tests the MALI rows of its machine and compiler,
-and any other load script tests the MPAS-Ocean and Omega rows.
+A load script with Albany tests the MALI and FAnSSIE rows of its machine and
+compiler, and any other load script tests the MPAS-Ocean and Omega rows.
 """
 
 import os
@@ -14,7 +14,7 @@ from typing import Dict, List, Optional, Tuple
 import pr_test_git as git_tools
 import pr_test_setup as setup_tools
 from polaris_update_deploy import (
-    ALBANY_MODEL,
+    ALBANY_MODELS,
     SPACK_VIEW_VARIABLE,
     DeployError,
     is_albany_view,
@@ -33,6 +33,7 @@ from pr_test_setup import (
     ALBANY_LOAD_SCRIPT,
     BUILD_TYPE,
     E3SM_SUBMODULE,
+    FANSSIE_SUBMODULE,
     MALI_SUBMODULE,
     Baseline,
     Job,
@@ -76,7 +77,8 @@ def run_setup(
     baseline_load_script : str, optional
         The load script for the same compiler in a second Polaris checkout
         at the manifest's baseline commit, needed when the manifest has a
-        baseline.  For MALI rows, it must be from a deployment with Albany.
+        baseline.  For MALI and FAnSSIE rows, it must be from a deployment
+        with Albany.
 
     no_baseline : str, optional
         Why these rows run without the manifest's baseline, for rows the
@@ -84,7 +86,7 @@ def run_setup(
 
     model : str, optional
         Set up only the load script's row for this model, ``omega``,
-        ``mpas-ocean`` or ``mali``, rather than all of its rows
+        ``mpas-ocean``, ``mali`` or ``fanssie``, rather than all of its rows
 
     parallel : bool, optional
         Whether the PR suites, and baselines that are set up here, run
@@ -224,8 +226,10 @@ def _set_up_row(
         if omega:
             component = manifest.baseline.omega_commit
             setup_tools.ensure_commit(config.omega_repo, OMEGA_URL, component)
-        elif row.model == ALBANY_MODEL:
-            component = _get_mali_baseline_commit(manifest.baseline)
+        elif row.model in ALBANY_MODELS:
+            component = _get_albany_baseline_commit(
+                manifest.baseline, row.model
+            )
         else:
             component = manifest.baseline.e3sm_commit
         criteria = BaselineCriteria(
@@ -314,8 +318,8 @@ def _set_up_row(
 
 def _get_env_rows(manifest: Manifest) -> List[Row]:
     """
-    The manifest's rows for the loaded Polaris environment: the MALI rows
-    for a load script with Albany, and the other rows otherwise
+    The manifest's rows for the loaded Polaris environment: the MALI and
+    FAnSSIE rows for a load script with Albany, and the other rows otherwise
     """
     machine = os.environ.get('POLARIS_MACHINE')
     compiler = os.environ.get('POLARIS_COMPILER')
@@ -337,17 +341,17 @@ def _get_env_rows(manifest: Manifest) -> List[Row]:
             f'{machine}/{compiler} use {rows[0].mpi}.'
         )
     albany = environment_has_albany()
-    env_rows = [row for row in rows if (row.model == ALBANY_MODEL) == albany]
+    env_rows = [row for row in rows if (row.model in ALBANY_MODELS) == albany]
     if albany and not env_rows:
         raise SetupError(
-            f'The loaded load script has Albany, so it tests only MALI rows, '
-            f'and there is no MALI row for {machine}/{compiler}.  Source the '
-            f'load script without Albany.'
+            f'The loaded load script has Albany, so it tests only MALI and '
+            f'FAnSSIE rows, and there are none for {machine}/{compiler}.  '
+            f'Source the load script without Albany.'
         )
     if not env_rows:
         raise SetupError(
             f'The loaded load script has no Albany, and the only rows for '
-            f'{machine}/{compiler} are MALI rows.  Source '
+            f'{machine}/{compiler} are MALI and FAnSSIE rows.  Source '
             f'{ALBANY_LOAD_SCRIPT}_{machine}_{compiler}_{rows[0].mpi}.sh.'
         )
     return env_rows
@@ -359,10 +363,10 @@ def _get_baseline_checkout(manifest, row, load_script, polaris_main):
     by its load script or the settings' ``polaris_main``
     """
     baseline = manifest.baseline
-    if row.model == ALBANY_MODEL:
+    if row.model in ALBANY_MODELS:
         # a Polaris from before MALI has no MALI baseline to find a load
         # script for
-        _get_mali_baseline_commit(baseline)
+        _get_albany_baseline_commit(baseline, row.model)
     if load_script is None:
         if polaris_main is None:
             raise SetupError(
@@ -375,10 +379,10 @@ def _get_baseline_checkout(manifest, row, load_script, polaris_main):
                 f'reason if it cannot run.'
             )
         load_script = setup_tools.find_load_script(
-            polaris_main, row, albany=row.model == ALBANY_MODEL
+            polaris_main, row, albany=row.model in ALBANY_MODELS
         )
     directory, compiler = setup_tools.read_load_script(load_script, row)
-    if row.model == ALBANY_MODEL:
+    if row.model in ALBANY_MODELS:
         _check_albany_load_script(load_script, baseline)
     polaris_hash = setup_tools.check_checkout(
         directory, baseline.polaris_commit, 'baseline Polaris commit'
@@ -397,8 +401,8 @@ def _get_baseline_checkout(manifest, row, load_script, polaris_main):
 
 def _check_pins(polaris_dir: str, side: PolarisSide, what: str) -> None:
     """
-    Check that a checkout pins the Omega, E3SM and any MALI-Dev commits of
-    a side
+    Check that a checkout pins the Omega, E3SM and any MALI-Dev and
+    FAnSSIE commits of a side
     """
     pins = [
         (OMEGA_SUBMODULE, side.omega_commit),
@@ -406,6 +410,8 @@ def _check_pins(polaris_dir: str, side: PolarisSide, what: str) -> None:
     ]
     if side.mali_commit is not None:
         pins.append((MALI_SUBMODULE, side.mali_commit))
+    if side.fanssie_commit is not None:
+        pins.append((FANSSIE_SUBMODULE, side.fanssie_commit))
     for path, expected in pins:
         pin = git_tools.submodule_pin(polaris_dir, 'HEAD', path)
         if pin != expected:
@@ -417,8 +423,8 @@ def _check_pins(polaris_dir: str, side: PolarisSide, what: str) -> None:
 
 def _check_albany_load_script(load_script, baseline):
     """
-    Check that the load script a MALI baseline is set up with is from a
-    deployment with Albany, which the baseline's MALI is built with
+    Check that the load script a MALI or FAnSSIE baseline is set up with is
+    from a deployment with Albany, which the baseline's MALI is built with
     """
     with open(load_script, 'r', encoding='utf-8') as f:
         view = setup_tools.read_exports(f.read()).get(SPACK_VIEW_VARIABLE)
@@ -426,22 +432,33 @@ def _check_albany_load_script(load_script, baseline):
         return
     raise SetupError(
         f'The baseline load script {load_script} is not from a deployment '
-        f'with Albany, which MALI rows need.  Pass --baseline-load-script '
-        f'with the load script of a Polaris checkout at '
-        f'{baseline.polaris_commit[:12]} deployed with --with-albany, or '
+        f'with Albany, which MALI and FAnSSIE rows need.  Pass '
+        f'--baseline-load-script with the load script of a Polaris checkout '
+        f'at {baseline.polaris_commit[:12]} deployed with --with-albany, or '
         f'--no-baseline with the reason if there is none.'
     )
 
 
-def _get_mali_baseline_commit(baseline: PolarisSide) -> str:
-    """The MALI-Dev commit that a MALI baseline is built from"""
-    if baseline.mali_commit is None:
+def _get_albany_baseline_commit(baseline: PolarisSide, model: str) -> str:
+    """
+    The commit that a MALI baseline is built from, in MALI-Dev, or a
+    FAnSSIE baseline, in FAnSSIE
+    """
+    if model == 'fanssie':
+        commit = baseline.fanssie_commit
+        submodule = FANSSIE_SUBMODULE
+        label = 'FAnSSIE'
+    else:
+        commit = baseline.mali_commit
+        submodule = MALI_SUBMODULE
+        label = 'MALI'
+    if commit is None:
         raise SetupError(
             f'The baseline Polaris {baseline.polaris_commit[:12]} has no '
-            f'{MALI_SUBMODULE} submodule, so MALI rows cannot be compared '
+            f'{submodule} submodule, so {label} rows cannot be compared '
             f'with it.  Pass --no-baseline with the reason.'
         )
-    return baseline.mali_commit
+    return commit
 
 
 def _prepare_omega(config, manifest: Manifest):

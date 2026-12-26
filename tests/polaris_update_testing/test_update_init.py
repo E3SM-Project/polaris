@@ -8,7 +8,13 @@ from polaris_update_manifest import (
     fetch_manifest,
 )
 from pr_test_rows import Row
-from update_fixtures import E3SM_PIN, MALI_PIN, git, make_fixture
+from update_fixtures import (
+    E3SM_PIN,
+    FANSSIE_PIN,
+    MALI_PIN,
+    git,
+    make_fixture,
+)
 
 
 @pytest.fixture
@@ -147,6 +153,51 @@ def test_init_mali_rows(tmp_path, monkeypatch):
     assert f'MALI-Dev {MALI_PIN}' in polaris_update_init.format_result(
         result, fixture.polaris_dir
     )
+
+
+def test_init_fanssie_rows(tmp_path, monkeypatch):
+    fixture = make_fixture(tmp_path, monkeypatch, fanssie=True)
+
+    result = _initiate(fixture, baseline_ref='main', push=True)
+
+    manifest = result.manifest
+    # a FAnSSIE row follows each MALI row, though the table lists none
+    assert [row.name for row in manifest.rows] == [
+        'aurora/intel/omega',
+        'chrysalis/gnu/mpas-ocean',
+        'chrysalis/intel/omega',
+        'chrysalis/gnu/omega',
+        'chrysalis/gnu/mali',
+        'chrysalis/gnu/fanssie',
+        'pm-cpu/gnu/omega',
+        'pm-cpu/gnu/mali',
+        'pm-cpu/gnu/fanssie',
+        'pm-gpu/gnugpu/omega',
+        'pm-gpu/gnugpu/mali',
+        'pm-gpu/gnugpu/fanssie',
+    ]
+    assert manifest.rows[5].label == 'chrysalis, gnu, openmpi (FAnSSIE)'
+    assert manifest.test.fanssie_commit == FANSSIE_PIN
+    assert manifest.baseline is not None
+    assert manifest.baseline.fanssie_commit == FANSSIE_PIN
+    assert fetch_manifest(
+        fixture.polaris_dir, fixture.fork, manifest.branch
+    ) == (manifest)
+    assert f'FAnSSIE {FANSSIE_PIN}' in polaris_update_init.format_result(
+        result, fixture.polaris_dir
+    )
+
+
+def test_manifest_from_before_fanssie(tmp_path, monkeypatch):
+    fixture = make_fixture(tmp_path, monkeypatch, mali=True)
+    manifest = _initiate(fixture, baseline_ref='main').manifest
+    # a Polaris with MALI but not FAnSSIE has no FAnSSIE rows
+    assert manifest.test.fanssie_commit is None
+    assert all(row.model != 'fanssie' for row in manifest.rows)
+    text = re.sub(r' *fanssie_commit:.*\n', '', manifest.to_yaml())
+
+    assert 'fanssie_commit' not in text
+    assert Manifest.from_yaml(text) == manifest
 
 
 def test_manifest_from_before_mali(fixture):

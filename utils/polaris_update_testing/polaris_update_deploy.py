@@ -2,7 +2,8 @@
 Deploying the Spack environments of a Polaris version update, and telling
 which environments a load script uses
 
-MALI rows need Spack environments with Albany, which ``./deploy.py
+MALI and FAnSSIE rows need Spack environments with Albany, which
+``./deploy.py
 --with-albany`` deploys in the same checkout, after the environments without
 Albany, whose software environment it reuses.  Its load scripts are named
 ``load_polaris_albany_<machine>_<compiler>_<mpi>.sh``.
@@ -34,8 +35,9 @@ MACHE_DISTRIBUTIONS = ['e3sm-mache', 'mache']
 #: the variable a load script sets to the Spack environment it uses
 SPACK_VIEW_VARIABLE = 'MACHE_DEPLOY_SPACK_LIBRARY_VIEW'
 
-#: the model whose rows need the Spack environments with Albany
-ALBANY_MODEL = 'mali'
+#: the models whose rows need the Spack environments with Albany: MALI,
+#: and FAnSSIE, whose suite builds MALI as well as MPAS-Ocean
+ALBANY_MODELS = frozenset({'mali', 'fanssie'})
 
 #: how the Spack library environments with Albany are named, before
 #: ``_<compiler>_<mpi>``, as ``deploy/hooks.py`` names them
@@ -76,7 +78,7 @@ class Deployment:
 
     albany : bool, optional
         Whether the command deploys the environments with Albany, which
-        MALI rows use
+        MALI and FAnSSIE rows use
 
     ran : bool
         Whether the command was run
@@ -114,9 +116,9 @@ def run_deploy(
     """
     Deploy, or show how to deploy, the Spack environments for a machine's
     rows, and check the load scripts.  The environments with Albany, for
-    the PR's MALI rows, are deployed after the others, in the same
-    checkout, except on a machine in ``ALBANY_JOB_MACHINES`` until a batch
-    job has built them.
+    the PR's MALI and FAnSSIE rows, are deployed after the others, in the
+    same checkout, except on a machine in ``ALBANY_JOB_MACHINES`` until a
+    batch job has built them.
 
     Parameters
     ----------
@@ -157,7 +159,7 @@ def run_deploy(
     -------
     deployments : list of polaris_update_deploy.Deployment
         A deployment for each machine, and one with Albany for each machine
-        with MALI rows
+        with MALI or FAnSSIE rows
     """
     if (mache_fork is None) != (mache_branch is None):
         raise DeployError(
@@ -181,13 +183,13 @@ def run_deploy(
     unsupported = [
         row.name
         for row in rows
-        if row.model == ALBANY_MODEL
+        if row.model in ALBANY_MODELS
         and (row.machine, row.compiler, row.mpi) not in albany_supported
     ]
     if unsupported:
         raise DeployError(
-            f"The PR's {ALBANY_SUPPORTED} does not list these MALI rows, so "
-            f'no environment with Albany can be deployed for them: '
+            f"The PR's {ALBANY_SUPPORTED} does not list these MALI or FAnSSIE "
+            f'rows, so no environment with Albany can be deployed for them: '
             f'{", ".join(unsupported)}.  Leave them out with init --rows.'
         )
     deployments = []
@@ -207,17 +209,17 @@ def run_deploy(
         )
         log = os.path.join(log_dir, f'deploy_{row_machine}.log')
         deployments.append(Deployment(row_machine, command, path, log))
-        mali_rows = [
+        albany_rows = [
             row
             for row in machine_rows
-            if row.model == ALBANY_MODEL
+            if row.model in ALBANY_MODELS
             and (row.machine, row.compiler, row.mpi) in albany_supported
         ]
-        if not mali_rows:
+        if not albany_rows:
             continue
         command = get_deploy_command(
             row_machine,
-            mali_rows,
+            albany_rows,
             spack_path,
             recreate,
             mache_fork,
@@ -240,7 +242,7 @@ def run_deploy(
                 row
                 for row in rows
                 if row.machine == deployment.machine
-                and (row.model == ALBANY_MODEL) == deployment.albany
+                and (row.model in ALBANY_MODELS) == deployment.albany
             ],
             deployment.spack_path,
             albany=deployment.albany,
@@ -283,7 +285,8 @@ def get_deploy_command(
         The mache branch on ``mache_fork``
 
     albany : bool, optional
-        Whether to deploy the environments with Albany, which MALI rows use
+        Whether to deploy the environments with Albany, which MALI and
+        FAnSSIE rows use
 
     Returns
     -------
@@ -531,8 +534,8 @@ def format_deployments(deployments: List[Deployment], polaris_dir: str) -> str:
         command = shlex.join(deployment.command)
         if deployment.albany:
             lines.append(
-                f'{deployment.machine} with Albany, for MALI rows: '
-                f'{deployment.spack_path}'
+                f'{deployment.machine} with Albany, for MALI and FAnSSIE '
+                f'rows: {deployment.spack_path}'
             )
         else:
             lines.append(f'{deployment.machine}: {deployment.spack_path}')
@@ -580,7 +583,7 @@ def _needs_job(deployment, rows, recreate):
     for compiler, mpi in dict.fromkeys(
         (row.compiler, row.mpi)
         for row in rows
-        if row.machine == deployment.machine and row.model == ALBANY_MODEL
+        if row.machine == deployment.machine and row.model in ALBANY_MODELS
     ):
         view = os.path.join(
             environments,

@@ -12,6 +12,7 @@ import pytest
 from polaris_update_manifest import MARKER_PREFIX, OmegaMerge
 from update_fixtures import (
     ALBANY_VIEW,
+    FANSSIE_PIN,
     MALI_PIN,
     load_env,
     make_tester,
@@ -22,6 +23,9 @@ SUITE_MD = {
     'mpaso_pr': '### Polaris `mpaso_pr` suite\n- Result: All tests passed\n',
     'omega_pr': '### Polaris `omega_pr` suite\n- Result: All tests passed\n',
     'mali_pr': '### Polaris `mali_pr` suite\n- Result: All tests passed\n',
+    'fanssie_pr': (
+        '### Polaris `fanssie_pr` suite\n- Result: All tests passed\n'
+    ),
 }
 
 CTEST_MD = '### CTest unit tests:\n- Result: All tests passed\n'
@@ -269,6 +273,36 @@ def test_report_mali_row(tmp_path, monkeypatch):
     lines = polaris_update_status.run_status(835, manifest).splitlines()
     rows = {line.split()[0]: line for line in lines[1:] if line.strip()}
     assert 'pass' in rows['chrysalis/gnu/mali/shared']
+
+
+def test_report_fanssie_row(tmp_path, monkeypatch):
+    fixture, manifest, _ = make_tester(
+        tmp_path,
+        monkeypatch,
+        fanssie=True,
+        row_names=['chrysalis/gnu/fanssie'],
+    )
+    load_env(monkeypatch, fixture, 'chrysalis', 'gnu', 'openmpi', albany=True)
+    _set_up(
+        fixture, manifest, tmp_path / 'load_main_albany.sh', view=ALBANY_VIEW
+    )
+
+    text, _ = _report(fixture, manifest)
+
+    assert (
+        '| chrysalis, gnu, openmpi (FAnSSIE) | `fanssie_pr`: 3 of 3 passed '
+        '|  |  |'
+    ) in text
+    fanssie = (
+        f'FAnSSIE [`fffffff`](https://github.com/E3SM-Ocean-Discussion/E3SM/'
+        f'commit/{FANSSIE_PIN})'
+    )
+    # for the PR and for the baseline, but no MALI-Dev, which no row builds
+    assert text.count(fanssie) == 2
+    assert 'MALI-Dev' not in text
+    marker = pr_test_report.parse_marker(text, MARKER_PREFIX)
+    assert marker is not None
+    assert [row['row'] for row in marker['rows']] == ['chrysalis/gnu/fanssie']
 
 
 def _mock_comments(monkeypatch, fixture, comments):

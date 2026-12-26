@@ -32,6 +32,12 @@ E3SM_PIN = 'e' * 40
 #: the MALI-Dev commit both Polaris commits pin in a fixture with MALI
 MALI_PIN = 'd' * 40
 
+#: the FAnSSIE commit both Polaris commits pin in a fixture with FAnSSIE
+FANSSIE_PIN = 'f' * 40
+
+#: the suite file whose presence gives a Polaris commit FAnSSIE rows
+FANSSIE_SUITE = 'polaris/suites/ocean/fanssie_pr.txt'
+
 OLD_TABLE = """machines:
   - name: chrysalis
     models:
@@ -175,13 +181,15 @@ class Fixture:
     e3sm_head: str
 
 
-def make_fixture(tmp_path, monkeypatch, mali=False):
+def make_fixture(tmp_path, monkeypatch, mali=False, fanssie=False):
     """
     Local stand-ins for E3SM-Project/polaris with a version update PR,
     E3SM-Project/Omega, the requester's Polaris fork, and Polaris checkouts
     of the PR and of main.  With ``mali``, both Polaris commits pin MALI-Dev
-    and the PR has MALI rows.
+    and the PR has MALI rows.  With ``fanssie``, which implies ``mali``,
+    both also pin FAnSSIE and have its suite, so the PR has FAnSSIE rows.
     """
+    mali = mali or fanssie
     omega = tmp_path / 'omega-work'
     omega.mkdir()
     git(omega, 'init', '-q')
@@ -230,7 +238,11 @@ def make_fixture(tmp_path, monkeypatch, mali=False):
         lines = ['[deploy]', f'spack = {SHARED_SPACK}']
         lines += [f'{option} = {value}' for option, value in options.items()]
         files[f'polaris/machines/{machine}.cfg'] = '\n'.join(lines) + '\n'
-    main = _commit(work, files, 'Polaris 1.1.0-alpha.7', old_pin, mali)
+    if fanssie:
+        files[FANSSIE_SUITE] = 'landice/dome/2km/sia/decomp\n'
+    main = _commit(
+        work, files, 'Polaris 1.1.0-alpha.7', old_pin, mali, fanssie
+    )
     pr_files = {
         'polaris/version.py': "__version__ = '1.2.0-alpha.1'\n",
         'docs/developers_guide/supported_machines.yaml': NEW_TABLE,
@@ -238,7 +250,9 @@ def make_fixture(tmp_path, monkeypatch, mali=False):
     if mali:
         pr_files['docs/developers_guide/supported_machines.yaml'] = MALI_TABLE
         pr_files['deploy/albany_supported.txt'] = ALBANY_SUPPORTED
-    pr_head = _commit(work, pr_files, 'Update to 1.2.0-alpha.1', new_pin, mali)
+    pr_head = _commit(
+        work, pr_files, 'Update to 1.2.0-alpha.1', new_pin, mali, fanssie
+    )
     upstream = tmp_path / 'polaris.git'
     git(tmp_path, 'init', '-q', '--bare', str(upstream))
     git(
@@ -311,13 +325,14 @@ def make_tester(
     merge_omega_prs=(),
     mali=False,
     row_names=None,
+    fanssie=False,
 ):
     """
     A pushed test branch, a loaded chrysalis/gnu environment with the
     shared Spack environments, and stand-ins for polaris suite, the CTest
     utility and the scheduler
     """
-    fixture = make_fixture(tmp_path, monkeypatch, mali=mali)
+    fixture = make_fixture(tmp_path, monkeypatch, mali=mali, fanssie=fanssie)
     manifest = polaris_update_init.initiate(
         config=fixture.config,
         pull_request=835,
@@ -393,7 +408,7 @@ def write_load_script(
     return str(path)
 
 
-def _commit(path, files, message, omega_pin=None, mali=False):
+def _commit(path, files, message, omega_pin=None, mali=False, fanssie=False):
     """Write files in a fixture repository, pin submodules and commit"""
     for filename, text in files.items():
         (Path(path) / filename).parent.mkdir(parents=True, exist_ok=True)
@@ -406,6 +421,8 @@ def _commit(path, files, message, omega_pin=None, mali=False):
         ]
         if mali:
             pins.append(('e3sm_submodules/MALI-Dev', MALI_PIN))
+        if fanssie:
+            pins.append(('e3sm_submodules/FAnSSIE', FANSSIE_PIN))
         for submodule, pin in pins:
             git(
                 path,
