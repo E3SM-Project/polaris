@@ -511,11 +511,12 @@ provided, MPAS-Ocean is usually detected automatically; otherwise, provide
 
 Polaris builds MALI automatically during setup of tasks that run it, placing
 the build in `${WORKDIR}/landice_build` by default.  The build has Albany
-when the environment was deployed with `--with-albany`.  See
+when you source a load script from a deployment with `--with-albany`, which
+is named `load_polaris_albany_<machine>_<compiler>_<mpi>.sh`.  See
 {ref}`dev-landice-build` and {ref}`dev-landice-albany`.
 
 ```bash
-source ./load_<env_name>_<machine>_<compiler>_<mpi>.sh
+source ./load_polaris_albany_<machine>_<compiler>_<mpi>.sh
 polaris suite -c landice -t mali_pr -m $MACHINE -w $WORKDIR
 ```
 

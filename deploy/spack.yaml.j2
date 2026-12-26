@@ -31,7 +31,7 @@ library:
   - "hdf5@{{ spack.hdf5 }}+cxx+fortran+hl+mpi+shared"
   - "netcdf-c@{{ all.netcdf_c }}+mpi~parallel-netcdf"
   - "netcdf-fortran@{{ all.netcdf_fortran }}"
-  - "parallel-netcdf@{{ all.pnetcdf }}+cxx+fortran"
+  - "parallel-netcdf@{{ spack.pnetcdf }}+cxx+fortran"
 {%- endif %}
   - "metis@{{ all.metis }}+int64+real64~shared+pic"
   - "parmetis@{{ spack.parmetis }}+int64~shared+pic"
