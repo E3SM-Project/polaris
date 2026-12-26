@@ -1,0 +1,6 @@
+﻿polaris.mesh.spherical.unified.edge\_repair.repair\_short\_edges
+================================================================
+
+.. currentmodule:: polaris.mesh.spherical.unified.edge_repair
+
+.. autofunction:: repair_short_edges

@@ -1,0 +1,6 @@
+﻿polaris.e3sm.init.inputdata.omega\_dir
+======================================
+
+.. currentmodule:: polaris.e3sm.init.inputdata
+
+.. autofunction:: omega_dir

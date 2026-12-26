@@ -1,0 +1,6 @@
+﻿polaris.mesh.spherical.unified.edge\_repair.collapse\_edges
+===========================================================
+
+.. currentmodule:: polaris.mesh.spherical.unified.edge_repair
+
+.. autofunction:: collapse_edges

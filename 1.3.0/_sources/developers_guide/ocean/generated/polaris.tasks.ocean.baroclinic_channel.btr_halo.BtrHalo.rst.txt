@@ -1,0 +1,32 @@
+﻿polaris.tasks.ocean.baroclinic\_channel.btr\_halo.BtrHalo
+=========================================================
+
+.. currentmodule:: polaris.tasks.ocean.baroclinic_channel.btr_halo
+
+.. autoclass:: BtrHalo
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~BtrHalo.__init__
+      ~BtrHalo.add_step
+      ~BtrHalo.configure
+      ~BtrHalo.remove_step
+      ~BtrHalo.set_shared_config
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~BtrHalo.btr_halo_factors
+   
+   

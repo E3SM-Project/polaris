@@ -1,0 +1,25 @@
+﻿polaris.run.graph.StepGraph
+===========================
+
+.. currentmodule:: polaris.run.graph
+
+.. autoclass:: StepGraph
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~StepGraph.__init__
+      ~StepGraph.dependents
+      ~StepGraph.descendants
+      ~StepGraph.widest_concurrent
+   
+   
+
+   
+   
+   

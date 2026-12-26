@@ -1,0 +1,29 @@
+﻿polaris.tasks.ocean.analysis.climatology\_commands.ClimatologyCommands
+======================================================================
+
+.. currentmodule:: polaris.tasks.ocean.analysis.climatology_commands
+
+.. autoclass:: ClimatologyCommands
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~ClimatologyCommands.__init__
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~ClimatologyCommands.rounds
+      ~ClimatologyCommands.filenames
+   
+   

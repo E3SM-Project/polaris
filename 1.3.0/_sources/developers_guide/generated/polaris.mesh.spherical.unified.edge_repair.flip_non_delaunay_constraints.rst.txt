@@ -1,0 +1,6 @@
+﻿polaris.mesh.spherical.unified.edge\_repair.flip\_non\_delaunay\_constraints
+============================================================================
+
+.. currentmodule:: polaris.mesh.spherical.unified.edge_repair
+
+.. autofunction:: flip_non_delaunay_constraints

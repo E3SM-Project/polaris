@@ -1,0 +1,26 @@
+﻿polaris.tasks.ocean.realistic\_global.analysis\_output.SamplingConvergence
+==========================================================================
+
+.. currentmodule:: polaris.tasks.ocean.realistic_global.analysis_output
+
+.. autoclass:: SamplingConvergence
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~SamplingConvergence.__init__
+      ~SamplingConvergence.add_step
+      ~SamplingConvergence.configure
+      ~SamplingConvergence.remove_step
+      ~SamplingConvergence.set_shared_config
+   
+   
+
+   
+   
+   

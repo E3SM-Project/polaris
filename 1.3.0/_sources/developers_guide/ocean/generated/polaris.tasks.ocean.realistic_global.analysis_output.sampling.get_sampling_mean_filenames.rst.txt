@@ -1,0 +1,6 @@
+﻿polaris.tasks.ocean.realistic\_global.analysis\_output.sampling.get\_sampling\_mean\_filenames
+==============================================================================================
+
+.. currentmodule:: polaris.tasks.ocean.realistic_global.analysis_output.sampling
+
+.. autofunction:: get_sampling_mean_filenames

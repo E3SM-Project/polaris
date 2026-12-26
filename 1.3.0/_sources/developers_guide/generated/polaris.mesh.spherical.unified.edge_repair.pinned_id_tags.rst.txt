@@ -1,0 +1,6 @@
+﻿polaris.mesh.spherical.unified.edge\_repair.pinned\_id\_tags
+============================================================
+
+.. currentmodule:: polaris.mesh.spherical.unified.edge_repair
+
+.. autofunction:: pinned_id_tags

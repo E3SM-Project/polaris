@@ -1,0 +1,22 @@
+﻿polaris.mesh.spherical.unified.edge\_repair.MeshEdges
+=====================================================
+
+.. currentmodule:: polaris.mesh.spherical.unified.edge_repair
+
+.. autoclass:: MeshEdges
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~MeshEdges.__init__
+   
+   
+
+   
+   
+   

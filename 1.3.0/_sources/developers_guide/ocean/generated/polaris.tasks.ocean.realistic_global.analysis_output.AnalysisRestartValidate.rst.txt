@@ -1,0 +1,71 @@
+﻿polaris.tasks.ocean.realistic\_global.analysis\_output.AnalysisRestartValidate
+==============================================================================
+
+.. currentmodule:: polaris.tasks.ocean.realistic_global.analysis_output
+
+.. autoclass:: AnalysisRestartValidate
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~AnalysisRestartValidate.__init__
+      ~AnalysisRestartValidate.add_cf_check
+      ~AnalysisRestartValidate.add_dependency
+      ~AnalysisRestartValidate.add_forcing_input_file
+      ~AnalysisRestartValidate.add_horiz_mesh_input_file
+      ~AnalysisRestartValidate.add_init_input_file
+      ~AnalysisRestartValidate.add_input_file
+      ~AnalysisRestartValidate.add_output_file
+      ~AnalysisRestartValidate.add_output_files_for_ocean_model_input
+      ~AnalysisRestartValidate.add_produced_file
+      ~AnalysisRestartValidate.add_property_check
+      ~AnalysisRestartValidate.add_vert_coord_input_file
+      ~AnalysisRestartValidate.check_cf
+      ~AnalysisRestartValidate.check_properties
+      ~AnalysisRestartValidate.constrain_resources
+      ~AnalysisRestartValidate.get_forcing_filename
+      ~AnalysisRestartValidate.get_horiz_mesh_filename
+      ~AnalysisRestartValidate.get_init_filename
+      ~AnalysisRestartValidate.get_vert_coord_filename
+      ~AnalysisRestartValidate.map_from_native_model_vars
+      ~AnalysisRestartValidate.map_to_native_model_vars
+      ~AnalysisRestartValidate.open_model_dataset
+      ~AnalysisRestartValidate.open_vert_coord_dataset
+      ~AnalysisRestartValidate.process_inputs_and_outputs
+      ~AnalysisRestartValidate.run
+      ~AnalysisRestartValidate.runtime_setup
+      ~AnalysisRestartValidate.set_resources
+      ~AnalysisRestartValidate.set_shared_config
+      ~AnalysisRestartValidate.setup
+      ~AnalysisRestartValidate.validate_baselines
+      ~AnalysisRestartValidate.work_path
+      ~AnalysisRestartValidate.write_forcing_dataset
+      ~AnalysisRestartValidate.write_horiz_mesh_dataset
+      ~AnalysisRestartValidate.write_initial_state_dataset
+      ~AnalysisRestartValidate.write_model_dataset
+      ~AnalysisRestartValidate.write_vert_coord_dataset
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~AnalysisRestartValidate.cores
+      ~AnalysisRestartValidate.gpus
+      ~AnalysisRestartValidate.may_span_nodes
+      ~AnalysisRestartValidate.min_cores
+      ~AnalysisRestartValidate.min_gpus
+      ~AnalysisRestartValidate.component
+      ~AnalysisRestartValidate.config
+      ~AnalysisRestartValidate.input_data
+      ~AnalysisRestartValidate.logger
+   
+   

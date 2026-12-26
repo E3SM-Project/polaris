@@ -1,0 +1,6 @@
+﻿polaris.tasks.e3sm.init.component\_inputs.steps.get\_component\_inputs\_config
+==============================================================================
+
+.. currentmodule:: polaris.tasks.e3sm.init.component_inputs.steps
+
+.. autofunction:: get_component_inputs_config
