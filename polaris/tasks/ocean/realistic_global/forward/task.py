@@ -12,6 +12,7 @@ from polaris.tasks.ocean.realistic_global.forward.stats_analysis import (
 )
 from polaris.tasks.ocean.realistic_global.forward.viz import Viz
 from polaris.tasks.ocean.realistic_global.init.steps import (
+    get_configured_hydrography,
     get_realistic_init_steps,
 )
 from polaris.tasks.ocean.realistic_global.mesh_configs import (
@@ -234,7 +235,8 @@ def swap_init_model(
         The ocean model they are for.
     """
     configured = get_configured_model(task.config, model)
-    if init_steps is None or configured == model:
+    hydrography = get_configured_hydrography(task.config, 'woa23')
+    if init_steps is None or (configured == model and hydrography == 'woa23'):
         return init_steps, model
 
     init_condition = forward_step.init_condition
@@ -248,6 +250,7 @@ def swap_init_model(
         mesh_name=mesh_name,
         include_viz=False,
         model=configured,
+        hydrography=hydrography,
     )
     replace_steps(task, init_steps, new_steps)
     forward_step.set_init_condition(init_condition.for_init_steps(new_steps))

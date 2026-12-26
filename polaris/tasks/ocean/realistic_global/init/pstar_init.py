@@ -55,6 +55,7 @@ class RealisticPStarInitStep(PStarInitStep):
         remap_woa23_step,
         cull_mesh_step,
         cull_topo_step,
+        remapped_filename='woa23_on_mesh.nc',
     ):
         """
         Create the step.
@@ -68,13 +69,17 @@ class RealisticPStarInitStep(PStarInitStep):
             The subdirectory for the step.
 
         remap_woa23_step : polaris.Step
-            The step that produces ``woa23_on_mesh.nc``.
+            The step that produces the remapped hydrography dataset.
 
         cull_mesh_step : polaris.Step
             The step that produces ``culled_ocean_mesh.nc``.
 
         cull_topo_step : polaris.Step
             The step that produces ``topography_culled.nc``.
+
+        remapped_filename : str, optional
+            The output filename in ``remap_woa23_step.path`` holding
+            remapped ``ct_an`` and ``sa_an``.
         """
         super().__init__(
             component=component,
@@ -86,6 +91,7 @@ class RealisticPStarInitStep(PStarInitStep):
         self.remap_woa23_step = remap_woa23_step
         self.cull_mesh_step = cull_mesh_step
         self.cull_topo_step = cull_topo_step
+        self.remapped_filename = remapped_filename
         self._woa23_ds = None
         self.add_output_file(
             'pstar_init.nc',
@@ -101,7 +107,7 @@ class RealisticPStarInitStep(PStarInitStep):
         self.add_input_file(
             filename='woa23_on_mesh.nc',
             work_dir_target=os.path.join(
-                self.remap_woa23_step.path, 'woa23_on_mesh.nc'
+                self.remap_woa23_step.path, self.remapped_filename
             ),
         )
         self.add_input_file(

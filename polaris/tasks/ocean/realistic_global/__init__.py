@@ -1,6 +1,9 @@
 from polaris.tasks.ocean.realistic_global.analysis_output import (
     add_realistic_global_analysis_output_tasks,
 )
+from polaris.tasks.ocean.realistic_global.cfsr_patch import (
+    CfsrPatch as CfsrPatch,
+)
 from polaris.tasks.ocean.realistic_global.dynamic_adjustment.tasks import (
     add_realistic_global_dynamic_adjustment_tasks,
 )
@@ -11,6 +14,9 @@ from polaris.tasks.ocean.realistic_global.forward.tasks import (
     add_realistic_global_cached_forward_tasks,
     add_realistic_global_forward_tasks,
     get_cached_initial_condition,
+)
+from polaris.tasks.ocean.realistic_global.hydrography.cfsr import (
+    Cfsr as Cfsr,
 )
 from polaris.tasks.ocean.realistic_global.hydrography.woa23 import (
     Woa23 as Woa23,
@@ -32,6 +38,8 @@ def add_realistic_global_tasks(component):
         The ocean component to which the tasks will be added.
     """
     component.add_task(Woa23(component=component))
+    component.add_task(Cfsr(component=component))
+    component.add_task(CfsrPatch(component=component))
     component.add_task(Jra55(component=component))
     add_realistic_global_init_tasks(component=component)
     add_realistic_global_forward_tasks(component=component)

@@ -36,8 +36,8 @@ it needs, from the base mesh onward, so it can be set up on its own.
 | `BaseMeshStep` | `base_mesh.nc`, the three `*_map_culled_to_base.nc` | `base_mesh_with_maps.nc` |
 | `ScripStep` | the cull step's three SCRIP files | `<region>.scrip.nc` |
 | `OceanMeshStep` | MPAS-Ocean's initial state's `mesh.nc` and `init.nc` | `ocean_mesh.nc` |
-| `OceanInitialConditionStep` | MPAS-Ocean's final adjustment stage's restart, once that stage's check has passed | `ocean_initial_condition.nc` |
-| `OmegaInitialConditionStep` | Omega's initial state's `mesh.nc` and `vert_coord.nc`, its final adjustment stage's restart, once that stage's check has passed, and `remap_shortwave_extinction`'s `shortwave_extinction_coeffs.nc` | `ocean_initial_condition.nc` |
+| `OceanInitialConditionStep` | MPAS-Ocean's final adjustment stage's restart (`woa23`), or `initial_state`'s `mesh.nc` and `init.nc` directly (`cfsr`) | `ocean_initial_condition.nc` |
+| `OmegaInitialConditionStep` | Omega's `mesh.nc` and `vert_coord.nc`, `remap_shortwave_extinction`'s `shortwave_extinction_coeffs.nc`, and either the final adjustment restart (`woa23`) or `initial_state`'s `init.nc` (`cfsr`) | `ocean_initial_condition.nc` |
 | `OceanGraphPartitionStep` | `culled_ocean_graph.info` | `mpas-o.graph.info.part.*` |
 | `MocMasksStep` | `culled_ocean_mesh.nc` | `<mesh>_mocBasinsAndTransects<features_date>.nc` |
 | `SeaiceMeshStep` | `culled_ocean_mesh.nc` | `seaice_mesh.nc`, read by the partition steps rather than staged |

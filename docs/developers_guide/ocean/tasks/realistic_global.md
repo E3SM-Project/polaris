@@ -804,6 +804,39 @@ depths given by the `horizontal_plot_depths` config option, along with
 vertical sections through Filchner Trough and the Ross Ice Shelf cavity.  It
 is added with `run_by_default=False`.
 
+(dev-ocean-realistic-global-cfsr)=
+
+## hydrography/cfsr and cfsr_patch
+
+{py:class}`polaris.tasks.ocean.realistic_global.hydrography.cfsr.task.Cfsr`
+and {py:func}`polaris.tasks.ocean.realistic_global.hydrography.cfsr.steps.get_cfsr_steps`
+mirror `hydrography/woa23` for day-1 `00Z` CFSR and CFSv2 `(year, month)`
+cycles, sharing the extrapolation kernels in
+{py:mod}`polaris.tasks.ocean.realistic_global.hydrography.extrapolate`.
+
+- **Setup-time GRIB2 staging:** {py:func}`polaris.ocean.cfsr.cycle.stage_cfsr_input_at_setup`
+  runs inside `process_inputs_and_outputs()` during `polaris setup`, validating
+  and staging cycle-unique GRIB2 files directly into `step.work_dir` (or
+  `[cfsr] download_dir` when set, with NCEI-to-GDEX `.tar` streaming fallback)
+  so `run()` performs no network I/O and `[paths] database_root` stays untouched.
+  Setting `[cfsr] keep_source_file = False` removes any work-directory source
+  file after `run()` via {py:func}`polaris.ocean.cfsr.cycle.cleanup_staged_cfsr_input`.
+- **Topography coarsening and optional SSH:** `ExtrapolateStep` coarsens the
+  cached 0.25-degree `e3sm/init` topography by $2 \times 2$ area-weighted
+  averaging onto the 0.5-degree CFSR grid, extrapolates `ct_an` and `sa_an` (and
+  `ssh` when `[cfsr] include_ssh = True`), and writes single-precision
+  `cfsr_0.5_<yyyymm>_extrap.nc` with `default_cached = False`.
+- **Mesh initialization and offline patching:** Setting
+  `[realistic_global_init] hydrography = cfsr` swaps `Woa23MapStep` and
+  `RemapWoa23Step` for `CfsrMapStep` and `RemapCfsrStep` under `init/cfsr/`
+  and stretches resting columns to zero-mean CFSR SSH in `InitialStateStep`
+  unless `cfsr_ssh_mode = zero`.  For already-created meshes,
+  {py:mod}`polaris.ocean.cfsr` backs both
+  {py:class}`polaris.tasks.ocean.realistic_global.cfsr_patch.CfsrPatch` and
+  `utils/ocean/patch_cfsr_ic.py`, updating MPAS-Ocean z-star columns or solving
+  $\tilde{h}_k = \gamma \, \tilde{h}_k^{\text{ref}}$ for Omega while writing a
+  new versioned output file.
+
 (dev-ocean-realistic-global-jra55)=
 
 ## forcing/jra55

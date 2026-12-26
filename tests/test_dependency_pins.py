@@ -12,6 +12,7 @@ from ruamel.yaml import YAML
 #: name pip knows them by in ``pyproject.toml``
 CONDA_NAMES = {
     'e3sm-mache': 'mache',
+    'eccodes': 'python-eccodes',
     'matplotlib': 'matplotlib-base',
 }
 

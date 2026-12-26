@@ -231,6 +231,80 @@ The local `combine` and `extrapolate` steps run serially. The
 `combine_topo` step is intended to use the cached `e3sm/init` output because
 regenerating the combined topography product is substantially more expensive.
 
+(ocean-realistic-global-cfsr)=
+
+## cfsr
+
+The `cfsr` task builds an extrapolated global ocean temperature, salinity, and
+optional sea-surface-height product from any day-1 `00Z` CFSR (1979–March 2011)
+or CFSv2 (April 2011 onward) ocean analysis:
+
+```bash
+polaris setup -t ocean/spherical/realistic_global/hydrography/cfsr ...
+```
+
+During `polaris setup`, the source GRIB2 file is downloaded and validated on
+the login node directly into the step's work directory (or `[cfsr] download_dir`
+when set, falling back from NCEI to NCAR GDEX daily `.tar` archives for CFSv2
+when `archive = auto`), so compute-node jobs need no outbound network access
+and the shared Polaris database is never modified.
+
+### description
+
+1. `combine_topo` reads the cached 0.25-degree `e3sm/init` combined topography.
+2. `prepare` converts the staged `(year, month)` GRIB2 file onto a sorted
+   0.5-degree grid, deriving conservative temperature (`ct_an`), absolute
+   salinity (`sa_an`), and (when `include_ssh = True`, the default) positive-up
+   `ssh` in `cfsr_combined_<yyyymm>.nc`.
+3. `extrapolate` coarsens the 0.25-degree topography to 0.5 degrees and fills
+   missing ocean, land, and grounded-ice cells in double precision before
+   writing single-precision `cfsr_0.5_<yyyymm>_extrap.nc`.
+4. `viz` plots horizontal maps (and `ssh` when enabled) and Antarctic sections
+   (`run_by_default = False`).
+
+Both product steps run on demand by default (`default_cached = False`).
+
+### config options
+
+```cfg
+[cfsr]
+year = 2000
+month = 1
+archive = auto
+cfsr_file =
+download_dir =
+keep_source_file = True
+include_ssh = True
+extrap_threshold = 0.01
+```
+
+(ocean-realistic-global-cfsr-patch)=
+
+## cfsr_patch
+
+The `cfsr_patch` task patches an existing MPAS-Ocean or Omega initial condition
+or restart file offline to any CFSR `(year, month)` cycle without regenerating
+the mesh or overwriting the input file:
+
+```bash
+polaris setup -t ocean/spherical/realistic_global/cfsr_patch -f patch.cfg ...
+```
+
+The same library module (`polaris.ocean.cfsr`) also backs the standalone CLI
+utility `utils/ocean/patch_cfsr_ic.py` for patching files directly without a
+Polaris work directory:
+
+```bash
+./utils/ocean/patch_cfsr_ic.py --input omega.u02-oi30.20261112.nc \
+    --year 2026 --month 8 --zero-velocities
+```
+
+Both interfaces write a new versioned `<stem>.cfsr<YYYYMM>.<YYYYMMDD>.nc` (or
+`<model>.<grid>.cfsr<YYYYMM>.<YYYYMMDD>.nc`) file, default to `ssh_mode = cfsr`
+(zero-mean CFSR SSH, with `zero`, `preserve`, and `steric` using either
+`teos-10` or `jm` also supported), and support both single-file E3SM initial
+conditions and split Polaris `mesh.nc` + `vert_coord.nc` + `init.nc` layouts.
+
 (ocean-realistic-global-jra55)=
 
 ## jra55
@@ -456,13 +530,16 @@ fit it.
 
 ### initial conditions
 
-Temperature and salinity come from the extrapolated WOA23 climatology built by
-the {ref}`ocean-realistic-global-woa23` task, for the month set by the `month`
-option in the `[woa23]` config section (January by default).  The simulation
-start time is not derived from this month, so set it to match.  They are
-conservative temperature and absolute salinity for Omega, and potential
-temperature and practical salinity for MPAS-Ocean.  The ocean starts at rest,
-with the sea surface at zero height.  Ice-shelf cavities are not supported.
+Temperature and salinity come from either the extrapolated WOA23 climatology
+({ref}`ocean-realistic-global-woa23`, `[realistic_global_init] hydrography = woa23`,
+the default) or the extrapolated day-1 `00Z` CFSR/CFSv2 analysis
+({ref}`ocean-realistic-global-cfsr`, `[realistic_global_init] hydrography = cfsr`).
+They are conservative temperature and absolute salinity for Omega, and
+potential temperature and practical salinity for MPAS-Ocean.  The ocean starts
+at rest.  When `hydrography = cfsr`, `[realistic_global_init] cfsr_ssh_mode`
+defaults to `cfsr` (applying zero-mean remapped CFSR sea surface height to both
+MPAS-Ocean and Omega columns) and may be set to `zero` for a quiescent zero-SSH
+surface.  Ice-shelf cavities are not supported.
 
 ### forcing
 
