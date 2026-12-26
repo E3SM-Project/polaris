@@ -93,12 +93,14 @@ def pre_spack(ctx: DeployContext) -> dict[str, Any] | None:
 
     if with_albany:
         _check_albany_supported(ctx.machine, _get_toolchain_pairs(ctx))
-        # Albany gets its own library environments, so environments without
-        # it are not modified.  It also gets its own software environment,
-        # since --deploy-spack recreates the software environment, too.
+        # Albany gets its own library environments and load scripts, so
+        # environments and load scripts without it are not modified.  The
+        # software environment has no Albany, so the deployment reuses it as
+        # it is rather than recreating it.
         updates['spack']['env_name_prefix'] = 'spack_env_albany'
-        updates['spack']['software'] = {
-            'env_name': f'{ctx.software}_albany_software'
+        updates['spack']['software'] = {'reuse_existing': True}
+        updates['project'] = {
+            'load_script_name': f'load_{ctx.software}_albany'
         }
         # the system cmake is too old for Trilinos on some machines
         exclude_packages = _get_exclude_packages(ctx.config)

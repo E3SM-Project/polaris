@@ -1,19 +1,24 @@
 """
 Deploying the Spack environments of a Polaris version update, and telling
 which environments a load script uses
+
+MALI rows need Spack environments with Albany, which ``./deploy.py
+--with-albany`` deploys in the same checkout, after the environments without
+Albany, whose software environment it reuses.  Its load scripts are named
+``load_polaris_albany_<machine>_<compiler>_<mpi>.sh``.
 """
 
 import configparser
-import glob
 import importlib.metadata
 import json
 import os
 import shlex
 import subprocess
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Set, Tuple
 
 import mache
+import pr_test_git as git_tools
 import pr_test_setup as setup_tools
 from packaging.version import Version
 from polaris_update_manifest import fetch_manifest, read_rows
@@ -28,6 +33,17 @@ MACHE_DISTRIBUTIONS = ['e3sm-mache', 'mache']
 
 #: the variable a load script sets to the Spack environment it uses
 SPACK_VIEW_VARIABLE = 'MACHE_DEPLOY_SPACK_LIBRARY_VIEW'
+
+#: the model whose rows need the Spack environments with Albany
+ALBANY_MODEL = 'mali'
+
+#: how the Spack library environments with Albany are named, before
+#: ``_<compiler>_<mpi>``, as ``deploy/hooks.py`` names them
+ALBANY_ENV_PREFIX = 'spack_env_albany'
+
+#: the file in a Polaris commit with the compilers and MPI libraries that
+#: Albany supports on each machine
+ALBANY_SUPPORTED = 'deploy/albany_supported.txt'
 
 
 class DeployError(Exception):
@@ -53,6 +69,10 @@ class Deployment:
     log : str
         Where the command's output goes
 
+    albany : bool, optional
+        Whether the command deploys the environments with Albany, which
+        MALI rows use
+
     ran : bool
         Whether the command was run
 
@@ -64,6 +84,7 @@ class Deployment:
     command: List[str]
     spack_path: str
     log: str
+    albany: bool = False
     ran: bool = False
     missing: List[str] = field(default_factory=list)
 
@@ -82,7 +103,9 @@ def run_deploy(
 ) -> List[Deployment]:
     """
     Deploy, or show how to deploy, the Spack environments for a machine's
-    rows, and check the load scripts
+    rows, and check the load scripts.  The environments with Albany, for
+    the PR's MALI rows, are deployed after the others, in the same
+    checkout.
 
     Parameters
     ----------
@@ -122,7 +145,8 @@ def run_deploy(
     Returns
     -------
     deployments : list of polaris_update_deploy.Deployment
-        A deployment for each machine
+        A deployment for each machine, and one with Albany for each machine
+        with MALI rows
     """
     if (mache_fork is None) != (mache_branch is None):
         raise DeployError(
@@ -142,32 +166,71 @@ def run_deploy(
 
     # every row the PR supports, even if the manifest tests only some
     supported = read_rows(polaris_dir, manifest.pr_head)
+    albany_supported = read_albany_supported(polaris_dir, manifest.pr_head)
+    unsupported = [
+        row.name
+        for row in rows
+        if row.model == ALBANY_MODEL
+        and (row.machine, row.compiler, row.mpi) not in albany_supported
+    ]
+    if unsupported:
+        raise DeployError(
+            f"The PR's {ALBANY_SUPPORTED} does not list these MALI rows, so "
+            f'no environment with Albany can be deployed for them: '
+            f'{", ".join(unsupported)}.  Leave them out with init --rows.'
+        )
     deployments = []
     for row_machine in dict.fromkeys(row.machine for row in rows):
         path = spack_path or get_shared_spack_path(
             polaris_dir, row_machine, manifest.test.polaris_version
         )
+        machine_rows = [row for row in supported if row.machine == row_machine]
+        log_dir = os.path.join(config.work_base, manifest.run_name)
         command = get_deploy_command(
             row_machine,
-            [row for row in supported if row.machine == row_machine],
+            machine_rows,
             spack_path,
             recreate,
             mache_fork,
             mache_branch,
         )
-        log = os.path.join(
-            config.work_base, manifest.run_name, f'deploy_{row_machine}.log'
-        )
+        log = os.path.join(log_dir, f'deploy_{row_machine}.log')
         deployments.append(Deployment(row_machine, command, path, log))
+        mali_rows = [
+            row
+            for row in machine_rows
+            if row.model == ALBANY_MODEL
+            and (row.machine, row.compiler, row.mpi) in albany_supported
+        ]
+        if not mali_rows:
+            continue
+        command = get_deploy_command(
+            row_machine,
+            mali_rows,
+            spack_path,
+            recreate,
+            mache_fork,
+            mache_branch,
+            albany=True,
+        )
+        log = os.path.join(log_dir, f'deploy_{row_machine}_albany.log')
+        deployments.append(
+            Deployment(row_machine, command, path, log, albany=True)
+        )
 
     for deployment in deployments:
         if run:
             _deploy(deployment, polaris_dir)
-        machine_rows = [
-            row for row in rows if row.machine == deployment.machine
-        ]
         deployment.missing = check_load_scripts(
-            polaris_dir, machine_rows, deployment.spack_path
+            polaris_dir,
+            [
+                row
+                for row in rows
+                if row.machine == deployment.machine
+                and (row.model == ALBANY_MODEL) == deployment.albany
+            ],
+            deployment.spack_path,
+            albany=deployment.albany,
         )
     return deployments
 
@@ -179,6 +242,7 @@ def get_deploy_command(
     recreate: bool = False,
     mache_fork: Optional[str] = None,
     mache_branch: Optional[str] = None,
+    albany: bool = False,
 ) -> List[str]:
     """
     The command that deploys the Spack environments for the compilers and
@@ -205,6 +269,9 @@ def get_deploy_command(
     mache_branch : str, optional
         The mache branch on ``mache_fork``
 
+    albany : bool, optional
+        Whether to deploy the environments with Albany, which MALI rows use
+
     Returns
     -------
     command : list of str
@@ -216,6 +283,8 @@ def get_deploy_command(
     command = ['./deploy.py', '--deploy-spack', '--machine', machine]
     command += ['--compiler'] + [compiler for compiler, _ in pairs]
     command += ['--mpi'] + [mpi for _, mpi in pairs]
+    if albany:
+        command.append('--with-albany')
     if spack_path is not None:
         command += ['--spack-path', spack_path]
     if recreate:
@@ -223,6 +292,50 @@ def get_deploy_command(
     if mache_fork is not None and mache_branch is not None:
         command += ['--mache-fork', mache_fork, '--mache-branch', mache_branch]
     return command
+
+
+def read_albany_supported(
+    polaris_dir: str, commit: str
+) -> Set[Tuple[str, str, str]]:
+    """
+    The machines, compilers and MPI libraries that Albany supports in a
+    Polaris commit
+
+    Parameters
+    ----------
+    polaris_dir : str
+        A Polaris checkout with the commit
+
+    commit : str
+        The commit
+
+    Returns
+    -------
+    supported : set of tuple of str
+        The supported machine, compiler and MPI library combinations, none
+        if the commit has no list of them
+    """
+    try:
+        text = git_tools.show_file(polaris_dir, commit, ALBANY_SUPPORTED)
+    except git_tools.GitError:
+        return set()
+    supported = set()
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith('#'):
+            continue
+        parts = [part.strip() for part in line.split(',')]
+        if len(parts) != 3:
+            raise DeployError(f'Bad line in {ALBANY_SUPPORTED}: {line}')
+        machine, compiler, mpi = parts
+        supported.add((machine, compiler, mpi))
+    return supported
+
+
+def is_albany_view(view: str) -> bool:
+    """Whether a Spack view is that of an environment with Albany"""
+    marker = f'{os.sep}environments{os.sep}{ALBANY_ENV_PREFIX}_'
+    return marker in os.path.normpath(view)
 
 
 def get_shared_spack_path(polaris_dir: str, machine: str, version: str) -> str:
@@ -349,10 +462,12 @@ def get_spack_path(view: str) -> str:
 
 
 def check_load_scripts(
-    polaris_dir: str, rows: List[Row], spack_path: str
+    polaris_dir: str, rows: List[Row], spack_path: str, albany: bool = False
 ) -> List[str]:
     """
-    The rows with no load script in the checkout that uses a Spack path
+    The rows with no load script in the checkout that uses a Spack path:
+    the load scripts with Albany, which use its environments with Albany,
+    or the others, which use those without
 
     Parameters
     ----------
@@ -365,6 +480,10 @@ def check_load_scripts(
     spack_path : str
         Where the environments were deployed
 
+    albany : bool, optional
+        Whether to check the load scripts with Albany, rather than those
+        without
+
     Returns
     -------
     missing : list of str
@@ -374,15 +493,18 @@ def check_load_scripts(
     for machine, compiler, mpi in dict.fromkeys(
         (row.machine, row.compiler, row.mpi) for row in rows
     ):
-        pattern = os.path.join(
-            polaris_dir, f'load_polaris*_{machine}_{compiler}_{mpi}.sh'
-        )
         found = False
-        for load_script in glob.glob(pattern):
+        for load_script in setup_tools.glob_load_scripts(
+            polaris_dir, machine, compiler, mpi, albany
+        ):
             with open(load_script, 'r', encoding='utf-8') as f:
                 exports = setup_tools.read_exports(f.read())
             view = exports.get(SPACK_VIEW_VARIABLE, '')
-            if view and _is_under(view, spack_path):
+            if (
+                view
+                and _is_under(view, spack_path)
+                and is_albany_view(view) == albany
+            ):
                 found = True
         if not found:
             missing.append(f'{machine}/{compiler}')
@@ -394,7 +516,13 @@ def format_deployments(deployments: List[Deployment], polaris_dir: str) -> str:
     lines = []
     for deployment in deployments:
         command = shlex.join(deployment.command)
-        lines.append(f'{deployment.machine}: {deployment.spack_path}')
+        if deployment.albany:
+            lines.append(
+                f'{deployment.machine} with Albany, for MALI rows: '
+                f'{deployment.spack_path}'
+            )
+        else:
+            lines.append(f'{deployment.machine}: {deployment.spack_path}')
         if deployment.ran:
             lines.append(f'  Deployed.  Log: {deployment.log}')
         else:
