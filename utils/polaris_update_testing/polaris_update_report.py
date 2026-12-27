@@ -5,12 +5,11 @@ the files Polaris and CTest wrote, pasted unchanged
 """
 
 import os
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 import pr_test_git as git_tools
 import pr_test_report as report
 from polaris_update_deploy import (
-    ALBANY_MODEL,
     SPACK_VIEW_VARIABLE,
     get_spack_kind,
 )
@@ -39,6 +38,9 @@ SPACK_KINDS = ['shared', 'test']
 
 #: the repository MALI is built from
 MALI_REPO = 'MALI-Dev/E3SM'
+
+#: the repository FAnSSIE rows build MPAS-Ocean and MALI from
+FANSSIE_REPO = 'E3SM-Ocean-Discussion/E3SM'
 
 
 def run_report(
@@ -192,11 +194,11 @@ def describe(manifest: Manifest, spack: str, states: List[SetupState]) -> str:
             f'{omega} with {merged} merged in '
             f'({_omega_ref(manifest.omega_merge.commit)})'
         )
-    mali = any(state.model == ALBANY_MODEL for state in states)
+    models = {state.model for state in states}
     text = (
         f'Tested {UPSTREAM}#{manifest.pull_request} '
         f'({test.polaris_commit}), Polaris {test.polaris_version}'
-        f'{with_mache}, {_components(test, omega, mali)}, with the {spack} '
+        f'{with_mache}, {_components(test, omega, models)}, with the {spack} '
         f'Spack environments{where}.'
     )
     baseline = manifest.baseline
@@ -205,21 +207,27 @@ def describe(manifest: Manifest, spack: str, states: List[SetupState]) -> str:
     omega = f'Omega {_omega_ref(baseline.omega_commit)}'
     return (
         f'{text} The baseline is {baseline.polaris_commit}, Polaris '
-        f'{baseline.polaris_version}, {_components(baseline, omega, mali)}, '
+        f'{baseline.polaris_version}, {_components(baseline, omega, models)}, '
         f'with its shared Spack environments, so differences can come from '
         f'any of these.'
     )
 
 
-def _components(side: PolarisSide, omega: str, mali: bool) -> str:
-    """The Omega, E3SM and, for MALI rows, MALI-Dev commits of a side"""
-    e3sm = f'E3SM {_e3sm_ref(side.e3sm_commit)}'
-    if not mali or side.mali_commit is None:
-        return f'{omega} and {e3sm}'
-    return (
-        f'{omega}, {e3sm} and MALI-Dev '
-        f'{report.commit_ref(side.mali_commit, MALI_REPO)}'
-    )
+def _components(side: PolarisSide, omega: str, models: Set[str]) -> str:
+    """
+    The Omega, E3SM and, for MALI rows, MALI-Dev and, for FAnSSIE rows,
+    FAnSSIE commits of a side
+    """
+    components = [omega, f'E3SM {_e3sm_ref(side.e3sm_commit)}']
+    if 'mali' in models and side.mali_commit is not None:
+        components.append(
+            f'MALI-Dev {report.commit_ref(side.mali_commit, MALI_REPO)}'
+        )
+    if 'fanssie' in models and side.fanssie_commit is not None:
+        components.append(
+            f'FAnSSIE {report.commit_ref(side.fanssie_commit, FANSSIE_REPO)}'
+        )
+    return f'{", ".join(components[:-1])} and {components[-1]}'
 
 
 def _omega_ref(sha: str) -> str:

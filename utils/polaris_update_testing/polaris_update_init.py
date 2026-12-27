@@ -385,6 +385,8 @@ def _format_pins(side):
     pins = f'Omega {side.omega_commit}, E3SM {side.e3sm_commit}'
     if side.mali_commit is not None:
         pins = f'{pins}, MALI-Dev {side.mali_commit}'
+    if side.fanssie_commit is not None:
+        pins = f'{pins}, FAnSSIE {side.fanssie_commit}'
     return pins
 
 

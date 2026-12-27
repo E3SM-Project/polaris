@@ -282,7 +282,7 @@ def _parse_args():
     )
     setup.add_argument(
         '--model',
-        choices=['omega', 'mpas-ocean', 'mali'],
+        choices=['omega', 'mpas-ocean', 'mali', 'fanssie'],
         help="Set up only the load script's row for this model, such as "
         'to set one up again',
     )

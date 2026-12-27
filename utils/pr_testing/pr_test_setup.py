@@ -86,11 +86,16 @@ OMEGA_SUBMODULES = [
     'cime',
 ]
 
-#: the executable a finished build has, by model, relative to the build
+#: the executables a finished build has, by model, relative to the build.
+#: FAnSSIE rows build MPAS-Ocean and MALI, each in a directory of its own.
 EXECUTABLES = {
-    'omega': os.path.join('src', 'omega.exe'),
-    'mpas-ocean': 'ocean_model',
-    'mali': 'landice_model',
+    'omega': [os.path.join('src', 'omega.exe')],
+    'mpas-ocean': ['ocean_model'],
+    'mali': ['landice_model'],
+    'fanssie': [
+        os.path.join('mpas-ocean', 'ocean_model'),
+        os.path.join('mali', 'landice_model'),
+    ],
 }
 
 #: where a Polaris checkout has the E3SM branch MPAS-Ocean is built from
@@ -99,19 +104,37 @@ E3SM_SUBMODULE = 'e3sm_submodules/E3SM-Project'
 #: where a Polaris checkout has the E3SM branch MALI is built from
 MALI_SUBMODULE = 'e3sm_submodules/MALI-Dev'
 
+#: where a Polaris checkout has the FAnSSIE branch of E3SM, which FAnSSIE
+#: rows build both MPAS-Ocean and MALI from
+FANSSIE_SUBMODULE = 'e3sm_submodules/FAnSSIE'
+
 #: what a Polaris checkout's load scripts with Albany are named, before
 #: ``_<machine>_<compiler>_<mpi>.sh``
 ALBANY_LOAD_SCRIPT = 'load_polaris_albany'
 
 #: the Polaris component whose suites run each model
-COMPONENTS = {'omega': 'ocean', 'mpas-ocean': 'ocean', 'mali': 'landice'}
+COMPONENTS = {
+    'omega': 'ocean',
+    'mpas-ocean': 'ocean',
+    'mali': 'landice',
+    'fanssie': 'ocean',
+}
 
 #: the submodule of a Polaris checkout that each MPAS model builds in when
 #: no other source tree is given
-MPAS_SUBMODULES = {'mpas-ocean': E3SM_SUBMODULE, 'mali': MALI_SUBMODULE}
+MPAS_SUBMODULES = {
+    'mpas-ocean': E3SM_SUBMODULE,
+    'mali': MALI_SUBMODULE,
+    'fanssie': FANSSIE_SUBMODULE,
+}
 
 #: what a baseline's directory names its component commit after, by model
-_BASELINE_COMPONENTS = {'omega': 'omega', 'mpas-ocean': 'e3sm', 'mali': 'mali'}
+_BASELINE_COMPONENTS = {
+    'omega': 'omega',
+    'mpas-ocean': 'e3sm',
+    'mali': 'mali',
+    'fanssie': 'fanssie',
+}
 
 #: how long setup waits for another setup to prepare an Omega worktree
 TREE_LOCK_TIMEOUT = 3600
@@ -766,10 +789,11 @@ def get_baseline(
         The Polaris checkout to set the baseline up with
 
     model : str
-        The model the suite runs, ``omega``, ``mpas-ocean`` or ``mali``.
-        Omega is built from a worktree of the component commit, MPAS-Ocean
-        from the checkout's E3SM-Project submodule and MALI from its
-        MALI-Dev submodule.
+        The model the suite runs, ``omega``, ``mpas-ocean``, ``mali`` or
+        ``fanssie``.  Omega is built from a worktree of the component
+        commit, MPAS-Ocean from the checkout's E3SM-Project submodule, MALI
+        from its MALI-Dev submodule, and MPAS-Ocean and MALI together from
+        its FAnSSIE submodule for FAnSSIE.
 
     parallel : bool, optional
         Whether a baseline that is set up here runs its steps at the same
@@ -873,15 +897,18 @@ def polaris_suite(
         The suite, such as ``omega_pr``
 
     model : str
-        The model it runs, ``omega``, ``mpas-ocean`` or ``mali``
+        The model it runs, ``omega``, ``mpas-ocean``, ``mali`` or
+        ``fanssie``, which builds MPAS-Ocean and MALI from the checkout's
+        FAnSSIE submodule
 
     branch : str, optional
         The model's source tree, or ``None`` for the checkout's submodule.
         MPAS-Ocean and MALI build in their source trees, so builds from the
-        checkout's E3SM-Project or MALI-Dev submodule take turns.
+        checkout's E3SM-Project, MALI-Dev or FAnSSIE submodule take turns.
 
     build_dir : str
-        Where to build, or the finished build to reuse
+        Where to build, or the finished build to reuse; for FAnSSIE, the
+        directory with the MPAS-Ocean and MALI builds
 
     work_dir : str
         The suite's work directory
@@ -900,11 +927,18 @@ def polaris_suite(
         before ``--serial`` existed accept only ``--parallel``.
     """
     component = COMPONENTS[model]
-    args = ['polaris', 'suite', '-c', component, '-t', suite, '--model', model]
+    # FAnSSIE suites belong to the ocean component, whose model is MPAS-Ocean
+    polaris_model = 'mpas-ocean' if model == 'fanssie' else model
+    args = ['polaris', 'suite', '-c', component, '-t', suite]
+    args.extend(['--model', polaris_model])
     args.extend(_build_flags(build_dir, model))
-    if branch is not None:
-        args.extend(['--branch', branch])
-    args.extend(['-p', build_dir, '-w', work_dir])
+    if model == 'fanssie':
+        args.extend(_get_fanssie_args(polaris_dir, build_dir))
+    else:
+        if branch is not None:
+            args.extend(['--branch', branch])
+        args.extend(['-p', build_dir])
+    args.extend(['-w', work_dir])
     if baseline_work_dir is not None:
         args.extend(['-b', baseline_work_dir])
     args.append('--parallel' if parallel else '--serial')
@@ -932,6 +966,8 @@ def polaris_suite(
                     'Make the Polaris checkout from a clone on the same '
                     'filesystem as work_base.',
                 )
+            if model == 'fanssie':
+                _check_out_fanssie(polaris_dir)
             subprocess.run(args, cwd=polaris_dir, env=env, check=True)
     else:
         subprocess.run(args, cwd=polaris_dir, env=env, check=True)
@@ -1358,12 +1394,57 @@ def _build_flags(build_dir, model):
     complete log from an empty build directory can be compared for warnings.
     MPAS-Ocean and MALI always build clean, since they build in their source
     trees, where another compiler's build may have left objects and modules.
+    A FAnSSIE build is finished only once both of its models are built.
     """
-    if os.path.exists(os.path.join(build_dir, EXECUTABLES[model])):
+    if all(
+        os.path.exists(os.path.join(build_dir, executable))
+        for executable in EXECUTABLES[model]
+    ):
         return []
     if model in MPAS_SUBMODULES or os.path.exists(build_dir):
         return ['--clean_build', '--quiet_build']
     return ['--build', '--quiet_build']
+
+
+def _get_fanssie_args(polaris_dir, build_dir):
+    """
+    The source and build flags of a FAnSSIE suite, which builds MPAS-Ocean
+    and MALI from the checkout's FAnSSIE submodule, each in a directory of
+    its own
+    """
+    branch = os.path.join(polaris_dir, FANSSIE_SUBMODULE)
+    return [
+        '--branch',
+        branch,
+        '-p',
+        os.path.join(build_dir, 'mpas-ocean'),
+        '--landice_branch',
+        branch,
+        '--landice_path',
+        os.path.join(build_dir, 'mali'),
+    ]
+
+
+def _check_out_fanssie(polaris_dir):
+    """
+    Initialize a checkout's FAnSSIE submodule, which Polaris's builds leave
+    alone, and check that it is at the checkout's pin
+    """
+    pin = git_tools.submodule_pin(polaris_dir, 'HEAD', FANSSIE_SUBMODULE)
+    checkout = git_tools.submodule_checkout(polaris_dir, FANSSIE_SUBMODULE)
+    if checkout is None:
+        git_tools.git(
+            ['submodule', 'update', '--init', FANSSIE_SUBMODULE], polaris_dir
+        )
+        checkout = git_tools.submodule_checkout(polaris_dir, FANSSIE_SUBMODULE)
+    if checkout != pin:
+        found = 'not checked out' if checkout is None else checkout[:12]
+        raise SetupError(
+            f'The {FANSSIE_SUBMODULE} submodule of {polaris_dir} is at '
+            f'{found}, not at its pin {pin[:12]}.  Run "git submodule update '
+            f'{FANSSIE_SUBMODULE}" there if nothing in it needs keeping, then '
+            f'run setup again.'
+        )
 
 
 def _finished(work_dir, suite):

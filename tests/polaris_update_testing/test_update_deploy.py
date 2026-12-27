@@ -229,7 +229,10 @@ def test_deploy_albany_after_others(tmp_path, monkeypatch):
     text = polaris_update_deploy.format_deployments(
         [plain, albany], fixture.polaris_dir
     )
-    assert f'chrysalis with Albany, for MALI rows: {SHARED_PATH}' in text
+    assert (
+        f'chrysalis with Albany, for MALI and FAnSSIE rows: {SHARED_PATH}'
+        in text
+    )
 
 
 def test_deploy_albany_in_job(tmp_path, monkeypatch):
@@ -343,6 +346,39 @@ def test_deploy_albany_refuses_unsupported_rows(tmp_path, monkeypatch):
         polaris_update_deploy.DeployError, match='pm-gpu/gnugpu/mali'
     ):
         _deploy(fixture, manifest, 'pm-gpu')
+
+
+def test_deploy_albany_for_fanssie_rows(tmp_path, monkeypatch):
+    fixture, manifest, _ = make_tester(
+        tmp_path,
+        monkeypatch,
+        fanssie=True,
+        row_names=['chrysalis/gnu/omega', 'chrysalis/gnu/fanssie'],
+    )
+
+    plain, albany = _deploy(fixture, manifest, 'chrysalis')
+
+    # FAnSSIE rows build MALI too, so they need the environments with Albany
+    assert albany.albany
+    assert albany.command[4:9] == [
+        '--compiler',
+        'gnu',
+        '--mpi',
+        'openmpi',
+        '--with-albany',
+    ]
+    assert albany.missing == ['chrysalis/gnu']
+
+    # every row: pm-gpu, where Albany is not supported, has a MALI row but
+    # no FAnSSIE row, since it has no MPAS-Ocean row
+    (tmp_path / 'all').mkdir()
+    fixture, manifest, _ = make_tester(
+        tmp_path / 'all', monkeypatch, fanssie=True
+    )
+    with pytest.raises(polaris_update_deploy.DeployError) as error:
+        _deploy(fixture, manifest, 'pm-gpu')
+    assert 'pm-gpu/gnugpu/mali' in str(error.value)
+    assert 'pm-gpu/gnugpu/fanssie' not in str(error.value)
 
 
 def test_albany_view():

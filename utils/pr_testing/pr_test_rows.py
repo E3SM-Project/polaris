@@ -29,9 +29,9 @@ class Row:
         one
 
     model : str, optional
-        The model the row tests, ``omega``, ``mpas-ocean`` or ``mali``, when
-        rows of more than one are tested; ``None`` when the model goes
-        without saying
+        The model the row tests, ``omega``, ``mpas-ocean``, ``mali`` or
+        ``fanssie``, when rows of more than one are tested; ``None`` when
+        the model goes without saying
     """
 
     machine: str
@@ -60,7 +60,12 @@ class Row:
 
 
 #: how reports name each model
-MODEL_LABELS = {'omega': 'Omega', 'mpas-ocean': 'MPAS-Ocean', 'mali': 'MALI'}
+MODEL_LABELS = {
+    'omega': 'Omega',
+    'mpas-ocean': 'MPAS-Ocean',
+    'mali': 'MALI',
+    'fanssie': 'FAnSSIE',
+}
 
 
 #: machines whose rows are tested from the same login nodes
