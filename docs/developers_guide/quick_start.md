@@ -427,7 +427,7 @@ polaris setup -t mesh/spherical/icos/base_mesh/240km/task \
 ```
 
 ```bash
-polaris suite -c ocean -t nightly \
+polaris suite -c ocean -t omega_nightly \
   -m $MACHINE -w $WORKDIR --model omega --clean_build --quiet_build
 ```
 
@@ -622,7 +622,7 @@ polaris list --suites
 And you would set up a suite as follows:
 
 ```bash
-polaris suite -c ocean -t nightly -m $MACHINE -w $WORKDIR -p $COMPONENT
+polaris suite -c ocean -t mpaso_nightly -m $MACHINE -w $WORKDIR -p $COMPONENT
 ```
 
 When you want to run the code, go to the work directory (for the suite or test

@@ -22,20 +22,54 @@ the current set of available suites is:
 
 ```none
 Suites:
+  -c e3sm/init -t cull_topo_simple
+  -c e3sm/init -t cull_topo_unified
+  -c e3sm/init -t remap_topo_simple
+  -c e3sm/init -t remap_topo_unified
+  -c landice -t mali_pr
+  -c mesh -t base_mesh
+  -c mesh -t coastline
+  -c mesh -t river
+  -c mesh -t sizing_field
+  -c ocean -t barotropic_gyre
+  -c ocean -t convergence
   -c ocean -t cosine_bell
-  -c ocean -t cosine_bell_cached_init
-  -c ocean -t nightly
-  -c ocean -t pr
+  -c ocean -t fanssie_pr
+  -c ocean -t framework_pr
+  -c ocean -t frazil
+  -c ocean -t geostrophic
+  -c ocean -t kpp
+  -c ocean -t manufactured_solution
+  -c ocean -t mpaso_nightly
+  -c ocean -t mpaso_pr
+  -c ocean -t omega_analysis
+  -c ocean -t omega_nightly
+  -c ocean -t omega_pr
+  -c ocean -t sphere_transport
+  -c ocean -t sphere_transport_with_viz
 ```
 
-As an example, the ocean `nightly` suite includes the tasks used
+As an example, the ocean `mpaso_nightly` suite includes the tasks used
 for regression testing of MPAS-Ocean.  Here are the tasks included:
 
 ```none
 ocean/planar/baroclinic_channel/10km/threads
 ocean/planar/baroclinic_channel/10km/decomp
 ocean/planar/baroclinic_channel/10km/restart
-ocean/planar/inertial_gravity_wave
+ocean/planar/ice_shelf_2d/5km/z-star/default/with_restart
+ocean/planar/ice_shelf_2d/5km/z-level/default/with_restart
+ocean/planar/merry_go_round/convergence_both_order2
+ocean/planar/merry_go_round/convergence_both_order3
+ocean/planar/merry_go_round/convergence_both_order4
+ocean/planar/inertial_gravity_wave/convergence_both
+# ocean/planar/manufactured_solution
+ocean/column/ekman
+ocean/column/vmix_stable
+ocean/column/vmix_unstable
+ocean/column/ideal_age
+ocean/column/inertial
+ocean/spherical/icos/cosine_bell/decomp
+ocean/spherical/icos/cosine_bell/restart
 ```
 
 :::{note}
@@ -43,10 +77,10 @@ Some tasks have "cached" steps, meaning those steps (or the entire test
 case if no specific steps are listed) aren't run but instead the results
 of a previous run are simply downloaded.  This is used to skip steps that
 are prohibitively time-consuming during regression testing, but where the
-results are needed to run subsequent tasks.  An example in the 
-`cosine_bell_cached_init` suite listed above is the
-`spherical/icos/cosine_bell` and `spherical/qu/cosine_bell` 
-tasks from the `ocean` component.  These tasks take several minutes to
+results are needed to run subsequent tasks.  An example in the
+`convergence` suite listed above is the
+`spherical/icos/cosine_bell/convergence_both` and
+`spherical/qu/cosine_bell/convergence_both` tasks from the `ocean` component.  These tasks take several minutes to
 create their meshes and initial conditions, so to speed things up we sometimes
 run with cached meshes and initial conditions.
 :::

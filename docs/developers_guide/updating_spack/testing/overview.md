@@ -50,7 +50,7 @@ new release:
 
 * Describes how to validate new environments by running required test suites
   for each supported machine, compiler, and MPI variant
-* Provides step-by-step instructions for MPAS-Ocean (`pr` suite) and Omega
+* Provides step-by-step instructions for MPAS-Ocean (`mpaso_pr` suite) and Omega
   (CTest) validation
 * Explains how to document results and handle failures in the PR checklist
 
