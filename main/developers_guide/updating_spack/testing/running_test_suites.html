@@ -89,7 +89,7 @@
 <li class="toctree-l3"><a class="reference internal" href="updating_mache.html">Updating <code class="docutils literal notranslate"><span class="pre">mache</span></code> for Polaris</a></li>
 <li class="toctree-l3"><a class="reference internal" href="deploying_spack.html">Deploying Spack Environments on HPCs</a></li>
 <li class="toctree-l3 current"><a class="current reference internal" href="#">Running Required Test Suites</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="#mpas-ocean-running-the-pr-suite">MPAS-Ocean: Running the <code class="docutils literal notranslate"><span class="pre">pr</span></code> Suite</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#mpas-ocean-running-the-mpaso-pr-suite">MPAS-Ocean: Running the <code class="docutils literal notranslate"><span class="pre">mpaso_pr</span></code> Suite</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#omega-running-ctests-and-omega-pr-suite">Omega: Running CTests and <code class="docutils literal notranslate"><span class="pre">omega_pr</span></code> Suite</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#notes">Notes</a></li>
 </ul>
@@ -152,8 +152,8 @@ these suites on every supported row and reports the results on the pull
 request (see <a class="reference internal" href="../../polaris_update_testing.html#dev-polaris-update-testing"><span class="std std-ref">Testing a Polaris version update</span></a>).  The steps below are what
 it does, for running them by hand.</p>
 <hr class="docutils" />
-<section id="mpas-ocean-running-the-pr-suite">
-<h2>MPAS-Ocean: Running the <code class="docutils literal notranslate"><span class="pre">pr</span></code> Suite<a class="headerlink" href="#mpas-ocean-running-the-pr-suite" title="Link to this heading"></a></h2>
+<section id="mpas-ocean-running-the-mpaso-pr-suite">
+<span id="mpas-ocean-running-the-mpaso_pr-suite"></span><h2>MPAS-Ocean: Running the <code class="docutils literal notranslate"><span class="pre">mpaso_pr</span></code> Suite<a class="headerlink" href="#mpas-ocean-running-the-mpaso-pr-suite" title="Link to this heading"></a></h2>
 <p>For each machine, compiler, and MPI combination (for example, on Chrysalis
 with <code class="docutils literal notranslate"><span class="pre">gnu</span></code> and OpenMPI):</p>
 <ol class="arabic">
@@ -170,7 +170,7 @@ compiler, and MPI as appropriate. See <a class="reference internal" href="../../
 <li><p><strong>Set Up (and Auto-Build) the Suite</strong></p>
 <p>Let Polaris make a clean build of MPAS-Ocean for you with <code class="docutils literal notranslate"><span class="pre">--clean_build</span></code>
 and <code class="docutils literal notranslate"><span class="pre">--model</span> <span class="pre">mpas-ocean</span></code>:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>polaris<span class="w"> </span>suite<span class="w"> </span>-c<span class="w"> </span>ocean<span class="w"> </span>-t<span class="w"> </span>pr<span class="w"> </span>--clean_build<span class="w"> </span>--model<span class="w"> </span>mpas-ocean<span class="se">\</span>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>polaris<span class="w"> </span>suite<span class="w"> </span>-c<span class="w"> </span>ocean<span class="w"> </span>-t<span class="w"> </span>mpaso_pr<span class="w"> </span>--clean_build<span class="w"> </span>--model<span class="w"> </span>mpas-ocean<span class="se">\</span>
 <span class="w">    </span>-w<span class="w"> </span>/path/to/polaris_scratch/mpaso_pr_gnu_openmpi
 </pre></div>
 </div>

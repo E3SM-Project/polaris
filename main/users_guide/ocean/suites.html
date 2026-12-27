@@ -58,11 +58,9 @@
 <li class="toctree-l2"><a class="reference internal" href="tasks/index.html">Tasks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="framework/index.html">Framework</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">Suites</a><ul>
-<li class="toctree-l3"><a class="reference internal" href="#ocean-suite-pr">pr suite</a></li>
-</ul>
-</li>
-<li class="toctree-l2"><a class="reference internal" href="#ocean-suite-nightly">nightly suite</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#omega-pr-suite">omega_pr suite</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#ocean-suite-mpaso-pr">mpaso_pr suite</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#ocean-suite-mpaso-nightly">mpaso_nightly suite</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#omega-pr-suite">omega_pr suite</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#ocean-suite-omega-analysis">omega_analysis suite</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#ocean-suite-framework-pr">framework_pr suite</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#ocean-suite-fanssie-pr">fanssie_pr suite</a></li>
@@ -145,17 +143,24 @@ run of the same tasks.  To set them up, run:</p>
 </div>
 <p>Below are details on some of the most commonly used suites.  The other suites
 are mostly focused on specific tests as indicated by their names.</p>
-<section id="ocean-suite-pr">
-<span id="pr-suite"></span><h2>pr suite<a class="headerlink" href="#ocean-suite-pr" title="Link to this heading"></a></h2>
-<p>The <code class="docutils literal notranslate"><span class="pre">pr</span></code> suite is designed for testing pull-requests (PRs) that involve
-changes to the Ocean component or the Polaris framework.  It includes some
-basic tests that are always expected to work, and which should indicate if
-any changes have been inadvertently introduced by the PR.  For now, the
+<section id="ocean-suite-mpaso-pr">
+<span id="mpaso-pr-suite"></span><span id="mpaso_pr-suite"></span><h2>mpaso_pr suite<a class="headerlink" href="#ocean-suite-mpaso-pr" title="Link to this heading"></a></h2>
+<p>The <code class="docutils literal notranslate"><span class="pre">mpaso_pr</span></code> suite is designed for testing pull-requests (PRs) that
+involve changes to the Ocean component or the Polaris framework.  It includes
+some basic tests that are always expected to work, and which should indicate
+if any changes have been inadvertently introduced by the PR.  For now, the
 suite is designed for use with MPAS-Ocean but not fully supported by Omega.</p>
-<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>ocean/planar/baroclinic_channel/10km/threads
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>ocean/column/ekman
+ocean/column/vmix_stable
+ocean/column/vmix_unstable
+ocean/column/ideal_age
+ocean/column/inertial
+ocean/planar/baroclinic_channel/10km/threads
 ocean/planar/baroclinic_channel/10km/decomp
 ocean/planar/baroclinic_channel/10km/restart
 ocean/planar/barotropic_channel/default
+ocean/planar/ice_shelf_2d/5km/z-star/default/with_restart
+ocean/planar/ice_shelf_2d/5km/z-level/default/with_restart
 ocean/planar/inertial_gravity_wave/convergence_both
 ocean/planar/internal_wave/standard/default
 ocean/planar/internal_wave/vlr/default
@@ -166,46 +171,66 @@ ocean/planar/overflow/linear/zstar/smoke_test_horiz_adv_order_2
 ocean/planar/overflow/linear/zstar/smoke_test_horiz_adv_order_3
 ocean/planar/overflow/linear/zstar/smoke_test_horiz_adv_order_4
 ocean/planar/overflow/nonlinear/pstar/smoke_test_horiz_adv_order_4_del4
-ocean/single_column/cvmix
-ocean/single_column/ekman
-ocean/single_column/ideal_age
-ocean/single_column/inertial
+ocean/planar/seamount/linear/exponential/zstar/short
+ocean/planar/seamount/nonlinear/exponential/sigma/short
+ocean/planar/seamount/nonlinear/linear_pressure/sigma/short
 ocean/spherical/icos/cosine_bell/decomp
 ocean/spherical/icos/cosine_bell/restart
+ocean/spherical/realistic_global/e3sm-qu240/cached_forward/split_explicit
 </pre></div>
 </div>
 </section>
-</section>
-<section class="tex2jax_ignore mathjax_ignore" id="ocean-suite-nightly">
-<span id="nightly-suite"></span><h1>nightly suite<a class="headerlink" href="#ocean-suite-nightly" title="Link to this heading"></a></h1>
-<p>The <code class="docutils literal notranslate"><span class="pre">nightly</span></code> suite is similar to the <code class="docutils literal notranslate"><span class="pre">pr</span></code> suite but is designed to allow for
-slightly heavier testing on a nightly basis.  For now, the suite actually
-includes fewer tests than <code class="docutils literal notranslate"><span class="pre">pr</span></code> but it is expected to be fleshed out as Omega
-development matures:</p>
+<section id="ocean-suite-mpaso-nightly">
+<span id="mpaso-nightly-suite"></span><span id="mpaso_nightly-suite"></span><h2>mpaso_nightly suite<a class="headerlink" href="#ocean-suite-mpaso-nightly" title="Link to this heading"></a></h2>
+<p>The <code class="docutils literal notranslate"><span class="pre">mpaso_nightly</span></code> suite is similar to the <code class="docutils literal notranslate"><span class="pre">mpaso_pr</span></code> suite but is designed
+to allow for slightly heavier testing on a nightly basis.  For now, the suite
+actually includes fewer tests than <code class="docutils literal notranslate"><span class="pre">mpaso_pr</span></code> but it is expected to be
+fleshed out as Omega development matures:</p>
 <div class="highlight-none notranslate"><div class="highlight"><pre><span></span>ocean/planar/baroclinic_channel/10km/threads
 ocean/planar/baroclinic_channel/10km/decomp
 ocean/planar/baroclinic_channel/10km/restart
+ocean/planar/ice_shelf_2d/5km/z-star/default/with_restart
+ocean/planar/ice_shelf_2d/5km/z-level/default/with_restart
+ocean/planar/merry_go_round/convergence_both_order2
+ocean/planar/merry_go_round/convergence_both_order3
+ocean/planar/merry_go_round/convergence_both_order4
 ocean/planar/inertial_gravity_wave/convergence_both
 # ocean/planar/manufactured_solution
+ocean/column/ekman
+ocean/column/vmix_stable
+ocean/column/vmix_unstable
+ocean/column/ideal_age
+ocean/column/inertial
 ocean/spherical/icos/cosine_bell/decomp
 ocean/spherical/icos/cosine_bell/restart
 </pre></div>
 </div>
 </section>
-<section class="tex2jax_ignore mathjax_ignore" id="omega-pr-suite">
-<span id="omega_pr-suite"></span><h1>omega_pr suite<a class="headerlink" href="#omega-pr-suite" title="Link to this heading"></a></h1>
+<section id="omega-pr-suite">
+<span id="omega_pr-suite"></span><h2>omega_pr suite<a class="headerlink" href="#omega-pr-suite" title="Link to this heading"></a></h2>
 <p>The <code class="docutils literal notranslate"><span class="pre">omega_pr</span></code> suite is designed to test changes in Omega or the affects of
 Polaris changes on Omega results.  Every file Omega writes in the suite is
 checked for CF compliance, and a task fails if the checker reports errors
 (see <a class="reference internal" href="../../developers_guide/framework/validation.html#dev-cf-check"><span class="std std-ref">CF compliance checks</span></a>).</p>
 <p>Here are the tests in the suite:</p>
 <div class="highlight-none notranslate"><div class="highlight"><pre><span></span>ocean/column/horiz_press_grad/salinity_gradient
+ocean/column/vmix_stable
+ocean/column/vmix_unstable
+ocean/column/thermo
+ocean/column/frazil/melting_short/warm
+ocean/column/frazil/melting_depth_limit
+ocean/column/frazil/melting_short/cold
+ocean/column/frazil/melting_short/melt0.1h
+ocean/column/frazil/freezing_1layer_baseline
+ocean/column/frazil/freezing_1layer_thin
 ocean/planar/baroclinic_channel/split_explicit/10km/decomp
 ocean/planar/baroclinic_channel/split_explicit/10km/restart
 ocean/planar/baroclinic_channel/split_explicit/10km/threads
+ocean/planar/baroclinic_channel/split_explicit/10km/btr_halo
 ocean/planar/baroclinic_channel/rk4/10km/decomp
 ocean/planar/baroclinic_channel/rk4/10km/restart
 ocean/planar/baroclinic_channel/rk4/10km/threads
+ocean/column/shortwave_pen
 ocean/planar/barotropic_channel/short
 ocean/planar/barotropic_gyre/munk/free-slip
 ocean/planar/manufactured_solution/convergence_both/default
@@ -217,10 +242,24 @@ ocean/planar/overflow/linear/zstar/smoke_test_horiz_adv_order_2_del4
 ocean/planar/overflow/linear/zstar/smoke_test_horiz_adv_order_3
 ocean/planar/overflow/linear/zstar/smoke_test_horiz_adv_order_4
 ocean/planar/overflow/nonlinear/pstar/smoke_test_horiz_adv_order_4_del4
+ocean/planar/overflow/nonlinear/pstar/smoke_test_horiz_adv_order_4_del4_centered_pgf
+ocean/planar/overflow/nonlinear/pstar/smoke_test_horiz_adv_order_3_nofct
+ocean/planar/seamount/linear/exponential/zstar/short
+ocean/planar/seamount/nonlinear/exponential/sigma/short
+ocean/planar/seamount/nonlinear/linear_pressure/sigma/short
 ocean/spherical/icos/cosine_bell/decomp
 ocean/spherical/icos/cosine_bell/restart
+ocean/spherical/realistic_global/e3sm-qu240/cached_forward/split_explicit
+ocean/spherical/realistic_global/e3sm-qu240/cached_forward/rk4
+ocean/spherical/realistic_global/e3sm-qu240/restart
+ocean/spherical/realistic_global/e3sm-qu240/analysis_output/restart
+ocean/column/ekman
+ocean/column/inertial
+ocean/column/kpp_combined
+ocean/column/kpp_cooling_with_mixedlayer
 </pre></div>
 </div>
+</section>
 <section id="ocean-suite-omega-analysis">
 <span id="omega-analysis-suite"></span><span id="omega_analysis-suite"></span><h2>omega_analysis suite<a class="headerlink" href="#ocean-suite-omega-analysis" title="Link to this heading"></a></h2>
 <p>The <code class="docutils literal notranslate"><span class="pre">omega_analysis</span></code> suite analyzes a simulation that has already been run,
@@ -243,14 +282,16 @@ build to detect the model from, <code class="docutils literal notranslate"><span
 ocean/analysis/heat_content_series
 ocean/analysis/global_stats
 ocean/analysis/moc
+ocean/analysis/publish
 </pre></div>
 </div>
 </section>
 <section id="ocean-suite-framework-pr">
 <span id="framework-pr-suite"></span><span id="framework_pr-suite"></span><h2>framework_pr suite<a class="headerlink" href="#ocean-suite-framework-pr" title="Link to this heading"></a></h2>
 <p>The <code class="docutils literal notranslate"><span class="pre">framework_pr</span></code> suite is designed for testing pull-requests (PRs) that
-involve changes to the Polaris and/or Ocean framework.  It includes the tests
-in the <code class="docutils literal notranslate"><span class="pre">pr</span></code> suite plus additional tests focused on visualization.
+involve changes to the Polaris and/or Ocean framework.  It includes some of
+the tests in the <code class="docutils literal notranslate"><span class="pre">mpaso_pr</span></code> suite plus additional tests focused on
+visualization.
 The tasks in this suite include:</p>
 <div class="highlight-none notranslate"><div class="highlight"><pre><span></span>## pr suite
 ocean/planar/baroclinic_channel/10km/threads
@@ -303,10 +344,13 @@ ocean/planar/manufactured_solution/convergence_both/default
 ocean/planar/manufactured_solution/convergence_both/del2
 ocean/planar/manufactured_solution/convergence_both/del4
 ocean/planar/manufactured_solution/rk4/convergence_both/default
+ocean/planar/merry_go_round/convergence_both_order3
 ocean/spherical/icos/correlated_tracers_2d
 ocean/spherical/qu/correlated_tracers_2d
 ocean/spherical/icos/cosine_bell/convergence_both
 ocean/spherical/qu/cosine_bell/convergence_both
+ocean/spherical/icos/external_gravity_wave/global_time_step/convergence_time
+ocean/spherical/qu/external_gravity_wave/global_time_step/convergence_time
 ocean/spherical/icos/geostrophic/convergence_both
 ocean/spherical/qu/geostrophic/convergence_both
 ocean/spherical/icos/divergent_2d

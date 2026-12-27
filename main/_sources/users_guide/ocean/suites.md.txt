@@ -13,21 +13,28 @@ polaris suite -c ocean -t <suite_name> ...
 Below are details on some of the most commonly used suites.  The other suites
 are mostly focused on specific tests as indicated by their names.
 
-(ocean-suite-pr)=
+(ocean-suite-mpaso-pr)=
 
-## pr suite
+## mpaso_pr suite
 
-The `pr` suite is designed for testing pull-requests (PRs) that involve
-changes to the Ocean component or the Polaris framework.  It includes some
-basic tests that are always expected to work, and which should indicate if
-any changes have been inadvertently introduced by the PR.  For now, the
+The `mpaso_pr` suite is designed for testing pull-requests (PRs) that
+involve changes to the Ocean component or the Polaris framework.  It includes
+some basic tests that are always expected to work, and which should indicate
+if any changes have been inadvertently introduced by the PR.  For now, the
 suite is designed for use with MPAS-Ocean but not fully supported by Omega.
 
 ```none
+ocean/column/ekman
+ocean/column/vmix_stable
+ocean/column/vmix_unstable
+ocean/column/ideal_age
+ocean/column/inertial
 ocean/planar/baroclinic_channel/10km/threads
 ocean/planar/baroclinic_channel/10km/decomp
 ocean/planar/baroclinic_channel/10km/restart
 ocean/planar/barotropic_channel/default
+ocean/planar/ice_shelf_2d/5km/z-star/default/with_restart
+ocean/planar/ice_shelf_2d/5km/z-level/default/with_restart
 ocean/planar/inertial_gravity_wave/convergence_both
 ocean/planar/internal_wave/standard/default
 ocean/planar/internal_wave/vlr/default
@@ -38,34 +45,44 @@ ocean/planar/overflow/linear/zstar/smoke_test_horiz_adv_order_2
 ocean/planar/overflow/linear/zstar/smoke_test_horiz_adv_order_3
 ocean/planar/overflow/linear/zstar/smoke_test_horiz_adv_order_4
 ocean/planar/overflow/nonlinear/pstar/smoke_test_horiz_adv_order_4_del4
-ocean/single_column/cvmix
-ocean/single_column/ekman
-ocean/single_column/ideal_age
-ocean/single_column/inertial
+ocean/planar/seamount/linear/exponential/zstar/short
+ocean/planar/seamount/nonlinear/exponential/sigma/short
+ocean/planar/seamount/nonlinear/linear_pressure/sigma/short
 ocean/spherical/icos/cosine_bell/decomp
 ocean/spherical/icos/cosine_bell/restart
+ocean/spherical/realistic_global/e3sm-qu240/cached_forward/split_explicit
 ```
 
-(ocean-suite-nightly)=
+(ocean-suite-mpaso-nightly)=
 
-# nightly suite
+## mpaso_nightly suite
 
-The `nightly` suite is similar to the `pr` suite but is designed to allow for
-slightly heavier testing on a nightly basis.  For now, the suite actually
-includes fewer tests than `pr` but it is expected to be fleshed out as Omega
-development matures:
+The `mpaso_nightly` suite is similar to the `mpaso_pr` suite but is designed
+to allow for slightly heavier testing on a nightly basis.  For now, the suite
+actually includes fewer tests than `mpaso_pr` but it is expected to be
+fleshed out as Omega development matures:
 
 ```none
 ocean/planar/baroclinic_channel/10km/threads
 ocean/planar/baroclinic_channel/10km/decomp
 ocean/planar/baroclinic_channel/10km/restart
+ocean/planar/ice_shelf_2d/5km/z-star/default/with_restart
+ocean/planar/ice_shelf_2d/5km/z-level/default/with_restart
+ocean/planar/merry_go_round/convergence_both_order2
+ocean/planar/merry_go_round/convergence_both_order3
+ocean/planar/merry_go_round/convergence_both_order4
 ocean/planar/inertial_gravity_wave/convergence_both
 # ocean/planar/manufactured_solution
+ocean/column/ekman
+ocean/column/vmix_stable
+ocean/column/vmix_unstable
+ocean/column/ideal_age
+ocean/column/inertial
 ocean/spherical/icos/cosine_bell/decomp
 ocean/spherical/icos/cosine_bell/restart
 ```
 
-# omega_pr suite
+## omega_pr suite
 
 The `omega_pr` suite is designed to test changes in Omega or the affects of
 Polaris changes on Omega results.  Every file Omega writes in the suite is
@@ -75,12 +92,23 @@ checked for CF compliance, and a task fails if the checker reports errors
 Here are the tests in the suite:
 ```none
 ocean/column/horiz_press_grad/salinity_gradient
+ocean/column/vmix_stable
+ocean/column/vmix_unstable
+ocean/column/thermo
+ocean/column/frazil/melting_short/warm
+ocean/column/frazil/melting_depth_limit
+ocean/column/frazil/melting_short/cold
+ocean/column/frazil/melting_short/melt0.1h
+ocean/column/frazil/freezing_1layer_baseline
+ocean/column/frazil/freezing_1layer_thin
 ocean/planar/baroclinic_channel/split_explicit/10km/decomp
 ocean/planar/baroclinic_channel/split_explicit/10km/restart
 ocean/planar/baroclinic_channel/split_explicit/10km/threads
+ocean/planar/baroclinic_channel/split_explicit/10km/btr_halo
 ocean/planar/baroclinic_channel/rk4/10km/decomp
 ocean/planar/baroclinic_channel/rk4/10km/restart
 ocean/planar/baroclinic_channel/rk4/10km/threads
+ocean/column/shortwave_pen
 ocean/planar/barotropic_channel/short
 ocean/planar/barotropic_gyre/munk/free-slip
 ocean/planar/manufactured_solution/convergence_both/default
@@ -92,8 +120,21 @@ ocean/planar/overflow/linear/zstar/smoke_test_horiz_adv_order_2_del4
 ocean/planar/overflow/linear/zstar/smoke_test_horiz_adv_order_3
 ocean/planar/overflow/linear/zstar/smoke_test_horiz_adv_order_4
 ocean/planar/overflow/nonlinear/pstar/smoke_test_horiz_adv_order_4_del4
+ocean/planar/overflow/nonlinear/pstar/smoke_test_horiz_adv_order_4_del4_centered_pgf
+ocean/planar/overflow/nonlinear/pstar/smoke_test_horiz_adv_order_3_nofct
+ocean/planar/seamount/linear/exponential/zstar/short
+ocean/planar/seamount/nonlinear/exponential/sigma/short
+ocean/planar/seamount/nonlinear/linear_pressure/sigma/short
 ocean/spherical/icos/cosine_bell/decomp
 ocean/spherical/icos/cosine_bell/restart
+ocean/spherical/realistic_global/e3sm-qu240/cached_forward/split_explicit
+ocean/spherical/realistic_global/e3sm-qu240/cached_forward/rk4
+ocean/spherical/realistic_global/e3sm-qu240/restart
+ocean/spherical/realistic_global/e3sm-qu240/analysis_output/restart
+ocean/column/ekman
+ocean/column/inertial
+ocean/column/kpp_combined
+ocean/column/kpp_cooling_with_mixedlayer
 ```
 
 (ocean-suite-omega-analysis)=
@@ -125,6 +166,7 @@ ocean/analysis/climatology_maps
 ocean/analysis/heat_content_series
 ocean/analysis/global_stats
 ocean/analysis/moc
+ocean/analysis/publish
 ```
 
 (ocean-suite-framework-pr)=
@@ -132,8 +174,9 @@ ocean/analysis/moc
 ## framework_pr suite
 
 The `framework_pr` suite is designed for testing pull-requests (PRs) that
-involve changes to the Polaris and/or Ocean framework.  It includes the tests
-in the `pr` suite plus additional tests focused on visualization.
+involve changes to the Polaris and/or Ocean framework.  It includes some of
+the tests in the `mpaso_pr` suite plus additional tests focused on
+visualization.
 The tasks in this suite include:
 
 ```none
@@ -194,10 +237,13 @@ ocean/planar/manufactured_solution/convergence_both/default
 ocean/planar/manufactured_solution/convergence_both/del2
 ocean/planar/manufactured_solution/convergence_both/del4
 ocean/planar/manufactured_solution/rk4/convergence_both/default
+ocean/planar/merry_go_round/convergence_both_order3
 ocean/spherical/icos/correlated_tracers_2d
 ocean/spherical/qu/correlated_tracers_2d
 ocean/spherical/icos/cosine_bell/convergence_both
 ocean/spherical/qu/cosine_bell/convergence_both
+ocean/spherical/icos/external_gravity_wave/global_time_step/convergence_time
+ocean/spherical/qu/external_gravity_wave/global_time_step/convergence_time
 ocean/spherical/icos/geostrophic/convergence_both
 ocean/spherical/qu/geostrophic/convergence_both
 ocean/spherical/icos/divergent_2d

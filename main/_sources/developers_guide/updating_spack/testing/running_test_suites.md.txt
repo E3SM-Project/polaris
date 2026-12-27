@@ -12,7 +12,7 @@ it does, for running them by hand.
 
 ---
 
-## MPAS-Ocean: Running the `pr` Suite
+## MPAS-Ocean: Running the `mpaso_pr` Suite
 
 For each machine, compiler, and MPI combination (for example, on Chrysalis
 with `gnu` and OpenMPI):
@@ -36,7 +36,7 @@ with `gnu` and OpenMPI):
    and `--model mpas-ocean`:
 
    ```bash
-   polaris suite -c ocean -t pr --clean_build --model mpas-ocean\
+   polaris suite -c ocean -t mpaso_pr --clean_build --model mpas-ocean\
        -w /path/to/polaris_scratch/mpaso_pr_gnu_openmpi
    ```
 
