@@ -11,7 +11,7 @@ from typing import Any, Dict, List, Optional
 import pr_test_git as git_tools
 from pr_test_git import OMEGA_SUBMODULE, REF_PREFIX
 from pr_test_rows import Row
-from pr_test_setup import E3SM_SUBMODULE
+from pr_test_setup import E3SM_SUBMODULE, MALI_SUBMODULE
 from ruamel.yaml import YAML
 
 SCHEMA_VERSION = 1
@@ -26,7 +26,7 @@ UPSTREAM = 'E3SM-Project/polaris'
 MARKER_PREFIX = 'polaris-update-test'
 
 #: the suite each model's rows run
-SUITES = {'omega': 'omega_pr', 'mpas-ocean': 'mpaso_pr'}
+SUITES = {'omega': 'omega_pr', 'mpas-ocean': 'mpaso_pr', 'mali': 'mali_pr'}
 
 #: the table of the machines, compilers and MPI libraries Polaris supports
 SUPPORTED_MACHINES = 'docs/developers_guide/supported_machines.yaml'
@@ -35,7 +35,7 @@ SUPPORTED_MACHINES = 'docs/developers_guide/supported_machines.yaml'
 VERSION_FILE = 'polaris/version.py'
 
 #: the models in the table of supported machines, by their names there
-_MODELS = {'Omega': 'omega', 'MPAS': 'mpas-ocean'}
+_MODELS = {'Omega': 'omega', 'MPAS': 'mpas-ocean', 'MALI': 'mali'}
 
 _VERSION = re.compile(r"""^__version__ = ['"]([^'"]+)['"]""", re.MULTILINE)
 
@@ -62,21 +62,40 @@ class PolarisSide:
 
     e3sm_commit : str
         The E3SM commit it pins, which MPAS-Ocean is built from
+
+    mali_commit : str, optional
+        The MALI-Dev commit it pins, which MALI is built from, or ``None``
+        if it has no MALI-Dev submodule
     """
 
     polaris_commit: str
     polaris_version: str
     omega_commit: str
     e3sm_commit: str
+    mali_commit: Optional[str] = None
 
-    def to_dict(self) -> Dict[str, str]:
+    def to_dict(self) -> Dict[str, Optional[str]]:
         """The side as it is written in the manifest"""
         return {
             'polaris_commit': self.polaris_commit,
             'polaris_version': self.polaris_version,
             'omega_commit': self.omega_commit,
             'e3sm_commit': self.e3sm_commit,
+            'mali_commit': self.mali_commit,
         }
+
+    @classmethod
+    def from_dict(cls, contents: Dict[str, Any]) -> 'PolarisSide':
+        """Read the side as it is written in the manifest"""
+        mali_commit = contents.get('mali_commit')
+        return cls(
+            polaris_commit=str(contents['polaris_commit']),
+            polaris_version=str(contents['polaris_version']),
+            omega_commit=str(contents['omega_commit']),
+            e3sm_commit=str(contents['e3sm_commit']),
+            # manifests from before MALI rows have no MALI-Dev commit
+            mali_commit=None if mali_commit is None else str(mali_commit),
+        )
 
 
 @dataclass(frozen=True)
@@ -175,6 +194,7 @@ def read_side(polaris_dir: str, commit: str) -> PolarisSide:
         e3sm_commit=git_tools.submodule_pin(
             polaris_dir, commit, E3SM_SUBMODULE
         ),
+        mali_commit=_get_mali_pin(polaris_dir, commit),
     )
 
 
@@ -314,6 +334,7 @@ class Manifest:
             'polaris_version': self.test.polaris_version,
             'omega_commit': self.test.omega_commit,
             'e3sm_commit': self.test.e3sm_commit,
+            'mali_commit': self.test.mali_commit,
             'omega_merge': (
                 None
                 if self.omega_merge is None
@@ -375,18 +396,13 @@ class Manifest:
             return cls(
                 requester=str(contents['requester']),
                 pull_request=int(contents['pull_request']),
-                test=PolarisSide(
-                    polaris_commit=str(contents['pr_head']),
-                    polaris_version=str(contents['polaris_version']),
-                    omega_commit=str(contents['omega_commit']),
-                    e3sm_commit=str(contents['e3sm_commit']),
+                test=PolarisSide.from_dict(
+                    dict(contents, polaris_commit=contents['pr_head'])
                 ),
                 baseline=(
                     None
                     if baseline is None
-                    else PolarisSide(
-                        **{key: str(value) for key, value in baseline.items()}
-                    )
+                    else PolarisSide.from_dict(baseline)
                 ),
                 rows=[
                     Row(
@@ -448,6 +464,17 @@ def fetch_manifest(polaris_dir: str, fork: str, branch: str) -> Manifest:
             f'head is not the parent of the tip.'
         )
     return manifest
+
+
+def _get_mali_pin(polaris_dir, commit):
+    """
+    The MALI-Dev commit a Polaris commit pins, or ``None`` for a Polaris
+    from before it had MALI
+    """
+    try:
+        return git_tools.submodule_pin(polaris_dir, commit, MALI_SUBMODULE)
+    except git_tools.GitError:
+        return None
 
 
 def _yaml():

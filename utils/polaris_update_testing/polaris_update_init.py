@@ -307,7 +307,7 @@ def format_result(result: InitResult, polaris_dir: str) -> str:
     test = manifest.test
     lines = [
         f'PR head:   {test.polaris_commit} (Polaris {test.polaris_version})',
-        f'           Omega {test.omega_commit}, E3SM {test.e3sm_commit}',
+        f'           {_format_pins(test)}',
     ]
     if manifest.baseline is None:
         lines.append('Baseline:  none')
@@ -316,8 +316,7 @@ def format_result(result: InitResult, polaris_dir: str) -> str:
         lines += [
             f'Baseline:  {baseline.polaris_commit} '
             f'(Polaris {baseline.polaris_version})',
-            f'           Omega {baseline.omega_commit}, E3SM '
-            f'{baseline.e3sm_commit}',
+            f'           {_format_pins(baseline)}',
         ]
     if manifest.omega_merge is not None:
         merged = ', '.join(manifest.omega_merge.merged_names())
@@ -379,6 +378,14 @@ def _commit_manifest(polaris_dir, work_dir, manifest):
         git_tools.remove_worktree(polaris_dir, worktree)
         if os.path.isdir(work_dir) and not os.listdir(work_dir):
             os.rmdir(work_dir)
+
+
+def _format_pins(side):
+    """The submodule commits a side pins, as init prints them"""
+    pins = f'Omega {side.omega_commit}, E3SM {side.e3sm_commit}'
+    if side.mali_commit is not None:
+        pins = f'{pins}, MALI-Dev {side.mali_commit}'
+    return pins
 
 
 def _merge_omega(

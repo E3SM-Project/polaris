@@ -43,6 +43,17 @@ _CMAKE = re.compile(
     r'^CMake Warning(?: \(dev\))? at (?P<path>[^:]+):(?P<line>\d+)'
 )
 
+# A parallel build can cut a GCC-style warning after its file name, so that
+# the rest of the warning, from its line number on, starts a later line
+_CUT_PATH = re.compile(r'^(?P<path>[^\s:]+\.\w+):(?!\d)')
+_CUT_WARNING = re.compile(
+    r'^(?P<line>\d+):(?:\d+:)?\s+warning:\s+'
+    r'(?P<message>.*?)(?:\s+\[(?P<flag>-W[^\]]+)\])?\s*$'
+)
+
+# How many lines after the file name the rest of a cut warning may start
+_CUT_LINES = 5
+
 
 @dataclass(frozen=True)
 class BuildWarning:
@@ -251,7 +262,9 @@ def format_warnings_section(
 def _parse_lines(lines, source_root, build_dir):
     location = None
     cmake_path = None
-    for raw in lines:
+    cut_path = None
+    cut_index = 0
+    for index, raw in enumerate(lines):
         line = _ANSI.sub('', raw).rstrip()
 
         if cmake_path is not None:
@@ -260,6 +273,21 @@ def _parse_lines(lines, source_root, build_dir):
                     cmake_path, 'CMake', line.strip(), source_root, build_dir
                 )
                 cmake_path = None
+            continue
+
+        match = _CUT_WARNING.match(line)
+        if match is not None:
+            # the rest of a cut warning, which is dropped if its file name
+            # is not found just before it
+            if cut_path is not None and index - cut_index <= _CUT_LINES:
+                yield _make(
+                    cut_path,
+                    match['flag'] or '',
+                    match['message'],
+                    source_root,
+                    build_dir,
+                )
+            cut_path = None
             continue
 
         match = _GCC.match(line)
@@ -305,6 +333,12 @@ def _parse_lines(lines, source_root, build_dir):
         match = _CMAKE.match(line)
         if match is not None:
             cmake_path = match['path']
+            continue
+
+        match = _CUT_PATH.match(line)
+        if match is not None:
+            cut_path = match['path']
+            cut_index = index
 
 
 def _make(path, flag, message, source_root, build_dir):

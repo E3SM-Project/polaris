@@ -41,6 +41,20 @@ OTHER_LINES = [
     '\x1b[0m unused variable [-Wunused-variable]',
 ]
 
+# lines from an intel build of Omega on Aurora, where the parallel build cut
+# a warning after its file name, with the path of the Omega tree shortened to
+# OMEGA
+CUT_LINES = [
+    'OMEGA/externals/scorpio/src/clib/core/pioc_support.cpp:[ 33%] Building '
+    'CXX object external/scorpio/src/clib/core/CMakeFiles/spio_core.dir/'
+    'pio_get_nc.cpp.o',
+    '1168:29: warning: format string is not a string literal (potentially '
+    'insecure) [-Wformat-security]',
+    ' 1168 |         piodie(fname, line, msg);',
+    # the rest of a cut warning with no file name before it is dropped
+    '1170:3: warning: unused variable [-Wunused-variable]',
+]
+
 
 def test_parse_intel_log(tmp_path):
     warnings = _parse(tmp_path, INTEL_LINES)
@@ -93,6 +107,20 @@ def test_parse_other_formats(tmp_path):
             'unused variable',
         ),
     }
+
+
+def test_parse_cut_warning(tmp_path):
+    warnings = _parse(tmp_path, CUT_LINES)
+
+    assert warnings == Counter(
+        {
+            BuildWarning(
+                'externals/scorpio/src/clib/core/pioc_support.cpp',
+                '-Wformat-security',
+                'format string is not a string literal (potentially insecure)',
+            ): 1,
+        }
+    )
 
 
 def test_moved_warning_is_not_new():
