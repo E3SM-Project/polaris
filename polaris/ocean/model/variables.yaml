@@ -66,6 +66,29 @@ mpas-ocean:
 # are used in Polaris.
   variables_at_layer_tops:
     - BruntVaisalaFreqTop
+# Land-ice fields that MPAS-Ocean writes in tasks with ice-shelf cavities.
+# This is not an exhaustive list. Variables are added as they are used in
+# Polaris.
+  land_ice_variables:
+    - landIcePressure
+    - landIceDraft
+    - landIceFraction
+    - landIceMask
+    - landIceFrictionVelocity
+    - topDrag
+    - topDragMagnitude
+    - landIceFreshwaterFlux
+    - landIceFreshwaterFluxTotal
+    - landIceHeatFlux
+    - heatFluxToLandIce
+    - landIceBoundaryLayerTemperature
+    - landIceBoundaryLayerSalinity
+    - landIceHeatTransferVelocity
+    - landIceSaltTransferVelocity
+    - landIceInterfaceTemperature
+    - landIceInterfaceSalinity
+    - accumulatedLandIceMass
+    - accumulatedLandIceHeat
 
 
 Omega:
