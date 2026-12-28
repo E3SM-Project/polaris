@@ -30,6 +30,9 @@ interface near the top of a column appears or disappears.  The coordinate
 belongs to the ocean framework, so idealized tasks such as ISOMIP+ and
 MISOMIP can use it as well as `realistic_global`.
 
+This coordinate is still being explored, and every choice below is what we
+are testing for now, not a team decision.
+
 The design has two stages:
 
 | stage | what it delivers |
@@ -42,7 +45,8 @@ adjustment on so12to30km and qu30km, under the `grounding_line` convention,
 that runs to the end of its `simulation` stage with flow under the ice below
 0.6 m/s.  The evolving-geometry stage succeeds with ISOMIP+ runs whose ice
 geometry changes in time, and then coupled MISOMIP runs, that conserve heat
-and salt as the layers change.
+and salt as the layers change.  It requires Lagrangian vertical remapping in
+the ocean model.
 
 Requirements, algorithms and tests for the evolving-geometry stage are marked
 as such.  Everything else applies to both stages.
@@ -69,15 +73,24 @@ as such.  Everything else applies to both stages.
   MPAS-Ocean's 3-cell halo, and geometry evolving under MALI may need more.
   A small change in the draft can also merge or split off top levels in
   several neighboring columns at once.
+- **How often to remap.**  Evolving-geometry stage.  Remapping at every time
+  step costs the most.  With longer intervals, layers drift further from the
+  coordinate between remaps.  Tests of cost and accuracy will inform the
+  choice.
+- **Velocity where edge layers open or close.**  Evolving-geometry stage.
+  An edge has only the levels that both its cells have.  When a cell gains
+  or loses a level, the edge's old and new layers can have different total
+  thicknesses, and remapping alone does not set the velocity in the
+  difference.
 - **Z-level layers under ice shallower than its shelf's top depth.**  On
   so12to30km, 3304 of 11919 floating columns start at their own draft.
   Their layers are the flat reference levels, with steps at the top where
-  the partial top level changes, as in a z-level coordinate.  The decisions
-  below rejected that for a whole shelf.  Any rule that gives the columns
+  the partial top level changes, as in a z-level coordinate.  The choices
+  below avoid that for a whole shelf.  Any rule that gives the columns
   of a shelf one top depth for each draft does this wherever their drafts
   are in the range of the front drafts that line up with the open ocean.
   A rule that treats front cells differently puts steps against the draft
-  back (see the decisions).
+  back (see the choices for now).
 - **Steps against the draft from the rx1 search and thin columns.**  A
   column has a step against the draft where it starts at a higher level
   than a neighbor under shallower ice, so flow along the ice has to cross
@@ -383,7 +396,8 @@ the current draft (the SSH under land ice), bed depth and masks:
 
 Over the coupling interval that follows, each column's top depth moves
 linearly in time from its old value to its new one, and its resting
-thicknesses follow at each time step.
+thicknesses follow at each time step.  Each remap moves the layers to the
+latest resting thicknesses.
 
 The basins are the `iceBasinId` of the initial state and never change.  A
 cell with no basin that comes to lie under floating ice stops the model.
@@ -393,8 +407,8 @@ cell with no basin that comes to lie under floating ice stops the model.
 Evolving-geometry stage.  The top depths come from the current geometry and
 the shelves alone, with no margin.  The previous top depths are used only
 to move each column across a coupling interval.  At its end, each column's
-top depth is the one computed from the latest geometry, so the layers match
-those of an initial state made from that geometry.
+top depth is the one computed from the latest geometry, so after a remap the
+layers match those of an initial state made from that geometry.
 
 ### Algorithm Design: Small changes in the geometry make small changes in the layers
 
@@ -418,14 +432,19 @@ questions.
 
 ### Algorithm Design: Levels come and go without changing the ocean's content
 
-Evolving-geometry stage.  As a top depth moves, the resting thicknesses
-change and the interfaces move with them.  The ALE vertical transport
-carries tracers and momentum between layers, as it does when the interfaces
-move with the SSH.  When a partial top level merges into the level below,
-the merged layer takes the sum of the two layers' thicknesses and tracer
-contents, and on each edge their thickness-weighted velocity.  When a level
-splits off again, both layers start with the properties of the layer they
-come from.
+Evolving-geometry stage.  The ocean model uses Lagrangian vertical remapping.
+Between remaps, layers move with the flow and exchange nothing through
+vertical advection.  A remap then moves each column from the layers it has to
+those of the coordinate, given its current resting thicknesses and SSH:
+
+- Tracers are remapped conservatively in each cell.  The old and new layers
+  can differ in number, which covers a partial top level that merges into the
+  level below or splits off again.
+- Velocity is remapped conservatively on each edge, over the levels both its
+  cells have.  Edge layers that open or close need a further rule (see the
+  open questions).
+
+The model always remaps in a time step in which any column's levels change.
 
 ## Implementation
 
@@ -515,10 +534,13 @@ work once Omega has ice-shelf cavities.
   fields from the coupler.  It reads `iceBasinId` from the initial state,
   and stops if a cell with no basin needs a top depth.  The
   `[vertical_grid]` options above become namelist options.
-- `restingThickness`, `minLevelCell` and the fields derived from them, such
-  as the first level of each edge and vertex and the cell and edge masks,
-  become time-varying.  They and the top depths at the last two updates go
-  in the restart file.
+- `restingThickness`, `minLevelCell`, `maxLevelCell` and the fields derived
+  from them, such as the level ranges of each edge and vertex and the cell
+  and edge masks, become time-varying.  The coordinate itself changes only
+  `minLevelCell`, and support for both keeps the model general.
+- The restart file holds `restingThickness`, `minLevelCell`, `maxLevelCell`
+  and the top depths at the last two updates.  The derived fields are rebuilt
+  from them on a restart.
 - Polaris keeps the Python function as the reference.  A Polaris task with
   evolving geometry turns the top depths on in the model's namelist, and
   its initial state supplies the first top depths and `iceBasinId`.
@@ -527,7 +549,8 @@ work once Omega has ice-shelf cavities.
 
 Evolving-geometry stage.  The coordinate keeps no state beyond the top
 depths at the last two updates, which the interpolation across a coupling
-interval needs.
+interval needs.  If the model does not remap at every time step, the number of
+steps since the last remap also goes in the restart file.
 
 ### Implementation: Small changes in the geometry make small changes in the layers
 
@@ -536,11 +559,18 @@ option.  The ramps of the front weights have no options.
 
 ### Implementation: Levels come and go without changing the ocean's content
 
-Evolving-geometry stage.  MPAS-Ocean's ALE thickness is `restingThickness`
-plus a share of the SSH, so updating `restingThickness` at each time step
-moves the interfaces, and the existing vertical transport moves tracers and
-momentum with them.  A merge or split is applied in the time step in which
-the partial fraction crosses its minimum.
+Evolving-geometry stage.  MPAS-Ocean already has Lagrangian vertical
+remapping, with `config_vert_advection_method = 'remap'`.  It remaps to
+thicknesses computed from `restingThickness` and the SSH, so it follows
+changes in `restingThickness`.  It needs these changes:
+
+- separate old and new level ranges for each cell and edge, since it now
+  assumes that they are the same;
+- a velocity for edge layers that open or close;
+- a remap whenever levels change, whatever `config_vert_remap_interval` is.
+
+Remapping does not support the RK4 time integrator, so runs with evolving
+geometry use a split one.
 
 ## Testing
 
@@ -596,9 +626,9 @@ run with the coordinate on, and then coupled MISOMIP runs.
 
 ### Testing and Validation: The layers depend only on the current geometry
 
-Evolving-geometry stage.  In the ISOMIP+ runs, at the end of a coupling
-interval, the model's layers match those of a Polaris initial state made
-from the geometry at that time with the run's shelves.
+Evolving-geometry stage.  In the ISOMIP+ runs, after a remap at the end of a
+coupling interval, the model's layers match those of a Polaris initial state
+made from the geometry at that time with the run's shelves.
 
 ### Testing and Validation: Small changes in the geometry make small changes in the layers
 
@@ -611,9 +641,13 @@ directions.
 
 Evolving-geometry stage.  In those runs, the global heat and salt content
 change only through the surface and land-ice fluxes, to round-off, as top
-depths move and partial top levels merge and split.
+depths move and partial top levels merge and split.  A run restarted just
+after a change of levels matches a continuous one.
 
-## Decisions
+## Choices for now
+
+These are what we are testing for now.  None is a decision for the team, and
+feedback may change any of them.
 
 - **A percentile of the front drafts, not the shallowest.**  See the first
   algorithm.  The 80th percentile is the default, and the option allows
@@ -657,8 +691,8 @@ depths move and partial top levels merge and split.
 - **The fixed-geometry stage comes first.**  It needs no MPAS-Ocean changes
   beyond fixes for inactive top levels, and it supports the realistic global
   runs with ice-shelf cavities now.  The evolving-geometry stage needs
-  run-time top depths and resting thicknesses that change during a run in
-  the ocean model.
+  run-time top depths, vertical remapping, and resting thicknesses and levels
+  that change during a run in the ocean model.
 - **One global sum per coupling interval, not top depths from neighbors
   alone.**  A top depth computed from each cell's neighbors cannot know its
   shelf's percentile.  The sum is a few values per shelf, or one per shelf
@@ -697,10 +731,11 @@ depths move and partial top levels merge and split.
   Polaris initial state, which must match what the ocean model computes for
   the same geometry.  The whole-level results above come from an earlier
   version that rounded each top depth up to the top of its level.
-- **The ALE vertical transport, not Lagrangian vertical remapping.**
-  Interfaces move continuously, so the vertical transport that already
-  moves them with the SSH can carry the change.  A merge or split involves
-  only two layers.
+- **Lagrangian vertical remapping, not the ALE vertical transport, where the
+  ice changes.**  The coordinate can use the existing ALE vertical transport
+  only if the ice topography is approximately static in time.  That holds in
+  the fixed-geometry stage and in ISOMIP+ Ocean0 to Ocean2, but not in Ocean3,
+  Ocean4 or the coupled MISOMIP runs.
 - **Moving calving fronts are set aside.**  Cells that start or stop being
   ocean when ice calves or a front advances need more than a change of first
   level.
