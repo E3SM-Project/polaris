@@ -181,11 +181,27 @@ jobs:
           polaris list
 
       - if: ${{ steps.plan.outputs.tests == 'true' }}
-        name: Run unit tests
+        # The tests in tests/ may need only the installed package, as when
+        # conda-forge runs them.  Running a copy outside the checkout makes
+        # one that needs anything else from the repository fail.
+        name: Run package unit tests
         run: |
           load_script=$(find . -maxdepth 1 -type f -name 'load_polaris*.sh' | sort | tail -n 1)
           source "$load_script"
-          pytest --durations=20 tests/
+          test_dir=$(mktemp -d "$RUNNER_TEMP/package-tests.XXXXXX")
+          cp -r tests "$test_dir"
+          cd "$test_dir"
+          # `python -m` puts this `tests` package ahead of the one mpas_tools
+          # installs
+          python -m pytest --durations=20 \
+            -o empty_parameter_set_mark=fail_at_collect tests
+
+      - if: ${{ steps.plan.outputs.tests == 'true' }}
+        name: Run repository unit tests
+        run: |
+          load_script=$(find . -maxdepth 1 -type f -name 'load_polaris*.sh' | sort | tail -n 1)
+          source "$load_script"
+          pytest --durations=20 repo_tests
 
       - if: ${{ steps.plan.outputs.docs == 'true' }}
         name: Build Sphinx Docs

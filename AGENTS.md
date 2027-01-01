@@ -31,6 +31,10 @@ These instructions apply to the whole repository unless a deeper
   that made it did not finish, because Polaris is installed after the
   Spack step. Rerun it, or ask the developer if it cannot finish. Do not
   work around it with `python -m pytest` or `PYTHONPATH`.
+- `pytest` on its own runs only `tests/`, the tests of the `polaris`
+  package. After changing anything outside `polaris/`, such as `utils/`,
+  `cron-scripts/` or `deploy/`, or adding a data file to the package, also
+  run `pytest repo_tests`.
 - Only fall back to other Python environments if `pixi-env/` does not
   exist or is clearly incomplete.
 

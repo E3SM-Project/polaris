@@ -125,6 +125,14 @@ max-complexity = 18
 [tool.ruff.lint.pydocstyle]
 convention = "numpy"
 
+[tool.pytest.ini_options]
+# The tests of the polaris package, which need only the installed package.
+# Those of the rest of the repository are in ``repo_tests`` and run only when
+# they are asked for.
+testpaths = ["tests"]
+# a test with nothing to check is a mistake rather than a reason to skip
+empty_parameter_set_mark = "fail_at_collect"
+
 [build-system]
 requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
@@ -133,7 +141,7 @@ build-backend = "setuptools.build_meta"
 include = ["polaris", "polaris.*"]
 
 # The data files installed with polaris.  A file of any other kind is left
-# out of the package (``tests/test_package_data.py`` checks for this).
+# out of the package (``repo_tests/test_package_data.py`` checks for this).
 [tool.setuptools.package-data]
 polaris = [
     "**/namelist.*",

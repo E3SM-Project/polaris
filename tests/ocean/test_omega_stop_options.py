@@ -15,11 +15,13 @@ from pathlib import Path
 import pytest
 from ruamel.yaml import YAML
 
+import polaris
+
 #: Options Omega no longer has
 REMOVED_OPTIONS = ['StopTime', 'RunDuration']
 
-#: The repository's task and framework yaml files
-POLARIS_ROOT = Path(__file__).resolve().parents[2] / 'polaris'
+#: The package with the task and framework yaml files
+POLARIS_ROOT = Path(polaris.__file__).resolve().parent
 
 
 def _yaml_files():

@@ -57,8 +57,8 @@ repos:
   # the deployed environment still checks more than CI does.
   #
   # pre-commit cannot read a version from pyproject.toml, so the constraints
-  # below repeat the ones there.  tests/test_dependency_pins.py fails if the
-  # two drift apart.
+  # below repeat the ones there.  repo_tests/test_dependency_pins.py fails if
+  # the two drift apart.
 -   repo: https://github.com/pre-commit/mirrors-mypy
     rev: v2.5.0
     hooks:
