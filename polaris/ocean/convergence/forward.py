@@ -39,9 +39,11 @@ class ConvergenceForward(OceanModelStep):
         replacements=None,
         graph_target=None,
         output_filename='output.nc',
+        init_filename='init.nc',
         validate_vars=None,
         check_properties=None,
         refinement='both',
+        forcing=False,
     ):
         """
         Create a new step
@@ -78,6 +80,9 @@ class ConvergenceForward(OceanModelStep):
         output_filename : str, optional
             The output file that will be written out at the end of the forward
             run
+
+        init_filename : str, optional
+            The initial-condition file produced by the initialization step
 
         validate_vars : list of str, optional
             A list of variables to validate against a baseline if requested
@@ -116,13 +121,21 @@ class ConvergenceForward(OceanModelStep):
         self.add_vert_coord_input_file(
             work_dir_target=f'{init.path}/vert_coord.nc'
         )
-        self.add_init_input_file(work_dir_target=f'{init.path}/init.nc')
+        self.add_init_input_file(
+            work_dir_target=f'{init.path}/{init_filename}'
+        )
 
         self.add_output_file(
             filename=output_filename,
             validate_vars=validate_vars,
             check_properties=check_properties,
         )
+
+        if forcing:
+            self.add_input_file(
+                filename='forcing.nc',
+                work_dir_target=f'{init.path}/forcing.nc',
+            )
 
     def compute_cell_count(self):
         """
