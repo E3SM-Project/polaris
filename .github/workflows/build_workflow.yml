@@ -53,7 +53,7 @@ jobs:
   build:
     name: test polaris - ${{ matrix.os }} py ${{ matrix.python-version }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       # mache's bootstrap.py defaults this to a /tmp path that can't be cached
       # between runs, so pin it to a stable, cacheable location
