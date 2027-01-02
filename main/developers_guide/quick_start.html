@@ -92,6 +92,7 @@
 </li>
 <li class="toctree-l2"><a class="reference internal" href="#dev-working-with-polaris">Running polaris from the repo</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#dev-polaris-style">Code style for polaris</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#dev-polaris-unit-tests">Unit tests</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#dev-polaris-ai-instructions">AI coding assistant instructions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#dev-polaris-repo-advanced">Set up a polaris repository with worktrees: for advanced users</a></li>
 </ul>
@@ -699,6 +700,28 @@ such as <a class="reference external" href="https://code.visualstudio.com/">VS C
 for some tips on checking code style in VS Code.</p>
 <p>Once you open a pull request for your feature, there is an additional PEP8
 style check at this stage (again using pre-commit).</p>
+</section>
+<section id="dev-polaris-unit-tests">
+<span id="unit-tests"></span><h2>Unit tests<a class="headerlink" href="#dev-polaris-unit-tests" title="Link to this heading"></a></h2>
+<p>Polaris has two sets of unit tests, both run with
+<a class="reference external" href="https://docs.pytest.org/">pytest</a> after sourcing a load script:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">tests</span></code> covers the <code class="docutils literal notranslate"><span class="pre">polaris</span></code> package. These tests need only the installed
+package, so they can also be run on a conda-forge build of Polaris.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">repo_tests</span></code> covers the rest of the repository: the utilities, the cron
+scripts, the deployment and the files that have to agree with each other,
+such as the dependencies in <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code> and <code class="docutils literal notranslate"><span class="pre">deploy</span></code>.</p></li>
+</ul>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># the package only</span>
+pytest
+
+<span class="c1"># the rest of the repository</span>
+pytest<span class="w"> </span>repo_tests
+</pre></div>
+</div>
+<p>Continuous integration runs both. It runs <code class="docutils literal notranslate"><span class="pre">tests</span></code> from a copy outside the
+repository, so a test there that uses a file from outside the package will
+fail. Such a test belongs in <code class="docutils literal notranslate"><span class="pre">repo_tests</span></code>.</p>
 </section>
 <section id="dev-polaris-ai-instructions">
 <span id="ai-coding-assistant-instructions"></span><h2>AI coding assistant instructions<a class="headerlink" href="#dev-polaris-ai-instructions" title="Link to this heading"></a></h2>

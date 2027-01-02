@@ -671,6 +671,31 @@ for some tips on checking code style in VS Code.
 Once you open a pull request for your feature, there is an additional PEP8
 style check at this stage (again using pre-commit).
 
+(dev-polaris-unit-tests)=
+
+## Unit tests
+
+Polaris has two sets of unit tests, both run with
+[pytest](https://docs.pytest.org/) after sourcing a load script:
+
+- `tests` covers the `polaris` package. These tests need only the installed
+  package, so they can also be run on a conda-forge build of Polaris.
+- `repo_tests` covers the rest of the repository: the utilities, the cron
+  scripts, the deployment and the files that have to agree with each other,
+  such as the dependencies in `pyproject.toml` and `deploy`.
+
+```bash
+# the package only
+pytest
+
+# the rest of the repository
+pytest repo_tests
+```
+
+Continuous integration runs both. It runs `tests` from a copy outside the
+repository, so a test there that uses a file from outside the package will
+fail. Such a test belongs in `repo_tests`.
+
 (dev-polaris-ai-instructions)=
 
 ## AI coding assistant instructions
