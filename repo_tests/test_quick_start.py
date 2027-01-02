@@ -16,8 +16,6 @@ _QUICK_START = os.path.join(_ROOT, 'docs', 'users_guide', 'quick_start.md')
 
 
 def test_the_quick_start_checks_out_the_jigsaw_python_submodule():
-    if not os.path.exists(_QUICK_START):
-        pytest.skip('not run from a polaris checkout')
     commit = _submodule_commit('jigsaw-python')
     with open(_QUICK_START, encoding='utf-8') as quick_start:
         text = quick_start.read()

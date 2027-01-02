@@ -18,4 +18,4 @@ utility's script puts this directory on `sys.path`.
   and the paths open pull requests cite
 - `pr_test_warnings.py`: the build log parser
 
-Their tests are in `tests/pr_testing`.
+Their tests are in `repo_tests/pr_testing`.

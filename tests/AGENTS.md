@@ -1,7 +1,20 @@
 # Unit test instructions
 
-These apply to everything under `tests/`, on top of the repository's
-`AGENTS.md`.
+These apply to everything under `tests/` and `repo_tests/`, on top of the
+repository's `AGENTS.md`.
+
+## Which directory a test belongs in
+
+- `tests/` is for tests of the `polaris` package. They run against an
+  installed package with no repository around it, as on conda-forge, so they
+  must not use anything outside `polaris/` and `tests/`.
+- `repo_tests/` is for tests of everything else: `utils/`, `cron-scripts/`,
+  `deploy/`, `docs/`, `pyproject.toml` and anything that asks git about the
+  Polaris checkout.
+- To find a file in the package, start from `polaris.__file__` or
+  `importlib.resources`, never from the test's own path.
+- Do not skip a test in `tests/` because it is not in a checkout. Put it in
+  `repo_tests/` instead.
 
 ## Do not assert configured values
 

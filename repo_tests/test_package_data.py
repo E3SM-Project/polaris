@@ -19,8 +19,6 @@ _PYPROJECT = os.path.join(_ROOT, 'pyproject.toml')
 
 
 def test_every_data_file_in_the_package_is_installed():
-    if not os.path.exists(_PYPROJECT):
-        pytest.skip('not run from a polaris checkout')
     patterns = _package_data_patterns()
     missing = [
         filename
